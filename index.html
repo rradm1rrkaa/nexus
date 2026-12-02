@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Вход · Nexus</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%237C4DFF'/%3E%3Cstop offset='1' stop-color='%233B82F6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M10.5 22V10l11 12V10' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body class="login-page">
+  <main class="login">
+    <div class="login-card">
+      <div class="login-card__brand">
+        <span id="loginLogo" class="login-card__logo"></span>
+        <h1 class="login-card__title">Nexus</h1>
+        <p class="login-card__sub">Единое окно переписки</p>
+      </div>
+
+      <form id="loginForm" class="login-form" novalidate>
+        <label class="field" for="login"><span>Логин</span>
+          <input class="input" id="login" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        </label>
+        <label class="field" for="password"><span>Пароль</span>
+          <span class="input-wrap">
+            <input class="input" id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="loginError">
+            <button type="button" class="icon-btn input-wrap__btn" id="togglePass" aria-label="Показать пароль" aria-pressed="false"></button>
+          </span>
+        </label>
+        <p class="field-error" id="loginError" role="alert" hidden></p>
+        <button type="submit" class="btn btn--primary btn--lg btn--block" id="loginBtn">Войти</button>
+      </form>
+
+      <div class="demo-access">
+        <div class="demo-access__title"><span>Демо-доступ</span></div>
+        <div class="demo-access__list" id="demoList"></div>
+        <p class="demo-access__hint">Клик по карточке заполнит поля и выполнит вход</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/ns.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>Nexus.auth.initLoginPage();</script>
+</body>
+</html>

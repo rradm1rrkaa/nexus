@@ -1,0 +1,64 @@
+/* ==========================================================================
+   Nexus — дизайн-токены.
+   Хардкод цветов допустим ТОЛЬКО в этом файле (и в SVG-иллюстрациях).
+   ========================================================================== */
+:root{
+  /* поверхности */
+  --bg:#F6F5FD;            /* фон приложения */
+  --surface:#FFFFFF;       /* панели */
+  --surface-2:#F3F1FC;     /* hover / активная строка / поля */
+  --border:#E7E3F6;
+  /* текст */
+  --text:#1B1636;
+  --text-2:#6B6788;
+  --text-3:#8E8AA8;        /* чуть темнее исходного #9C98B5 — контраст мета-текста */
+  /* бренд */
+  --violet-600:#6D3AEF;
+  --violet-500:#7C4DFF;
+  --indigo-500:#5B5FF5;
+  --blue-500:#3B82F6;
+  --grad-brand:linear-gradient(135deg,#7C4DFF 0%,#5B5FF5 50%,#3B82F6 100%);
+  --grad-soft:linear-gradient(135deg,#F1EBFF 0%,#E9EEFF 100%);
+  --grad-app:radial-gradient(1200px 600px at 0% 0%,#EFE8FF 0%,transparent 60%),
+             radial-gradient(1000px 500px at 100% 100%,#E6EEFF 0%,transparent 60%),#F8F7FE;
+  /* статусы (приглушённые) */
+  --success:#22A06B; --danger:#E5484D; --danger-soft:#FDECEC;
+  --danger-ring:rgba(229,72,77,.18);
+  --note-bg:#F4EEFF; --note-border:#C9B6FF;
+  /* формы */
+  --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-pill:999px;
+  --shadow-sm:0 1px 2px rgba(40,24,110,.06);
+  --shadow-md:0 8px 24px rgba(60,40,160,.10);
+  --shadow-lg:0 16px 40px rgba(60,40,160,.16);
+  --shadow-brand:0 6px 16px rgba(91,95,245,.28);
+  --focus:0 0 0 3px rgba(124,77,255,.25);
+  --row-active-bg:var(--surface-2);   /* обнулить подсветку активной строки: transparent */
+  --row-hover-bg:var(--surface-2);
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+
+  /* производные (используются компонентами) */
+  --on-brand:#FFFFFF;
+  --on-brand-muted:rgba(255,255,255,.80);
+  --on-brand-soft:rgba(255,255,255,.20);
+  --on-brand-hover:rgba(255,255,255,.12);
+  --read-tick:#CFE8FF;
+  --mark-bg:#E6DCFF;
+  --sys-bg:rgba(231,227,246,.85);
+  --overlay:rgba(27,22,54,.28);
+  --drop-bg:rgba(246,243,255,.92);
+  --highlight:rgba(124,77,255,.28);
+  --tooltip-bg:#1B1636;
+  --logo-glow:drop-shadow(0 8px 18px rgba(91,95,245,.28));
+  --chat-bg:
+    radial-gradient(circle at 1px 1px,rgba(124,77,255,.08) 1px,transparent 0) 0 0/22px 22px,
+    radial-gradient(900px 500px at 100% 0%,rgba(233,238,255,.9) 0%,transparent 60%),
+    linear-gradient(180deg,#FBFAFF 0%,#F5F3FE 100%);
+
+  /* аватары: градиенты из палитры, индекс детерминирован по имени */
+  --av-0:linear-gradient(135deg,#7C4DFF,#5B5FF5);
+  --av-1:linear-gradient(135deg,#5B5FF5,#3B82F6);
+  --av-2:linear-gradient(135deg,#9B6BFF,#C084FC);
+  --av-3:linear-gradient(135deg,#3B82F6,#60A5FA);
+  --av-4:linear-gradient(135deg,#6D3AEF,#A78BFA);
+  --av-5:linear-gradient(135deg,#4F46E5,#818CF8);
+}
