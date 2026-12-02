@@ -172,12 +172,10 @@
         return;
       }
       var pinned = list.filter(function (d) { return d.pinned; });
-      var closed = list.filter(function (d) { return !d.pinned && d.status === 'closed'; });
-      var rest = list.filter(function (d) { return !d.pinned && d.status !== 'closed'; });
+      var rest = list.filter(function (d) { return !d.pinned; });
       var html = '';
       if (pinned.length) html += '<div class="list-label" role="presentation">' + N.icon('pin', 14) + 'Закреплённые</div>' + pinned.map(rowHtml).join('');
       if (rest.length) html += (pinned.length ? '<div class="list-label" role="presentation">Все диалоги</div>' : '') + rest.map(rowHtml).join('');
-      if (closed.length) html += '<div class="list-label" role="presentation">Закрытые</div>' + closed.map(rowHtml).join('');
       var focusedId = document.activeElement && document.activeElement.closest && document.activeElement.closest('.chat-row') ? document.activeElement.closest('.chat-row').dataset.id : null;
       var st = listEl.scrollTop;
       listEl.innerHTML = html;

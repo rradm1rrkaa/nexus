@@ -3,11 +3,11 @@
    UI не обращается к store напрямую: только через Nexus.api. */
 (function (N) {
   'use strict';
-  var VERSION = 1;
+  var VERSION = 2; // 2: заметки переехали внутрь диалога (dialog.notes)
   var PREFIX = 'nexus:v1:';
   var listeners = {};
 
-  function emptyFilters() { return { roles: [], tracks: [], courses: [], sources: [] }; }
+  function emptyFilters() { return { roles: [], tracks: [], courses: [], sources: [], statuses: [] }; }
 
   var store = {
     VERSION: VERSION,
@@ -38,7 +38,6 @@
         version: VERSION,
         dialogs: dialogs,
         quickReplies: qr,
-        notes: N.data.buildNotes(acc.id, dialogs),
         ui: { direction: acc.direction, filters: emptyFilters(), onlyAwaiting: false, recent: [], demoIncoming: true }
       };
     },

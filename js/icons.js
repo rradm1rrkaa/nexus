@@ -51,6 +51,9 @@
     sparkles: '<path d="M12 3.5 13.6 9 19 10.5 13.6 12 12 17.5 10.4 12 5 10.5 10.4 9z"/><path d="M19 15.5l.7 2 1.8.7-1.8.7-.7 2-.7-2-1.8-.7 1.8-.7z"/>',
     phone: '<path d="M20.5 16.6v2.8a1.9 1.9 0 0 1-2 1.9A18.5 18.5 0 0 1 2.7 5.5a1.9 1.9 0 0 1 1.9-2h2.8a1.9 1.9 0 0 1 1.9 1.6c.1.9.4 1.8.7 2.6a1.9 1.9 0 0 1-.4 2L8.4 10.9a15 15 0 0 0 4.7 4.7l1.2-1.2a1.9 1.9 0 0 1 2-.4c.8.3 1.7.6 2.6.7a1.9 1.9 0 0 1 1.6 1.9z"/>',
     graduation: '<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3V11M21.5 9v5"/>',
+    list: '<path d="M8.5 6.5h12M8.5 12h12M8.5 17.5h12"/><path d="M4 6.5h.01M4 12h.01M4 17.5h.01"/>',
+    checkCircle: '<circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/>',
+    rotateCcw: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>'
   };
@@ -65,38 +68,36 @@
     return '<svg class="ic' + (cls ? ' ' + cls : '') + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + p + '</svg>';
   };
 
-  /** Логотип: буква N в градиентном скруглённом квадрате. */
-  N.logo = function (size) {
-    size = size || 32;
-    return '<svg class="logo" width="' + size + '" height="' + size + '" viewBox="0 0 32 32" aria-hidden="true" focusable="false">' +
-      '<defs><linearGradient id="nxLogoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C4DFF"/><stop offset=".5" stop-color="#5B5FF5"/><stop offset="1" stop-color="#3B82F6"/></linearGradient></defs>' +
-      '<rect width="32" height="32" rx="9" fill="url(#nxLogoGrad)"/>' +
-      '<path d="M10.5 22V10l11 12V10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  /** Логотип STEP Nexus: компактный знак (logo-mark.svg) или полный (logo.svg). Векторные файлы в assets/img. */
+  N.logo = function (size, full) {
+    size = size || 34;
+    return '<img class="logo' + (full ? ' logo--full' : '') + '" src="assets/img/' + (full ? 'logo.svg' : 'logo-mark.svg') + '" alt="' + (full ? 'STEP Nexus' : '') + '" height="' + size + '"' +
+      (full ? ' width="' + Math.round(size * 200 / 232) + '"' : ' width="' + Math.round(size * 40 / 44) + '"') + '>';
   };
 
   /* Иллюстрации пустых состояний (хардкод цветов разрешён в SVG-иллюстрациях). */
   N.illustrations = {
     bubbles:
       '<svg width="200" height="150" viewBox="0 0 200 150" fill="none" aria-hidden="true" focusable="false">' +
-      '<defs><linearGradient id="ilBrand" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7C4DFF"/><stop offset=".55" stop-color="#5B5FF5"/><stop offset="1" stop-color="#3B82F6"/></linearGradient>' +
-      '<linearGradient id="ilSoft" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#EDE5FF"/><stop offset="1" stop-color="#E1EAFF"/></linearGradient></defs>' +
-      '<circle cx="100" cy="75" r="68" fill="#F1EBFF" opacity=".7"/>' +
-      '<rect x="26" y="24" width="98" height="60" rx="22" fill="url(#ilSoft)"/><path d="M46 82 38 100l28-17z" fill="#E6E4FF"/>' +
-      '<rect x="44" y="42" width="56" height="8" rx="4" fill="#B9A6FF"/><rect x="44" y="57" width="36" height="8" rx="4" fill="#D3C8FF"/>' +
-      '<rect x="74" y="64" width="98" height="60" rx="22" fill="url(#ilBrand)"/><path d="M152 122l10 17-28-15z" fill="#4C74F7"/>' +
+      '<defs><linearGradient id="ilBrand" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3D48F2"/><stop offset=".55" stop-color="#5B5CF6"/><stop offset="1" stop-color="#8A6BFF"/></linearGradient>' +
+      '<linearGradient id="ilSoft" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#E8EBFF"/><stop offset="1" stop-color="#EEE8FF"/></linearGradient></defs>' +
+      '<circle cx="100" cy="75" r="68" fill="#EEF0FF" opacity=".7"/>' +
+      '<rect x="26" y="24" width="98" height="60" rx="22" fill="url(#ilSoft)"/><path d="M46 82 38 100l28-17z" fill="#E4E7FF"/>' +
+      '<rect x="44" y="42" width="56" height="8" rx="4" fill="#B5BCFF"/><rect x="44" y="57" width="36" height="8" rx="4" fill="#CDD2FF"/>' +
+      '<rect x="74" y="64" width="98" height="60" rx="22" fill="url(#ilBrand)"/><path d="M152 122l10 17-28-15z" fill="#6E63F9"/>' +
       '<rect x="92" y="82" width="60" height="8" rx="4" fill="#fff" opacity=".92"/><rect x="92" y="97" width="38" height="8" rx="4" fill="#fff" opacity=".6"/></svg>',
     notFound:
       '<svg width="140" height="110" viewBox="0 0 140 110" fill="none" aria-hidden="true" focusable="false">' +
-      '<circle cx="70" cy="55" r="48" fill="#F1EBFF" opacity=".8"/>' +
-      '<circle cx="62" cy="48" r="22" stroke="#7C4DFF" stroke-width="6" fill="#fff"/>' +
-      '<path d="M78 64l18 18" stroke="#5B5FF5" stroke-width="8" stroke-linecap="round"/>' +
-      '<path d="M54 44h16M54 54h10" stroke="#C9B6FF" stroke-width="4" stroke-linecap="round"/></svg>',
+      '<circle cx="70" cy="55" r="48" fill="#EEF0FF" opacity=".8"/>' +
+      '<circle cx="62" cy="48" r="22" stroke="#3D48F2" stroke-width="6" fill="#fff"/>' +
+      '<path d="M78 64l18 18" stroke="#5B5CF6" stroke-width="8" stroke-linecap="round"/>' +
+      '<path d="M54 44h16M54 54h10" stroke="#B9A8FF" stroke-width="4" stroke-linecap="round"/></svg>',
     notes:
       '<svg width="160" height="130" viewBox="0 0 160 130" fill="none" aria-hidden="true" focusable="false">' +
-      '<defs><linearGradient id="ilNote" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7C4DFF"/><stop offset="1" stop-color="#3B82F6"/></linearGradient></defs>' +
-      '<circle cx="80" cy="65" r="56" fill="#F1EBFF" opacity=".8"/>' +
-      '<rect x="40" y="26" width="70" height="84" rx="14" fill="#fff" stroke="#E7E3F6" stroke-width="2"/>' +
-      '<rect x="52" y="44" width="40" height="6" rx="3" fill="#D3C8FF"/><rect x="52" y="58" width="46" height="6" rx="3" fill="#E6DCFF"/><rect x="52" y="72" width="30" height="6" rx="3" fill="#E6DCFF"/>' +
+      '<defs><linearGradient id="ilNote" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3D48F2"/><stop offset="1" stop-color="#8A6BFF"/></linearGradient></defs>' +
+      '<circle cx="80" cy="65" r="56" fill="#EEF0FF" opacity=".8"/>' +
+      '<rect x="40" y="26" width="70" height="84" rx="14" fill="#fff" stroke="#E3E6F8" stroke-width="2"/>' +
+      '<rect x="52" y="44" width="40" height="6" rx="3" fill="#CDD2FF"/><rect x="52" y="58" width="46" height="6" rx="3" fill="#E2E5FF"/><rect x="52" y="72" width="30" height="6" rx="3" fill="#E2E5FF"/>' +
       '<path d="M98 18h22a4 4 0 0 1 4 4v38l-15-9-15 9V22a4 4 0 0 1 4-4z" fill="url(#ilNote)"/></svg>'
   };
 })(window.Nexus);

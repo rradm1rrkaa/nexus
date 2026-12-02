@@ -2,7 +2,7 @@
 (function (N) {
   'use strict';
   var root, d = null, feedEl, innerEl, headEl, toBottomEl, wrapEl;
-  var newCount = 0, stickBottom = true, dragDepth = 0;
+  var newCount = 0, stickBottom = true, dragDepth = 0, hl = { id: null, until: 0 };
   var voice = { id: null, pos: 0, dur: 0, playing: false, timer: null };
 
   /* ---------- монтирование и делегирование ---------- */
@@ -21,6 +21,7 @@
     stopVoice();
     d = null;
     if (N.ui.composer) N.ui.composer.unmount();
+    if (N.ui.pinnedNotes) N.ui.pinnedNotes.unmount();
     root.innerHTML = '<div class="empty-state empty-state--main">' + N.illustrations.bubbles +
       '<h3>Выберите диалог слева</h3><p>Здесь появится переписка с клиентом, комментарии кураторов и инструменты ответа.</p></div>';
   }
@@ -46,15 +47,15 @@
     N.api.getDialog(id).then(function (dlg) {
       if (!d || d.id !== id || !dlg) return;
       var wasNear = isNearBottom();
-      var before = visibleCount(d), prevStatus = d.status;
+      var before = visibleCount(d);
       d = dlg;
       renderHead();
       renderFeed();
       var after = visibleCount(d);
       if (after > before && !wasNear) { newCount += after - before; updateToBottom(); }
       else if (wasNear) scrollToBottom(after > before);
-      if (prevStatus !== d.status) N.ui.composer.mount(N.$('#composerSlot', root), d);
-      else N.ui.composer.sync(d);
+      N.ui.composer.sync(d);
+      N.ui.pinnedNotes.sync(d);
     });
   }
 
@@ -64,7 +65,8 @@
   function renderAll() {
     root.innerHTML =
       '<header class="chat-head" id="chatHead"></header>' +
-      '<div class="feed-wrap" id="feedWrap">' +
+      '<div class="pin-slot" id="pinSlot"></div>' +
+      '<div class="feed-wrap chat-feed" id="feedWrap">' +
       '  <div class="feed" id="feed" tabindex="-1"><div class="feed__inner" id="feedInner" role="log" aria-label="Сообщения"></div></div>' +
       '  <button type="button" class="to-bottom" id="toBottom" data-action="to-bottom" aria-label="Прокрутить вниз" hidden>' + N.icon('arrowDown', 20) + '<span class="to-bottom__count" hidden></span></button>' +
       '  <div class="drop-overlay" aria-hidden="true">' + N.icon('paperclip', 28) + '<span>Отпустите, чтобы прикрепить</span></div>' +
@@ -78,6 +80,7 @@
     feedEl.addEventListener('scroll', onScroll, { passive: true });
     feedEl.addEventListener('load', function () { if (stickBottom) scrollToBottom(false); }, true);
     renderHead();
+    N.ui.pinnedNotes.mount(N.$('#pinSlot', root), d);
     renderFeed();
     N.ui.composer.mount(N.$('#composerSlot', root), d);
   }
@@ -105,7 +108,7 @@
       '  <button type="button" class="icon-btn' + (N.app.panelOpen ? ' is-active' : '') + '" data-action="toggle-panel" data-tip="Информация о контакте" data-tip-pos="bottom-end" aria-label="Информация о контакте" aria-pressed="' + N.app.panelOpen + '">' + N.icon('info', 20) + '</button>' +
       (d.status === 'open'
         ? '  <button type="button" class="icon-btn" data-action="close-dialog" data-tip="Закрыть диалог" data-tip-pos="bottom-end" aria-label="Закрыть диалог" aria-haspopup="dialog">' + N.icon('x', 20) + '</button>'
-        : '') +
+        : '  <button type="button" class="icon-btn" data-action="reopen" data-tip="Открыть снова" data-tip-pos="bottom-end" aria-label="Открыть диалог снова">' + N.icon('rotateCcw', 20) + '</button>') +
       '</div>';
   }
 
@@ -131,7 +134,7 @@
 
   function toolsHtml(m) {
     if (m.status === 'scheduled') return '';
-    var quick = m.type === 'note' ? '' : N.app.directory.reactionsQuick.map(function (e) {
+    var quick = N.app.directory.reactionsQuick.map(function (e) {
       return '<button type="button" class="react-btn" data-action="react" data-emoji="' + e + '" aria-label="Реакция ' + e + '">' + e + '</button>';
     }).join('') + '<button type="button" class="icon-btn icon-btn--xs" data-action="react-more" aria-label="Другие реакции">' + N.icon('smilePlus', 18) + '</button><span class="msg__tools-sep"></span>';
     return '<div class="msg__tools" role="toolbar" aria-label="Действия с сообщением">' + quick +
@@ -165,15 +168,13 @@
 
   function msgHtml(m) {
     if (m.type === 'system') {
-      return '<div class="sys-pill" data-msg-id="' + m.id + '">' + N.esc(m.text) + '<span class="sys-pill__time">' + N.fmtTime(m.at) + '</span></div>';
+      if (m.event === 'note') {
+        return '<button type="button" class="sys-pill sys-pill--note" data-msg-id="' + m.id + '" data-action="note-capsule" data-note-id="' + N.esc(m.noteId) + '" title="Показать заметку в закрепе">' +
+          N.icon('pin', 13) + N.esc(m.text) + '<span class="sys-pill__time">' + N.fmtTime(m.at) + '</span></button>';
+      }
+      return '<div class="sys-pill' + (m.event ? ' sys-pill--' + m.event : '') + '" data-msg-id="' + m.id + '">' + N.esc(m.text) + '<span class="sys-pill__time">' + N.fmtTime(m.at) + '</span></div>';
     }
     var author = m.authorId ? N.app.staffName(m.authorId) : '';
-    if (m.type === 'note') {
-      return '<div class="msg msg--note" data-msg-id="' + m.id + '"><div class="note-bubble">' +
-        '<div class="bubble__text">' + N.esc(m.text) + '</div>' +
-        '<div class="note-bubble__meta">' + N.icon('lock', 13) + '<span>Видно только кураторам · ' + N.esc(author) + ' · ' + N.fmtTime(m.at) + '</span></div></div>' +
-        toolsHtml(m) + '</div>';
-    }
     var out = m.from === 'staff', sched = m.status === 'scheduled';
     var bubbleCls = 'bubble' + (m.type === 'image' ? ' bubble--media' : '') + (m.type === 'sticker' ? ' bubble--sticker' : '') + (m.type === 'file' ? ' bubble--file' : '');
     var meta = '<div class="bubble__meta">' + (out && author ? '<span class="bubble__author">' + N.esc(author) + ' ·</span>' : '') +
@@ -201,6 +202,11 @@
     if (sched.length) html += '<div class="date-sep date-sep--sched"><span>Запланировано</span></div>' + sched.map(msgHtml).join('');
     innerEl.innerHTML = html;
     paintVoice();
+    // подсветка переживает перерисовку ленты (статусы доставки, реакции)
+    if (hl.id && Date.now() < hl.until) {
+      var h = innerEl.querySelector('[data-msg-id="' + hl.id + '"]');
+      if (h) h.classList.add('is-highlight', 'is-highlight--keep');
+    }
   }
 
   /* ---------- скролл ---------- */
@@ -231,7 +237,11 @@
     el.classList.remove('is-highlight');
     void el.offsetWidth;
     el.classList.add('is-highlight');
-    setTimeout(function () { el.classList.remove('is-highlight'); }, 2000);
+    hl = { id: msgId, until: Date.now() + 2000 };
+    setTimeout(function () {
+      var cur = innerEl && innerEl.querySelector('[data-msg-id="' + msgId + '"]');
+      if (cur) cur.classList.remove('is-highlight', 'is-highlight--keep');
+    }, 2000);
   }
 
   /* ---------- голосовые (имитация воспроизведения) ---------- */
@@ -288,7 +298,7 @@
     var html = '<div class="menu" role="menu">' +
       (m.type !== 'note' && d.status === 'open' ? N.ui.mi('reply', 'reply', 'Ответить') : '') +
       (m.text ? N.ui.mi('copy', 'copy', 'Копировать') : '') +
-      N.ui.mi('save', 'bookmark', 'В заметки') + '</div>';
+      N.ui.mi('save', 'pin', 'Закрепить в заметках') + '</div>';
     var opts = {
       html: html, role: 'menu', placement: m.from === 'client' ? 'bottom-start' : 'bottom-end', label: 'Меню сообщения',
       onAction: function (action, t, e, h) {
@@ -299,8 +309,8 @@
           N.copyText(m.text).then(function () { N.toast.info('Текст скопирован', 'copy'); });
         } else if (action === 'save') {
           N.api.saveMessageToNotes(d.id, m.id).then(function (r) {
-            if (r.ok) N.toast.show({ icon: 'bookmark', title: 'Сохранено в заметки', actionLabel: 'Открыть заметки', onAction: function () { N.app.setView('notes'); } });
-            else if (r.reason === 'exists') N.toast.info('Это сообщение уже в заметках', 'bookmark');
+            if (r && r.exists) N.toast.info('Это сообщение уже в заметках чата', 'pin');
+            else if (r) N.toast.info('Заметка закреплена', 'pin');
           });
         }
       }
@@ -326,7 +336,14 @@
       placement: 'bottom-end', role: 'alertdialog', label: 'Подтверждение закрытия диалога', focus: '[data-action="confirm"]',
       onAction: function (action, t, e, h) {
         h.close();
-        if (action === 'confirm') N.api.closeDialog(d.id).then(function () { N.toast.info('Диалог закрыт', 'x'); });
+        if (action !== 'confirm') return;
+        var id = d.id, name = d.name;
+        // ДОПУЩЕНИЕ: никакой плашки и блокировки композера — только тост с «Отменить» и капсула в ленте.
+        N.api.closeDialog(id).then(function (undo) {
+          if (!undo) return;
+          N.toast.show({ icon: 'checkCircle', title: 'Диалог закрыт', text: name, actionLabel: 'Отменить', duration: 5000,
+            onAction: function () { N.api.undoClose(id, undo); } });
+        });
       }
     });
   }
@@ -367,6 +384,8 @@
       case 'copy-phone': N.copyText(N.fmtPhone(d.phone)).then(function () { N.toast.info('Номер скопирован', 'copy'); }); break;
       case 'owner': N.ui.openOwnerPicker(a, d.id); break;
       case 'close-dialog': confirmClose(a); break;
+      case 'reopen': N.api.reopenDialog(d.id).then(function () { N.toast.info('Диалог снова открыт', 'rotateCcw'); }); break;
+      case 'note-capsule': N.ui.pinnedNotes.show(a.dataset.noteId); break;
       case 'react': if (mid) N.api.setReaction(d.id, mid, a.dataset.emoji); break;
       case 'react-more': openMoreReactions(a, mid); break;
       case 'msg-menu': openMsgMenu(mid, a); break;
@@ -386,7 +405,7 @@
   }
 
   function onContext(e) {
-    if (e.target.closest('.composer-slot')) return;
+    if (e.target.closest('.composer-slot,.pin-slot')) return;
     var msgEl = e.target.closest('.msg');
     if (!msgEl || !d) return;
     e.preventDefault();
@@ -394,7 +413,7 @@
   }
 
   function hasFiles(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') !== -1; }
-  function canDrop() { return d && d.status === 'open' && wrapEl; }
+  function canDrop() { return d && wrapEl; }
   function onDragEnter(e) { if (!hasFiles(e) || !canDrop()) return; e.preventDefault(); dragDepth++; root.classList.add('is-dragging'); }
   function onDragOver(e) { if (!hasFiles(e) || !canDrop()) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
   function onDragLeave(e) { if (!hasFiles(e) || !canDrop()) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) root.classList.remove('is-dragging'); }

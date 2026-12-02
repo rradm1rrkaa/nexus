@@ -51,7 +51,7 @@
   function render() {
     if (!root) return;
     if (!d) { root.innerHTML = ''; return; }
-    var notes = d.messages.filter(function (m) { return m.type === 'note'; }).slice(-5).reverse();
+    var notesCount = (d.notes || []).length;
     var owner = d.ownerId ? N.app.staffName(d.ownerId) : 'Не назначен';
     root.innerHTML =
       '<div class="cp-head"><span class="cp-head__title">Контакт</span><button type="button" class="icon-btn" data-action="cp-close" aria-label="Закрыть панель контакта">' + N.icon('x', 20) + '</button></div>' +
@@ -71,11 +71,10 @@
       ' <section class="cp-section" aria-label="Ответственный"><div class="cp-section__head"><span class="cp-section__title">Ответственный</span></div>' +
       '   <div class="cp-owner">' + N.avatar(owner, 32) + '<span class="cp-owner__name">' + N.esc(owner) + '</span>' +
       '   <button type="button" class="btn btn--soft btn--sm" data-action="cp-owner">' + N.icon('userSwap', 16) + 'Сменить</button></div></section>' +
-      ' <section class="cp-section" aria-label="Комментарии кураторов"><div class="cp-section__head"><span class="cp-section__title">Комментарии кураторов</span></div>' +
-      (notes.length ? notes.map(function (n) {
-        return '<div class="cp-note"><div class="cp-note__text">' + N.esc(n.text) + '</div><div class="cp-note__meta">' + N.icon('lock', 12) +
-          N.esc(N.app.staffName(n.authorId)) + ' · ' + N.esc(N.fmtDateSep(n.at)) + ', ' + N.fmtTime(n.at) + '</div></div>';
-      }).join('') : '<p class="cp-muted">Пока нет комментариев. Добавьте через Tools → «Заметка для кураторов».</p>') +
+      ' <section class="cp-section" aria-label="Заметки чата"><div class="cp-section__head"><span class="cp-section__title">Заметки</span></div>' +
+      '   <div class="cp-notes">' + N.icon('pin', 18) + '<span class="cp-notes__count">' + (notesCount ? notesCount + ' ' + N.plural(notesCount, 'заметка', 'заметки', 'заметок') : 'Заметок нет') + '</span>' +
+      '   <button type="button" class="link-btn" data-action="cp-notes">' + (notesCount ? 'Показать все' : 'Добавить') + '</button></div>' +
+      '   <p class="cp-muted">' + N.icon('lock', 12) + 'Видны только кураторам</p>' +
       ' </section>' +
       '</div>';
   }
@@ -98,6 +97,10 @@
       case 'cp-edit': editing = true; render(); var s = N.$('select', root); if (s) s.focus(); break;
       case 'cp-cancel': editing = false; render(); break;
       case 'cp-owner': N.ui.openOwnerPicker(a, d.id); break;
+      case 'cp-notes':
+        if (window.innerWidth < 1280) N.app.togglePanel(false); // drawer перекрывает ленту
+        N.ui.pinnedNotes.openSheet(!(d.notes || []).length);
+        break;
     }
   }
 

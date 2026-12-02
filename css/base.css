@@ -2,18 +2,18 @@
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
-  font-family:var(--font);font-size:14px;line-height:1.45;color:var(--text);background:var(--bg);
+  font-family:var(--font);font-size:13px;line-height:1.55;color:var(--text);background:var(--bg);
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;
 }
 h1,h2,h3,h4,p{margin:0}
-h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
-h3{font-size:16px;font-weight:600}
+h1{font-size:20px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;margin:0}
 button:disabled{cursor:default;opacity:.5}
 img,svg{display:block}
 svg.ic{flex:none}
-a{color:var(--violet-600)}
+a{color:var(--blue-600)}
 mark{background:var(--mark-bg);color:inherit;border-radius:3px;padding:0 1px}
 [hidden]{display:none !important}
 kbd{font-family:inherit}
@@ -24,7 +24,7 @@ kbd{font-family:inherit}
 input:focus-visible,textarea:focus-visible,select:focus-visible{box-shadow:none}
 
 .sr-only{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.skip-link{position:fixed;left:12px;top:-60px;z-index:300;padding:10px 14px;border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-lg);color:var(--violet-600);font-weight:600;text-decoration:none}
+.skip-link{position:fixed;left:12px;top:-60px;z-index:300;padding:10px 14px;border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-lg);color:var(--blue-600);font-weight:600;text-decoration:none}
 .skip-link:focus{top:12px}
 
 /* скроллбар */
@@ -38,7 +38,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{box-shadow:none}
 [data-tip]{position:relative}
 [data-tip]::after{
   content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);
-  background:var(--tooltip-bg);color:var(--on-brand);font-size:12px;font-weight:500;line-height:1.3;
+  background:var(--tooltip-bg);color:var(--on-brand);font-size:11px;font-weight:500;line-height:1.3;
   padding:5px 9px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;z-index:80;
   transition:opacity .15s ease-out;
 }

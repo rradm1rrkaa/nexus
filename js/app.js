@@ -1,9 +1,27 @@
-/* Nexus — инициализация, роутинг «Чаты / Заметки», topbar и rail, связка модулей. */
+/* Nexus — инициализация, topbar, загруженный фон, связка модулей.
+   Экран один — диалоги. Узкой колонки-rail и отдельной вкладки «Заметки» нет: заметки живут в закрепе каждого чата. */
 (function (N) {
   'use strict';
   var app = N.app = {
     account: null, directory: null, ui: null,
     view: 'chats', activeId: null, typing: {}, query: '', panelOpen: false
+  };
+
+  /** Фон ленты. Положите свой файл в assets/img и укажите путь здесь.
+      ДОПУЩЕНИЕ: присланной картинки фона в материалах не было, поэтому по умолчанию — векторный bg.svg.
+      Перебор bg.jpg → bg.png → bg.webp не делаем: на file:// каждый отсутствующий файл даёт ошибку в консоли. */
+  N.config = N.config || {};
+  N.config.chatBackground = N.config.chatBackground || 'assets/img/bg.svg';
+
+  app.applyBackground = function () {
+    var src = N.config.chatBackground;
+    if (!src) return;
+    var img = new Image();
+    // абсолютный адрес: url() внутри CSS-переменной разрешается относительно файла стилей, а не страницы
+    var abs = new URL(src, location.href).href;
+    img.onload = function () { document.documentElement.style.setProperty('--chat-bg-image', 'url("' + abs + '")'); };
+    img.onerror = function () { /* остаётся --grad-app с точечным узором */ };
+    img.src = src;
   };
 
   /* ---------- хелперы для модулей ---------- */
@@ -16,10 +34,9 @@
     N.api.setUi(patch);
   };
 
+  /** Счётчик непрочитанного — в заголовке вкладки браузера. */
   app.setRailBadge = function (n) {
-    var b = N.$('#railChatsBadge');
-    if (!b) return;
-    b.hidden = !n; b.textContent = n > 99 ? '99+' : n;
+    document.title = (n ? '(' + n + ') ' : '') + 'STEP Nexus · ' + app.account.name;
   };
 
   /* ---------- навигация ---------- */
@@ -28,7 +45,6 @@
     return N.api.getDialog(id).then(function (d) {
       if (!d) return;
       if (d.direction !== app.ui.direction) app.setDirection(d.direction);
-      if (app.view !== 'chats') app.setView('chats');
       app.activeId = id;
       N.ui.chatList.markActive();
       N.api.markRead(id);
@@ -65,25 +81,9 @@
     renderDirectionSeg();
   };
 
-  app.setView = function (v) {
-    app.view = v;
-    var chats = v === 'chats';
-    N.$('#chatsSide').hidden = !chats;
-    N.$('#chatView').hidden = !chats;
-    N.$('#notesSide').hidden = chats;
-    N.$('#notesView').hidden = chats;
-    N.$$('.rail__btn').forEach(function (b) {
-      if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-    });
-    N.$('#app').classList.remove('mobile-chat');
-    N.$('#app').classList.toggle('view-notes', !chats);
-    if (!chats) { app.togglePanel(false); N.ui.notes.render(); }
-    else if (app.activeId && window.innerWidth < 900) { /* на мобильном возвращаемся к списку */ }
-  };
-
   app.togglePanel = function (force) {
     var open = force === undefined ? !app.panelOpen : !!force;
-    if (open && (!app.activeId || app.view !== 'chats')) return;
+    if (open && !app.activeId) return;
     app.panelOpen = open;
     N.$('#app').classList.toggle('panel-open', open);
     if (open) N.api.getDialog(app.activeId).then(N.ui.contactPanel.show);
@@ -110,7 +110,8 @@
   function renderTopbar() {
     var acc = app.account;
     N.$('#topbar').innerHTML =
-      '<div class="brand">' + N.logo(32) + '<span class="brand__name">Nexus</span></div>' +
+      '<div class="brand">' + N.logo(34) +
+      '<span class="brand__word"><span class="brand__step">STEP</span><span class="brand__name grad-text">Nexus</span></span></div>' +
       '<div class="seg" id="dirSeg" role="tablist" aria-label="Направление"></div>' +
       '<div class="topbar__spacer"></div>' +
       '<button type="button" class="profile-btn" id="profileBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Меню профиля: ' + N.esc(acc.name) + '">' +
@@ -170,21 +171,6 @@
     });
   }
 
-  /* ---------- rail ---------- */
-  // ДОПУЩЕНИЕ: rail выбран, чтобы «Заметки» были отдельной вкладкой, не захламляя список чатов.
-  // ДОПУЩЕНИЕ: «?», тема, «Aa», «⚠» из шапки убраны; «Выйти» — в меню профиля.
-  function renderRail() {
-    var rail = N.$('#rail');
-    rail.innerHTML =
-      '<button type="button" class="rail__btn" data-view="chats" aria-current="page" aria-label="Чаты" data-tip="Чаты" data-tip-pos="right">' + N.icon('chat', 22) +
-      '<span class="rail__label">Чаты</span><span class="rail__badge" id="railChatsBadge" hidden></span></button>' +
-      '<button type="button" class="rail__btn" data-view="notes" aria-label="Заметки" data-tip="Заметки" data-tip-pos="right">' + N.icon('note', 22) +
-      '<span class="rail__label">Заметки</span></button>';
-    rail.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-view]'); if (b) app.setView(b.dataset.view);
-    });
-  }
-
   /* ---------- события данных ---------- */
   function onChange(ev) {
     if (ev.scope === 'dialog') {
@@ -195,8 +181,6 @@
       }
     } else if (ev.scope === 'ui') {
       N.ui.chatList.render();
-    } else if (ev.scope === 'notes') {
-      N.ui.notes.render();
     }
   }
 
@@ -204,6 +188,7 @@
     var session = N.auth.guard();
     if (!session) return;
     N.store.load(session.accountId);
+    app.applyBackground();
     Promise.all([N.api.getAccount(session.accountId), N.api.getDirectory(), N.api.getUi()]).then(function (r) {
       app.account = r[0]; app.directory = r[1]; app.ui = r[2];
       if (session.fresh) {
@@ -213,15 +198,12 @@
         session.fresh = false;
         N.auth.setSession(session);
       }
-      document.title = 'Nexus · ' + app.account.name;
+      document.title = 'STEP Nexus · ' + app.account.name;
       renderTopbar();
-      renderRail();
       N.ui.chatList.mount(N.$('#chatsSide'));
       N.ui.chatView.mount(N.$('#chatView'));
       N.ui.contactPanel.mount(N.$('#contactPanel'));
-      N.ui.notes.mount(N.$('#notesSide'), N.$('#notesView'));
       N.$('#panelBackdrop').addEventListener('click', function () { app.togglePanel(false); });
-      app.setView('chats');
       N.ui.chatList.render();
       N.store.subscribe('change', onChange);
       N.store.subscribe('reset', function () { location.reload(); });

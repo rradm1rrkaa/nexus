@@ -21,16 +21,11 @@
   function saveDraft() { if (d && ta) N.api.saveDraft(d.id, ta.value); }
 
   function sync(dialog) { d = dialog; if (el) renderBars(); }
+  // ДОПУЩЕНИЕ: у закрытого диалога композер остаётся на месте — отправка сообщения откроет диалог автоматически.
 
   function render() {
     if (!slot || !d) return;
     slot.onclick = onClick;
-    if (d.status === 'closed') {
-      ta = null; el = null;
-      slot.innerHTML = '<div class="closed-bar">' + N.icon('lock', 18) + '<span>Диалог закрыт</span>' +
-        '<button type="button" class="btn btn--soft btn--sm" data-action="reopen">' + N.icon('refresh', 16) + 'Открыть снова</button></div>';
-      return;
-    }
     slot.innerHTML =
       '<div class="composer" id="composer">' +
       ' <div class="composer__inner">' +
@@ -87,7 +82,7 @@
         '<button type="button" class="link-btn" data-action="timer-clear">Снять</button></div>';
     }
     if (state.mode === 'note') {
-      html += '<div class="composer-bar composer-bar--note">' + N.icon('lock', 16) + '<span class="composer-bar__text">Комментарий увидят только кураторы · Esc — выйти</span>' +
+      html += '<div class="composer-bar composer-bar--note">' + N.icon('lock', 16) + '<span class="composer-bar__text">Заметка закрепится над лентой · видят только кураторы · Esc — выйти</span>' +
         '<button type="button" class="link-btn" data-action="note-off">Выйти</button></div>';
     }
     if (state.replyTo) {
@@ -110,11 +105,11 @@
     if (!el) return;
     var note = mode === 'note';
     el.classList.toggle('is-note', note);
-    ta.placeholder = note ? 'Комментарий для кураторов — клиент не увидит' : 'Сообщение';
-    N.$('label[for="composerInput"]', slot).textContent = note ? 'Комментарий для кураторов' : 'Сообщение';
+    ta.placeholder = note ? 'Заметка для кураторов — клиент не увидит' : 'Сообщение';
+    N.$('label[for="composerInput"]', slot).textContent = note ? 'Заметка к чату' : 'Сообщение';
     var sendBtn = N.$('.send-btn', slot);
-    sendBtn.innerHTML = N.icon(note ? 'check' : 'send', 18) + '<span class="send-btn__label">' + (note ? 'Сохранить' : 'Отправить') + '</span>';
-    sendBtn.setAttribute('aria-label', note ? 'Сохранить комментарий' : 'Отправить');
+    sendBtn.innerHTML = N.icon(note ? 'pin' : 'send', 18) + '<span class="send-btn__label">' + (note ? 'Закрепить' : 'Отправить') + '</span>';
+    sendBtn.setAttribute('aria-label', note ? 'Закрепить заметку' : 'Отправить');
     N.$('.send-chev', slot).hidden = note;
     renderBars();
   }
@@ -182,7 +177,7 @@
   }
 
   function addFiles(fileList) {
-    if (!d || d.status !== 'open') return;
+    if (!d) return;
     Array.prototype.forEach.call(fileList || [], function (f) {
       var kind = f.type.indexOf('image/') === 0 ? 'image' : f.type.indexOf('video/') === 0 ? 'video' : 'file';
       var att = { id: N.uid('att'), name: f.name || (kind === 'image' ? 'screenshot.png' : 'file'), size: f.size, kind: kind, src: null };
@@ -209,7 +204,7 @@
     if (state.mode === 'note') {
       if (!ta.value.trim()) { ta.focus(); return; }
       var text = ta.value;
-      N.api.addNote(d.id, text).then(function () { N.toast.info('Комментарий сохранён · виден только кураторам', 'lock'); });
+      N.api.addNote(d.id, text).then(function () { N.toast.info('Заметка закреплена', 'pin'); });
       ta.value = ''; autosize(); N.api.saveDraft(d.id, '');
       setMode('text'); ta.focus();
       return;
@@ -230,14 +225,14 @@
   }
 
   /* ---------- поповер Tools ---------- */
-  // ДОПУЩЕНИЕ: заметка для кураторов вынесена в Tools, раз ряд иконок композера убран.
+  // ДОПУЩЕНИЕ: «Заметка к чату» вынесена в Tools, раз ряд иконок композера убран.
   function openTools(anchor) {
     var note = state.mode === 'note';
     var html = '<div class="menu menu--tools" role="menu">' +
       N.ui.mi('attach', 'paperclip', 'Прикрепить файл', { hint: 'Фото, видео, PDF, DOCX · Ctrl+V или перетаскивание' }) +
       N.ui.mi('quick', 'zap', 'Быстрые ответы', { hint: 'Шаблоны · или / в начале поля', chevron: true }) +
       N.ui.mi('timer', 'alarm', 'Таймер ответа', { hint: d.replyTimer ? 'Сейчас: ответить до ' + N.fmtWhen(d.replyTimer.dueAt) : 'Напомнить ответить позже', chevron: true }) +
-      N.ui.mi('note', 'lock', note ? 'Выйти из режима заметки' : 'Заметка для кураторов', { hint: 'Клиент её не увидит', check: note }) +
+      N.ui.mi('note', 'pin', note ? 'Выйти из режима заметки' : 'Заметка к чату', { hint: 'Закрепится над лентой · клиент не увидит', check: note }) +
       '</div>';
     N.popover.open(anchor, {
       html: html, role: 'menu', placement: 'top-start', label: 'Инструменты',
@@ -483,7 +478,6 @@
         var i = state.attachments.findIndex(function (x) { return x.id === a.dataset.id; });
         if (i !== -1) state.attachments.splice(i, 1);
         renderBars(); break;
-      case 'reopen': N.api.reopenDialog(d.id).then(function () { N.toast.info('Диалог снова открыт', 'refresh'); }); break;
     }
   }
 

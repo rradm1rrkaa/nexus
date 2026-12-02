@@ -3,11 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Nexus</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%237C4DFF'/%3E%3Cstop offset='1' stop-color='%233B82F6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M10.5 22V10l11 12V10' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <title>STEP Nexus</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/logo-mark.svg">
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
@@ -17,16 +15,12 @@
   <a class="skip-link" href="#chatsSide">К списку диалогов</a>
   <div class="app" id="app">
     <header class="topbar" id="topbar"></header>
-    <nav class="rail" id="rail" aria-label="Разделы"></nav>
-
     <section class="sidebar" aria-label="Список">
       <div class="sidebar__view" id="chatsSide" tabindex="-1"></div>
-      <div class="sidebar__view" id="notesSide" hidden></div>
     </section>
 
     <main class="main" aria-label="Переписка">
       <div class="main__view" id="chatView"></div>
-      <div class="main__view" id="notesView" hidden></div>
     </main>
 
     <aside class="contact-panel" id="contactPanel" aria-label="Информация о контакте"></aside>
@@ -48,7 +42,7 @@
   <script src="js/ui/chatView.js"></script>
   <script src="js/ui/composer.js"></script>
   <script src="js/ui/contactPanel.js"></script>
-  <script src="js/ui/notes.js"></script>
+  <script src="js/ui/pinnedNotes.js"></script>
   <script src="js/demo.js"></script>
   <script src="js/app.js"></script>
   <script>Nexus.app.init();</script>

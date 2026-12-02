@@ -1,64 +1,76 @@
 /* ==========================================================================
-   Nexus — дизайн-токены.
-   Хардкод цветов допустим ТОЛЬКО в этом файле (и в SVG-иллюстрациях).
+   Nexus — дизайн-токены. Палитра выросла из синего логотипа STEP Nexus (#3D48F2):
+   один холодный градиент «синий → индиго → фиолетовый», тон 230–260°.
+   Хардкод цветов допустим ТОЛЬКО в этом файле (и в SVG-иллюстрациях/логотипе).
    ========================================================================== */
 :root{
-  /* поверхности */
-  --bg:#F6F5FD;            /* фон приложения */
-  --surface:#FFFFFF;       /* панели */
-  --surface-2:#F3F1FC;     /* hover / активная строка / поля */
-  --border:#E7E3F6;
-  /* текст */
-  --text:#1B1636;
-  --text-2:#6B6788;
-  --text-3:#8E8AA8;        /* чуть темнее исходного #9C98B5 — контраст мета-текста */
-  /* бренд */
-  --violet-600:#6D3AEF;
-  --violet-500:#7C4DFF;
-  --indigo-500:#5B5FF5;
-  --blue-500:#3B82F6;
-  --grad-brand:linear-gradient(135deg,#7C4DFF 0%,#5B5FF5 50%,#3B82F6 100%);
-  --grad-soft:linear-gradient(135deg,#F1EBFF 0%,#E9EEFF 100%);
-  --grad-app:radial-gradient(1200px 600px at 0% 0%,#EFE8FF 0%,transparent 60%),
-             radial-gradient(1000px 500px at 100% 100%,#E6EEFF 0%,transparent 60%),#F8F7FE;
-  /* статусы (приглушённые) */
-  --success:#22A06B; --danger:#E5484D; --danger-soft:#FDECEC;
-  --danger-ring:rgba(229,72,77,.18);
-  --note-bg:#F4EEFF; --note-border:#C9B6FF;
+  /* поверхности: холодный белый */
+  --bg:#F5F7FF;
+  --surface:#FFFFFF;
+  --surface-2:#F1F3FE;      /* hover / активная строка / поля ввода */
+  --surface-3:#E8EBFC;      /* нажатие, разделители-капсулы */
+  --border:#E3E6F8;
+  /* текст: глубокий сине-фиолетовый вместо чёрного */
+  --text:#15173A;
+  --text-2:#5E6390;
+  --text-3:#7F86B0;         /* чуть темнее исходного #9AA0C4 — контраст мета-текста ≥ 4.5:1 */
+  /* бренд (из логотипа) */
+  --blue-600:#3D48F2;       /* основной, цвет логотипа */
+  --blue-700:#2E37C8;       /* hover/нажатие */
+  --indigo-500:#5B5CF6;
+  --violet-500:#7F63FF;
+  --violet-400:#A08BFF;
+  --sky-300:#9DC1FF;
+  --grad-brand:linear-gradient(135deg,#3D48F2 0%,#5B5CF6 48%,#8A6BFF 100%);
+  --grad-brand-hover:linear-gradient(135deg,#3440E0 0%,#5052EC 48%,#7C5CF5 100%);
+  --grad-text:linear-gradient(90deg,#3D48F2,#8A6BFF);
+  --grad-soft:linear-gradient(135deg,#EEF0FF 0%,#F3EEFF 100%);
+  --grad-app:radial-gradient(900px 520px at 0% 0%,#E3E8FF 0%,transparent 62%),
+             radial-gradient(800px 480px at 100% 0%,#EFE7FF 0%,transparent 60%),
+             radial-gradient(900px 600px at 60% 100%,#E4F0FF 0%,transparent 60%),#F6F7FF;
+  /* пузыри */
+  --bubble-in:#FFFFFF;
+  --bubble-out:var(--grad-brand);
+  /* статусы (приглушённые, холодные) */
+  --success:#1F9D74; --danger:#E0475B; --danger-soft:#FDEBEE;
+  --danger-ring:rgba(224,71,91,.18);
+  --note-bg:#F2EEFF; --note-border:#B9A8FF;
   /* формы */
-  --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-pill:999px;
-  --shadow-sm:0 1px 2px rgba(40,24,110,.06);
-  --shadow-md:0 8px 24px rgba(60,40,160,.10);
-  --shadow-lg:0 16px 40px rgba(60,40,160,.16);
-  --shadow-brand:0 6px 16px rgba(91,95,245,.28);
-  --focus:0 0 0 3px rgba(124,77,255,.25);
+  --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:22px; --r-pill:999px;
+  --shadow-sm:0 1px 2px rgba(30,36,120,.06);
+  --shadow-md:0 8px 24px rgba(45,52,170,.10);
+  --shadow-lg:0 18px 44px rgba(45,52,170,.16);
+  --shadow-brand:0 6px 16px rgba(61,72,242,.26);
+  --shadow-brand-hover:0 10px 22px rgba(61,72,242,.32);
+  --focus:0 0 0 3px rgba(61,72,242,.22);
   --row-active-bg:var(--surface-2);   /* обнулить подсветку активной строки: transparent */
   --row-hover-bg:var(--surface-2);
-  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font:'Unbounded','Segoe UI',Roboto,Arial,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
 
   /* производные (используются компонентами) */
   --on-brand:#FFFFFF;
-  --on-brand-muted:rgba(255,255,255,.80);
+  --on-brand-muted:rgba(255,255,255,.82);
   --on-brand-soft:rgba(255,255,255,.20);
   --on-brand-hover:rgba(255,255,255,.12);
-  --read-tick:#CFE8FF;
-  --mark-bg:#E6DCFF;
-  --sys-bg:rgba(231,227,246,.85);
-  --overlay:rgba(27,22,54,.28);
-  --drop-bg:rgba(246,243,255,.92);
-  --highlight:rgba(124,77,255,.28);
-  --tooltip-bg:#1B1636;
-  --logo-glow:drop-shadow(0 8px 18px rgba(91,95,245,.28));
-  --chat-bg:
-    radial-gradient(circle at 1px 1px,rgba(124,77,255,.08) 1px,transparent 0) 0 0/22px 22px,
-    radial-gradient(900px 500px at 100% 0%,rgba(233,238,255,.9) 0%,transparent 60%),
-    linear-gradient(180deg,#FBFAFF 0%,#F5F3FE 100%);
+  --read-tick:#CFE3FF;
+  --mark-bg:#E2E5FF;
+  --glass:rgba(255,255,255,.85);       /* полоска заметок */
+  --glass-pill:rgba(255,255,255,.72);  /* системные капсулы на фоне */
+  --glass-border:rgba(227,230,248,.9);
+  --overlay:rgba(21,23,58,.28);
+  --drop-bg:rgba(241,243,254,.92);
+  --highlight:rgba(61,72,242,.26);
+  --tooltip-bg:#15173A;
+  --logo-glow:drop-shadow(0 10px 22px rgba(61,72,242,.28));
+  --chat-veil:linear-gradient(rgba(246,247,255,.78),rgba(246,247,255,.78));
+  --chat-dots:radial-gradient(circle at 1px 1px,rgba(61,72,242,.07) 1px,transparent 0) 0 0/22px 22px;
 
-  /* аватары: градиенты из палитры, индекс детерминирован по имени */
-  --av-0:linear-gradient(135deg,#7C4DFF,#5B5FF5);
-  --av-1:linear-gradient(135deg,#5B5FF5,#3B82F6);
-  --av-2:linear-gradient(135deg,#9B6BFF,#C084FC);
-  --av-3:linear-gradient(135deg,#3B82F6,#60A5FA);
-  --av-4:linear-gradient(135deg,#6D3AEF,#A78BFA);
-  --av-5:linear-gradient(135deg,#4F46E5,#818CF8);
+  /* аватары: градиенты из одного холодного семейства, индекс детерминирован по имени */
+  --av-0:linear-gradient(135deg,#3D48F2,#5B5CF6);
+  --av-1:linear-gradient(135deg,#5B5CF6,#8A6BFF);
+  --av-2:linear-gradient(135deg,#4F7BFF,#9DC1FF);
+  --av-3:linear-gradient(135deg,#6D5BFA,#A08BFF);
+  --av-4:linear-gradient(135deg,#2E37C8,#5B78F6);
+  --av-5:linear-gradient(135deg,#4A55F0,#7F63FF);
 }

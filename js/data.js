@@ -7,7 +7,7 @@
 
   /* ---------- справочники ---------- */
   D.accounts = [
-    { id: 'u_college', login: 'college', password: 'demo123', name: 'Айгерим Сапарова',
+    { id: 'u_college', login: 'college', password: 'demo123', name: 'Әмина Бағдатқызы',
       role: 'Куратор колледжа', direction: 'college', directions: ['college', 'academy'], avatarColor: 0 },
     { id: 'u_academy', login: 'academy', password: 'demo123', name: 'Данияр Ермеков',
       role: 'Куратор академии', direction: 'academy', directions: ['college', 'academy'], avatarColor: 1 }
@@ -15,7 +15,7 @@
 
   D.staff = {
     college: [
-      { id: 'u_college', name: 'Айгерим Сапарова', role: 'Куратор колледжа' },
+      { id: 'u_college', name: 'Әмина Бағдатқызы', role: 'Куратор колледжа' },
       { id: 's_c2', name: 'Мадина Жумабаева', role: 'Куратор колледжа' },
       { id: 's_c3', name: 'Ерлан Касымов', role: 'Куратор колледжа' },
       { id: 's_c4', name: 'Алия Нурпеисова', role: 'Старший куратор' }
@@ -44,6 +44,7 @@
     ];
     D.courses.forEach(function (c) { o.push({ kind: 'courses', value: c, label: 'Курс ' + c, aliases: ['курс ' + c, c + ' курс'] }); });
     D.leadSources.forEach(function (s) { o.push({ kind: 'sources', value: s, label: 'Источник: ' + s, aliases: [s.toLowerCase()] }); });
+    o.push({ kind: 'statuses', value: 'closed', label: 'Закрытые', aliases: ['закрыт', 'закрытые'] });
     return o;
   };
 
@@ -69,7 +70,6 @@
 
   function I(at, text, o) { return Object.assign({ type: 'text', from: 'client', text: text, at: at }, o || {}); }
   function O(at, text, author, o) { return Object.assign({ type: 'text', from: 'staff', authorId: author, text: text, at: at, status: 'read' }, o || {}); }
-  function NOTE(at, text, author) { return { type: 'note', from: 'staff', authorId: author, text: text, at: at }; }
   function SYS(at, text) { return { type: 'system', from: 'system', text: text, at: at }; }
   function IMG(at, from, src, caption, author) {
     return { type: 'image', from: from, authorId: author || null, text: caption || '', at: at, status: from === 'staff' ? 'read' : undefined,
@@ -111,9 +111,8 @@
         leadSource: 'Instagram', firstContactAt: '2026-08-21T12:40:00', ownerId: 'u_college', firstAcceptedBy: 's_c2', pinned: true, unread: 1,
         messages: [
           I(d(2, 9, 15), 'Добрый день. Арман вчера не был на занятиях, он заболел. Справку от врача принесём в понедельник.'),
-          SYS(d(2, 9, 50), 'Диалог передан автоматически: Мадина Жумабаева не ответила 30 мин → Айгерим Сапарова'),
+          SYS(d(2, 9, 50), 'Диалог передан автоматически: Мадина Жумабаева не ответила 30 мин → Әмина Бағдатқызы'),
           O(d(2, 9, 58), 'Здравствуйте, Гульнара Сериковна! Приняла, отмечу пропуск как уважительный после справки. Выздоравливайте!', 'u_college'),
-          NOTE(d(2, 10, 5), 'Мама просит предупреждать её о пропусках Армана. Если отсутствует без причины больше 1 дня — звонить, не только писать.', 'u_college'),
           I(d(2, 10, 10), 'Спасибо большое!'),
           I(m(95), 'Здравствуйте. Подскажите, какая посещаемость у Армана за ноябрь? Классный руководитель сказал, что есть пропуски.')
         ] }),
@@ -255,7 +254,6 @@
         messages: [
           I(d(3, 12, 0), 'Здравствуйте, по оплате за декабрь — можно ли перенести срок на неделю?'),
           O(d(3, 12, 30), 'Здравствуйте, Асель Нуриевна! Уточню у бухгалтерии и вернусь с ответом.', 's_a2'),
-          NOTE(d(3, 12, 35), 'Бухгалтерия обычно разрешает перенос до 10 дней один раз за семестр. Уточнить у Сауле.', 's_a2'),
           I(m(80), 'Добрый день, есть ответ по переносу оплаты?')
         ] }),
       C({ id: 'a_203', direction: 'academy', name: 'Жумагалиев Арсен Каиратович', phone: '+77055006070', track: 'Design', course: 2, group: 'AD-24',
@@ -356,6 +354,33 @@
         }
         dl.awaitingReply = dl.status === 'open' && !!last && last.from === 'client';
       }
+      dl.messages.forEach(function (msg) {
+        if (msg.type === 'system' && msg.text === 'Диалог закрыт') msg.event = 'closed';
+      });
+      dl.notes = [];
+    });
+
+    // Заметки чата (закреп как в Telegram): [автор, текст, индекс цитируемого сообщения | null, когда]
+    var NOTES = {
+      c_101: [['u_college', 'Справку для военкомата выдали 1 экз., второй — только по заявлению.', null, d(1, 16, 10)],
+              ['s_c3', 'Просил дубликат справки — уточнить, нужен ли.', 0, m(35)]],
+      c_102: [['u_college', 'Мама просит предупреждать её о пропусках Армана. Если отсутствует без причины больше 1 дня — звонить, не только писать.', null, d(2, 10, 5)],
+              ['s_c2', 'Справку от врача принесут в понедельник — проверить.', 0, d(2, 10, 20)],
+              ['u_college', 'Звонить только после 18:00, днём мама на работе.', null, d(1, 18, 30)]],
+      c_103: [['u_college', 'Просит пересдачу по БД раньше — согласовать с преподавателем.', 3, d(1, 11, 30)]],
+      c_106: [['s_c4', 'Договор рассрочки подготовлен, ждём оригинал паспорта.', null, d(3, 14, 20)]],
+      c_110: [['u_college', 'Перевод в 232D согласован с завучем, ждём приказ.', null, d(2, 11, 0)],
+              ['s_c2', 'Досдать 2 работы по композиции до конца месяца.', null, m(120)]],
+      a_202: [['s_a2', 'Бухгалтерия обычно разрешает перенос до 10 дней один раз за семестр. Уточнить у Сауле.', null, d(3, 12, 35)],
+              ['s_a4', 'Перенос одобрен до 20 числа.', 0, m(50)]],
+      a_205: [['s_a3', 'Папа просит еженедельную сводку по посещаемости.', null, d(2, 19, 40)]],
+      a_209: [['u_academy', 'В группе выходного дня есть 2 места, перевод с нового модуля.', 2, m(40)]]
+    };
+    Object.keys(NOTES).forEach(function (id) {
+      var dl = list.find(function (x) { return x.id === id; });
+      dl.notes = NOTES[id].map(function (n, i) {
+        return { id: id + '_n' + i, authorId: n[0], text: n[1], quoteMessageId: n[2] === null ? null : dl.messages[n[2]].id, at: n[3] };
+      });
     });
     return list;
   };
@@ -377,32 +402,6 @@
       'Оплатить можно через Kaspi или в офисе академии с 9:00 до 18:00.',
       'Пересдачи проходят по субботам, запись — у куратора группы.'
     ]
-  };
-
-  /* ---------- личные заметки аккаунта ---------- */
-  D.buildNotes = function (accountId, dialogs) {
-    function fromMsg(dialogId, idx, minutesAgo) {
-      var dl = dialogs.find(function (x) { return x.id === dialogId; });
-      var msg = dl.messages[idx];
-      return {
-        id: 'n_' + dialogId + '_' + idx, kind: 'saved', text: msg.text || '', attachment: msg.attachment || null,
-        at: m(minutesAgo),
-        source: { dialogId: dialogId, msgId: msg.id, direction: dl.direction, contactName: dl.name, from: msg.from, authorId: msg.authorId || null, msgAt: msg.at }
-      };
-    }
-    function own(id, text, minutesAgo) { return { id: id, kind: 'own', text: text, attachment: null, at: m(minutesAgo), source: null }; }
-    if (accountId === 'u_academy') {
-      return [
-        fromMsg('a_204', 2, 60 * 24 * 3),
-        own('n_own_a1', 'Проверить, ушли ли реквизиты Нуржанову, и напомнить бухгалтерии про рассрочку.', 60 * 26),
-        fromMsg('a_208', 3, 60 * 5)
-      ];
-    }
-    return [
-      fromMsg('c_111', 2, 60 * 24 * 3),
-      fromMsg('c_103', 3, 60 * 20),
-      own('n_own_c1', 'Позвонить маме Армана Ахметова в пятницу насчёт посещаемости за ноябрь.', 60 * 3)
-    ];
   };
 
   /* ---------- заготовки для демо-симуляции входящих ---------- */

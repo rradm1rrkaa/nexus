@@ -19,7 +19,9 @@
   function lastMsg(d) {
     for (var i = d.messages.length - 1; i >= 0; i--) {
       var m = d.messages[i];
-      if (m.status === 'scheduled' || m.type === 'system' || m.type === 'note') continue;
+      if (m.status === 'scheduled' || m.type === 'note') continue;
+      // системные капсулы попадают в превью только для закрытия/открытия диалога
+      if (m.type === 'system' && m.event !== 'closed' && m.event !== 'reopened') continue;
       return m;
     }
     return null;
@@ -73,9 +75,16 @@
     if (f.tracks && f.tracks.length && f.tracks.indexOf(d.track) === -1) return false;
     if (f.courses && f.courses.length && f.courses.indexOf(d.course) === -1) return false;
     if (f.sources && f.sources.length && f.sources.indexOf(d.leadSource) === -1) return false;
+    if (f.statuses && f.statuses.length && f.statuses.indexOf(d.status) === -1) return false;
     return true;
   }
   function isAwaiting(d) { return d.status === 'open' && (d.awaitingReply || timerOverdue(d)); }
+
+  function reopenWithCapsule(d) {
+    if (d.status !== 'closed') return;
+    d.status = 'open';
+    pushMessage(d, { type: 'system', from: 'system', event: 'reopened', text: 'Диалог открыт', at: nowIso() });
+  }
 
   function pushMessage(d, msg) {
     msg.id = msg.id || N.uid('m');
@@ -148,7 +157,7 @@
         return d.direction === opts.direction && passFilters(d, opts.filters) && (!opts.onlyAwaiting || isAwaiting(d)) && dialogMatch(d, opts.query);
       }).map(withDerived);
       list.sort(function (a, b) {
-        var ga = a.pinned ? 0 : a.status === 'closed' ? 2 : 1, gb = b.pinned ? 0 : b.status === 'closed' ? 2 : 1;
+        var ga = a.pinned ? 0 : 1, gb = b.pinned ? 0 : 1; // закрытые не выделяются — просто опускаются по времени
         if (ga !== gb) return ga - gb;
         return new Date(b.lastAt) - new Date(a.lastAt);
       });
@@ -175,9 +184,9 @@
     // TODO backend: POST /api/dialogs/:id/messages { text, attachments[], replyTo }
     sendMessage: function (id, payload) {
       var d = findD(id); if (!d) return Promise.reject(new Error('not found'));
+      reopenWithCapsule(d); // ДОПУЩЕНИЕ: ответ куратора автоматически открывает закрытый диалог
       var msgs = buildOutgoing(payload, { status: 'sent' }).map(function (m) { return pushMessage(d, m); });
       d.unread = 0; d.awaitingReply = false; d.replyTimer = null; d.draft = '';
-      if (d.status === 'closed') d.status = 'open';
       commit('dialog', id);
       simulateDelivery(id, msgs.map(function (m) { return m.id; }));
       return ok(msgs);
@@ -204,35 +213,80 @@
       if (removed) commit('dialog', id);
       return ok(removed);
     },
-    // TODO backend: POST /api/dialogs/:id/notes { text } — комментарий для кураторов
-    addNote: function (id, text) {
-      var d = findD(id); if (!d || !text.trim()) return ok(null);
-      var m = pushMessage(d, { type: 'note', from: 'staff', authorId: me(), text: text.trim(), at: nowIso() });
+    /* ===== Заметки чата (закреп как в Telegram, видны только сотрудникам) ===== */
+    // ДОПУЩЕНИЕ: старые «комментарии для кураторов» в ленте заменены заметками чата — одна функция вместо двух.
+    // TODO backend: POST /api/dialogs/:id/notes { text, quoteMessageId }
+    addNote: function (id, text, quoteMessageId) {
+      var d = findD(id); if (!d || !String(text || '').trim()) return ok(null);
+      d.notes = d.notes || [];
+      var note = { id: N.uid('note'), authorId: me(), text: String(text).trim(), quoteMessageId: quoteMessageId || null, at: nowIso() };
+      d.notes.push(note);
+      // в ленту — только маленькая капсула; клик по ней показывает заметку в закрепе
+      pushMessage(d, { type: 'system', from: 'system', event: 'note', noteId: note.id, authorId: me(), text: 'Новая заметка · ' + N.firstName(staffName(me())), at: nowIso() });
       commit('dialog', id);
-      return ok(m);
+      return ok(note);
     },
-    // TODO backend: PATCH /api/dialogs/:id { ownerId }
-    setOwner: function (id, staffId) {
-      var d = findD(id); if (!d || d.ownerId === staffId) return ok(false);
-      var prev = d.ownerId ? N.firstName(staffName(d.ownerId)) : 'не назначен';
-      d.ownerId = staffId;
-      pushMessage(d, { type: 'system', from: 'system', text: 'Ответственный изменён: ' + prev + ' → ' + N.firstName(staffName(staffId)), at: nowIso() });
+    // TODO backend: PATCH /api/dialogs/:id/notes/:noteId { text }
+    updateNote: function (id, noteId, text) {
+      var d = findD(id), n = d && (d.notes || []).find(function (x) { return x.id === noteId; });
+      if (n && String(text || '').trim()) { n.text = String(text).trim(); commit('dialog', id); }
+      return ok(n);
+    },
+    // TODO backend: DELETE /api/dialogs/:id/notes/:noteId
+    removeNote: function (id, noteId) {
+      var d = findD(id); if (!d) return ok({ note: null });
+      var i = (d.notes || []).findIndex(function (x) { return x.id === noteId; });
+      var note = i !== -1 ? d.notes.splice(i, 1)[0] : null;
+      if (note) commit('dialog', id);
+      return ok({ note: note, index: i });
+    },
+    // TODO backend: POST /api/dialogs/:id/notes/:noteId/restore
+    restoreNote: function (id, note, index) {
+      var d = findD(id); if (!d || !note || d.notes.some(function (x) { return x.id === note.id; })) return ok(false);
+      d.notes.splice(Math.max(0, Math.min(index, d.notes.length)), 0, N.clone(note));
       commit('dialog', id);
       return ok(true);
     },
-    // TODO backend: POST /api/dialogs/:id/close
+    // TODO backend: POST /api/dialogs/:id/notes { quoteMessageId }
+    saveMessageToNotes: function (id, msgId) {
+      var d = findD(id), m = findM(d, msgId); if (!m) return ok(null);
+      if ((d.notes || []).some(function (n) { return n.quoteMessageId === msgId; })) return ok({ exists: true });
+      var text = textOf(m) || (m.type === 'voice' ? 'Голосовое сообщение' : m.type === 'sticker' ? 'Стикер' : m.type === 'image' ? 'Фото' : '');
+      return api.addNote(id, text, msgId);
+    },
+
+    // TODO backend: PATCH /api/dialogs/:id { ownerId }
+    setOwner: function (id, staffId) {
+      var d = findD(id); if (!d || d.ownerId === staffId) return ok(false);
+      var prev = d.ownerId ? staffName(d.ownerId) : 'не назначен';
+      d.ownerId = staffId;
+      pushMessage(d, { type: 'system', from: 'system', text: 'Ответственный изменён: ' + prev + ' → ' + staffName(staffId), at: nowIso() });
+      commit('dialog', id);
+      return ok(true);
+    },
+    // TODO backend: POST /api/dialogs/:id/close — возвращает данные для «Отменить»
     closeDialog: function (id) {
-      var d = findD(id); if (!d) return ok(false);
+      var d = findD(id); if (!d || d.status === 'closed') return ok(null);
+      var undo = { replyTimer: d.replyTimer, awaitingReply: d.awaitingReply, unread: d.unread };
       d.status = 'closed'; d.replyTimer = null; d.awaitingReply = false; d.unread = 0;
-      pushMessage(d, { type: 'system', from: 'system', text: 'Диалог закрыт', at: nowIso() });
+      var m = pushMessage(d, { type: 'system', from: 'system', event: 'closed', text: 'Диалог закрыт', at: nowIso() });
+      undo.msgId = m.id;
+      commit('dialog', id);
+      return ok(undo);
+    },
+    // TODO backend: DELETE /api/dialogs/:id/close (отмена в течение 5 с)
+    undoClose: function (id, undo) {
+      var d = findD(id); if (!d || d.status !== 'closed' || !undo) return ok(false);
+      d.status = 'open';
+      d.messages = d.messages.filter(function (m) { return m.id !== undo.msgId; });
+      d.replyTimer = undo.replyTimer; d.awaitingReply = undo.awaitingReply; d.unread = undo.unread;
       commit('dialog', id);
       return ok(true);
     },
     // TODO backend: POST /api/dialogs/:id/reopen
     reopenDialog: function (id) {
       var d = findD(id); if (!d) return ok(false);
-      d.status = 'open';
-      pushMessage(d, { type: 'system', from: 'system', text: 'Диалог открыт снова', at: nowIso() });
+      reopenWithCapsule(d);
       commit('dialog', id);
       return ok(true);
     },
@@ -328,54 +382,14 @@
       commit('quickReplies'); return ok(true);
     },
 
-    /* ===== Личные заметки («Избранное») ===== */
-    // TODO backend: GET /api/me/notes?q=
-    listNotes: function (q) {
-      var ql = String(q || '').trim().toLowerCase();
-      var list = S().notes.filter(function (n) {
-        if (!ql) return true;
-        return (n.text || '').toLowerCase().indexOf(ql) !== -1 || (n.source && n.source.contactName.toLowerCase().indexOf(ql) !== -1) ||
-          (n.attachment && n.attachment.name && n.attachment.name.toLowerCase().indexOf(ql) !== -1);
-      });
-      list.sort(function (a, b) { return new Date(a.at) - new Date(b.at); });
-      return ok(list);
-    },
-    // TODO backend: POST /api/me/notes { dialogId, msgId }
-    saveMessageToNotes: function (dialogId, msgId) {
-      var d = findD(dialogId), m = findM(d, msgId);
-      if (!m) return ok({ ok: false });
-      if (S().notes.some(function (n) { return n.source && n.source.msgId === msgId; })) return ok({ ok: false, reason: 'exists' });
-      var note = { id: N.uid('n'), kind: 'saved', text: m.text || '', attachment: N.clone(m.attachment) || null, at: nowIso(),
-        source: { dialogId: d.id, msgId: m.id, direction: d.direction, contactName: d.name, from: m.from, authorId: m.authorId || null, msgAt: m.at } };
-      S().notes.push(note); commit('notes');
-      return ok({ ok: true, note: note });
-    },
-    // TODO backend: POST /api/me/notes { text }
-    addOwnNote: function (text) {
-      var note = { id: N.uid('n'), kind: 'own', text: text.trim(), attachment: null, at: nowIso(), source: null };
-      S().notes.push(note); commit('notes'); return ok(note);
-    },
-    // TODO backend: DELETE /api/me/notes/:id
-    removeNote: function (id) {
-      var i = S().notes.findIndex(function (n) { return n.id === id; });
-      var note = i !== -1 ? S().notes.splice(i, 1)[0] : null;
-      if (note) commit('notes');
-      return ok({ note: note, index: i });
-    },
-    // TODO backend: POST /api/me/notes/:id/restore
-    restoreNote: function (note, index) {
-      if (!note || S().notes.some(function (n) { return n.id === note.id; })) return ok(false);
-      S().notes.splice(Math.max(0, Math.min(index, S().notes.length)), 0, N.clone(note)); commit('notes'); return ok(true);
-    },
-
     /* ===== Серверные события (в макете — имитация) ===== */
     // В бою: входящее сообщение приходит по WebSocket. Здесь вызывается из demo.js.
     // ДОПУЩЕНИЕ: входящее в закрытый диалог открывает его снова («клиент сможет написать снова»).
     receiveIncoming: function (id, text) {
       var d = findD(id); if (!d) return ok(null);
+      reopenWithCapsule(d);
       var m = pushMessage(d, { type: 'text', from: 'client', text: text, at: nowIso() });
       d.unread = (d.unread || 0) + 1; d.awaitingReply = true;
-      if (d.status === 'closed') d.status = 'open';
       commit('dialog', id);
       return ok({ message: m, dialog: withDerived(d) });
     },

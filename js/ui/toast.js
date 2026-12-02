@@ -62,6 +62,6 @@
 
   N.toast = {
     show: show,
-    info: function (text, icon) { return show({ text: text, icon: icon || 'check' }); }
+    info: function (title, icon, text) { return show({ title: title, text: text, icon: icon || 'check' }); }
   };
 })(window.Nexus);
