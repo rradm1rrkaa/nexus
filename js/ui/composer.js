@@ -20,8 +20,23 @@
 
   function saveDraft() { if (d && ta) N.api.saveDraft(d.id, ta.value); }
 
-  function sync(dialog) { d = dialog; if (el) renderBars(); }
-  // ДОПУЩЕНИЕ: у закрытого диалога композер остаётся на месте — отправка сообщения откроет диалог автоматически.
+  function sync(dialog) { d = dialog; if (el) { renderBars(); applyClosed(); } }
+  /* Закрытый диалог: писать нельзя — поле ввода и кнопки отключены, вместо них плашка «Диалог закрыт» и «Открыть диалог». */
+  function applyClosed() {
+    if (!el || !d) return;
+    var closed = d.status === 'closed';
+    el.classList.toggle('is-closed', closed);
+    N.$$('.composer__row button, .composer__row textarea', el).forEach(function (x) { x.disabled = closed; });
+    var bar = N.$('.composer__closed', el);
+    if (closed && !bar) {
+      bar = document.createElement('div');
+      bar.className = 'composer__closed';
+      bar.setAttribute('role', 'status');
+      bar.innerHTML = '<span class="composer__closed-text">' + N.icon('lock', 18) + '<span><b>Диалог закрыт</b><small>Писать в закрытый диалог нельзя. Откройте его, чтобы ответить.</small></span></span>' +
+        '<button type="button" class="btn btn--primary btn--sm" data-action="reopen-dialog">' + N.icon('rotateCcw', 16) + 'Открыть диалог</button>';
+      N.$('.composer__inner', el).appendChild(bar);
+    } else if (!closed && bar) bar.parentNode.removeChild(bar);
+  }
 
   function render() {
     if (!slot || !d) return;
@@ -56,6 +71,7 @@
     autosize();
     renderBars();
     setMode(state.mode);
+    applyClosed();
 
     ta.addEventListener('input', onInput);
     ta.addEventListener('keydown', onKeydown);
@@ -280,7 +296,7 @@
   }
 
   function send() {
-    if (!ta || !d) return;
+    if (!ta || !d || d.status === 'closed') return;
     if (state.mode === 'note') {
       if (!ta.value.trim()) { ta.focus(); return; }
       var text = ta.value;
@@ -552,6 +568,9 @@
     var a = e.target.closest('[data-action]');
     if (!a || !slot || !slot.contains(a)) return;
     switch (a.dataset.action) {
+      case 'reopen-dialog':
+        N.api.reopenDialog(d.id).then(function () { N.toast.info('Диалог снова открыт', 'rotateCcw'); var t = N.$('#composerInput'); if (t) t.focus(); });
+        break;
       case 'send':
         if (lpFired) { lpFired = false; return; }
         send(); break;
