@@ -421,3 +421,12 @@ textarea.input{min-height:96px;padding-top:10px;padding-bottom:10px;resize:verti
 .join-state__icon{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--grad-brand);color:var(--on-brand);box-shadow:var(--shadow-brand)}
 .join-state__icon.is-bad{background:var(--danger);box-shadow:none}
 .join-state__icon.is-wait{background:var(--surface-2);color:var(--blue-600);box-shadow:none}
+
+/* ---------- растягиваемый список чатов ---------- */
+.side-resizer{position:absolute;top:0;bottom:0;right:-5px;width:10px;z-index:6;cursor:col-resize;touch-action:none}
+.side-resizer::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;background:transparent;transition:background .15s}
+.side-resizer:hover::after,.side-resizer:focus-visible::after,.side-resizer.is-drag::after{background:var(--blue-600)}
+.side-resizer:focus-visible{outline:none}
+body.is-resizing{cursor:col-resize;user-select:none}
+body.is-resizing iframe,body.is-resizing video{pointer-events:none}
+@media (max-width:899px){.side-resizer{display:none}}

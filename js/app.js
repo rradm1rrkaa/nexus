@@ -277,6 +277,59 @@
     }
   }
 
+
+  /* ---------- растягиваемый список чатов ----------
+     Тянуть правый край списка мышью/пальцем, стрелки ←/→ (Shift — шаг 40 px), Home/End, двойной клик — по умолчанию.
+     Ширина хранится в localStorage (nexus:sideW) и применяется через CSS-переменную --side-w. */
+  var SIDE_KEY = 'nexus:sideW', SIDE_MIN = 260;
+  function sideMax() { return Math.max(SIDE_MIN, Math.min(640, window.innerWidth - 520)); }
+  function setSideW(w, save) {
+    var el = N.$('#app'), r = N.$('.side-resizer');
+    if (w == null) { el.style.removeProperty('--side-w'); try { localStorage.removeItem(SIDE_KEY); } catch (e) { /* ignore */ } }
+    else {
+      w = Math.round(Math.max(SIDE_MIN, Math.min(sideMax(), w)));
+      el.style.setProperty('--side-w', w + 'px');
+      if (save) try { localStorage.setItem(SIDE_KEY, String(w)); } catch (e) { /* ignore */ }
+    }
+    if (r) { var cur = N.$('.sidebar').getBoundingClientRect().width; r.setAttribute('aria-valuenow', String(Math.round(cur))); r.setAttribute('aria-valuemax', String(sideMax())); }
+  }
+  function initSideResizer() {
+    var side = N.$('.sidebar'); if (!side || N.$('.side-resizer', side)) return;
+    var h = document.createElement('div');
+    h.className = 'side-resizer'; h.tabIndex = 0;
+    h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical');
+    h.setAttribute('aria-label', 'Ширина списка чатов'); h.setAttribute('aria-valuemin', String(SIDE_MIN));
+    h.title = 'Потяните, чтобы изменить ширину. Двойной клик — по умолчанию';
+    side.appendChild(h);
+    var saved = null; try { saved = Number(localStorage.getItem(SIDE_KEY)) || null; } catch (e) { saved = null; }
+    if (saved) setSideW(saved, false); else setSideW(null);
+    var startX = 0, startW = 0;
+    function move(e) { setSideW(startW + (e.clientX - startX), false); }
+    function up() {
+      h.classList.remove('is-drag'); document.body.classList.remove('is-resizing');
+      document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+      setSideW(side.getBoundingClientRect().width, true);
+    }
+    h.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      startX = e.clientX; startW = side.getBoundingClientRect().width;
+      h.classList.add('is-drag'); document.body.classList.add('is-resizing');
+      document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+    });
+    h.addEventListener('dblclick', function () { setSideW(null); });
+    h.addEventListener('keydown', function (e) {
+      var w = side.getBoundingClientRect().width, step = e.shiftKey ? 40 : 10;
+      if (e.key === 'ArrowLeft') setSideW(w - step, true);
+      else if (e.key === 'ArrowRight') setSideW(w + step, true);
+      else if (e.key === 'Home') setSideW(SIDE_MIN, true);
+      else if (e.key === 'End') setSideW(sideMax(), true);
+      else return;
+      e.preventDefault();
+    });
+    window.addEventListener('resize', function () { var v = N.$('#app').style.getPropertyValue('--side-w'); if (v) setSideW(parseFloat(v), false); });
+  }
+
   app.init = function () {
     var session = N.auth.guard();
     if (!session) return;
@@ -313,6 +366,7 @@
       N.store.subscribe('reset', function () { location.reload(); });
       N.demo.start();
       document.body.classList.add('is-ready');
+      initSideResizer();
     });
   };
 })(window.Nexus);
