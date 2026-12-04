@@ -461,7 +461,8 @@ body.is-resizing iframe,body.is-resizing video{pointer-events:none}
 
 /* ---------- вход по номеру WhatsApp ---------- */
 .btn--wa{background:var(--wa);color:var(--on-brand);margin-top:6px}
-.btn--wa:hover{filter:brightness(1.05)}
+.btn--wa:hover{background:var(--wa-hover);color:var(--on-brand)}
+.btn--wa:active{background:var(--wa-hover)}
 .btn--wa .ic{color:currentColor}
 .wa-login{display:flex;flex-direction:column;gap:12px}
 .wa-login__back{align-self:flex-start;display:inline-flex;align-items:center;gap:4px}

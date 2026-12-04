@@ -35,7 +35,7 @@
   --danger-ring:rgba(210,57,78,.18);
   --note-bg:#FFF7DC; --note-border:#E9C95C;
   /* мессенджеры */
-  --wa:#1FA855; --tg:#2AA3E0;
+  --wa:#1FA855; --wa-hover:#178F47; --tg:#2AA3E0;
   /* формы */
   --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:22px; --r-pill:999px;
   --shadow-sm:0 1px 2px rgba(16,24,40,.06);
