@@ -12,7 +12,7 @@
   var findM = function (d, mid) { return d ? d.messages.find(function (m) { return m.id === mid; }) : null; };
   var nowIso = function () { return new Date().toISOString(); };
 
-  function allStaff() { return N.data.staff.college.concat(N.data.staff.academy); }
+  function allStaff() { return Object.keys(N.data.staff).reduce(function (a, k) { return a.concat(N.data.staff[k]); }, []); }
   function staffName(id) { var s = allStaff().find(function (x) { return x.id === id; }); return s ? s.name : 'Сотрудник'; }
 
   /* ---------- производные поля ---------- */

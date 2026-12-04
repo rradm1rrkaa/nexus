@@ -10,7 +10,10 @@
     { id: 'u_college', login: 'college', password: 'demo123', name: 'Әмина Бағдатқызы',
       role: 'Куратор колледжа', direction: 'college', directions: ['college', 'academy'], avatarColor: 0 },
     { id: 'u_academy', login: 'academy', password: 'demo123', name: 'Данияр Ермеков',
-      role: 'Куратор академии', direction: 'academy', directions: ['college', 'academy'], avatarColor: 1 }
+      role: 'Куратор академии', direction: 'academy', directions: ['college', 'academy'], avatarColor: 1 },
+    // Отдел продаж: отдельное направление, без демо-переписки — диалоги появляются из заявок, контактов и мессенджеров
+    { id: 'u_sales', login: 'sales', password: 'demo123', name: 'Асель Каримова',
+      role: 'Менеджер отдела продаж', direction: 'sales', directions: ['sales'], avatarColor: 2 }
   ];
 
   D.staff = {
@@ -20,6 +23,11 @@
       { id: 's_c3', name: 'Ерлан Касымов', role: 'Куратор колледжа' },
       { id: 's_c4', name: 'Алия Нурпеисова', role: 'Старший куратор' }
     ],
+    sales: [
+      { id: 'u_sales', name: 'Асель Каримова', role: 'Менеджер отдела продаж' },
+      { id: 's_s2', name: 'Тимур Оспанов', role: 'Менеджер отдела продаж' },
+      { id: 's_s3', name: 'Жанар Бекова', role: 'Руководитель отдела продаж' }
+    ],
     academy: [
       { id: 'u_academy', name: 'Данияр Ермеков', role: 'Куратор академии' },
       { id: 's_a2', name: 'Камила Ахметжанова', role: 'Куратор академии' },
@@ -28,7 +36,7 @@
     ]
   };
 
-  D.directions = { college: { title: 'Колледж' }, academy: { title: 'Академия' } };
+  D.directions = { college: { title: 'Колледж' }, academy: { title: 'Академия' }, sales: { title: 'Отдел продаж' } };
   D.leadSources = ['Instagram-рассылка', 'Instagram', '2ГИС', 'Сайт', 'WhatsApp-ссылка', 'Рекомендация', 'Звонок'];
   D.tracks = ['Design', 'Programming'];
   D.courses = [1, 2, 3];
@@ -546,6 +554,12 @@
       'Расписание модулей опубликовано в учебном приложении.',
       'Оплатить можно через Kaspi или в офисе академии с 9:00 до 18:00.',
       'Пересдачи проходят по субботам, запись — у куратора группы.'
+    ],
+    sales: [
+      'Здравствуйте! Спасибо за интерес к STEP. Подскажите, какое направление вам интересно?',
+      'Отправляю программу обучения и стоимость. Если удобно, запишу вас на бесплатную консультацию.',
+      'Есть рассрочка через Kaspi на 12 месяцев без переплаты.',
+      'Пробное занятие проходит по субботам в 11:00. Записать вас?'
     ]
   };
 
