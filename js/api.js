@@ -132,6 +132,60 @@
   }
 
 
+
+  /* ---------- приглашения ---------- */
+  function inviteCode() {
+    var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', out = '';
+    var buf = new Uint32Array(12);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf); else for (var i = 0; i < 12; i++) buf[i] = Math.floor(Math.random() * 4e9);
+    for (var j = 0; j < 12; j++) out += abc[buf[j] % abc.length];
+    return out;
+  }
+  function inviteUrl(inv) {
+    var base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
+    return base + 'join.html?a=' + encodeURIComponent(N.store.accountId) + '&i=' + inv.code;
+  }
+  function inviteState(inv) {
+    if (inv.revoked) return 'revoked';
+    if (inv.expiresAt && new Date(inv.expiresAt).getTime() <= Date.now()) return 'expired';
+    if (inv.maxUses && inv.uses >= inv.maxUses) return 'exhausted';
+    return 'active';
+  }
+  function inviteView(inv) { var v = N.clone(inv); v.url = inviteUrl(inv); v.state = inviteState(inv); return v; }
+  function findInvite(code) {
+    var res = null;
+    S().groups.some(function (g) { var inv = (g.invites || []).find(function (x) { return x.code === code; }); if (inv) res = { g: g, inv: inv }; return !!inv; });
+    return res;
+  }
+  /** Добавить участника по ссылке: найти контакт по телефону или создать, добавить в группу, отметить в чатах. */
+  function addMember(g, d, data, digits) {
+    if (!d) {
+      d = {
+        id: N.uid('c'), kind: 'contact', direction: g.direction, name: String(data.name).trim(), phone: '+' + digits,
+        channel: g.channel === 'nexus' ? 'whatsapp' : g.channel, telegram: null, email: '', birthDate: null,
+        role: data.role || 'student', childName: data.role === 'parent' ? (data.childName || null) : null,
+        track: N.data.tracks[0], course: 1, group: '', leadSource: 'Ссылка-приглашение', firstContactAt: nowIso(), firstAcceptedBy: g.createdBy || me(),
+        ownerId: g.createdBy || me(), status: 'open', pinned: false, unread: 0, awaitingReply: false, replyTimer: null, draft: '', notes: [], messages: [],
+        consent: { pd: true, mailing: !!data.consentMailing, at: nowIso() }
+      };
+      pushMessage(d, { type: 'system', from: 'system', text: 'Контакт создан по ссылке-приглашению в группу «' + g.name + '»', at: nowIso() });
+      S().dialogs.push(d);
+    } else {
+      pushMessage(d, { type: 'system', from: 'system', text: 'Вступил(а) в группу «' + g.name + '» по ссылке', at: nowIso() });
+    }
+    if (g.memberIds.indexOf(d.id) === -1) g.memberIds.push(d.id);
+    var chat = g.chatDialogId && findD(g.chatDialogId);
+    if (chat) {
+      pushMessage(chat, { type: 'system', from: 'system', text: 'Новый участник по ссылке: ' + d.name, at: nowIso() });
+      chat.updatedAt = nowIso();
+    }
+    N.store.save();
+    N.store.emit('change', { scope: 'groups', id: g.id });
+    N.store.emit('change', { scope: 'dialog', id: d.id });
+    if (chat) N.store.emit('change', { scope: 'dialog', id: chat.id });
+    return d;
+  }
+
   /* ---------- группы, рассылки ---------- */
   function findG(id) { return S().groups.find(function (g) { return g.id === id; }); }
 
@@ -654,6 +708,100 @@
     contactGroups: function (contactId) {
       return ok(S().groups.filter(function (g) { return g.memberIds.indexOf(contactId) !== -1; }));
     },
+
+    /* ===== Ссылки-приглашения в группы ===== */
+    // Ссылка ведёт на страницу вступления join.html: контакт вводит имя и телефон, даёт согласие на ПД
+    // и попадает в группу (и в групповой чат WhatsApp/Telegram) — сразу или после одобрения куратором.
+    // В бою: код приглашения хранит сервер, для WhatsApp-групп дополнительно запрашивается invite-ссылка
+    // через Groups API, для Telegram — createChatInviteLink. Здесь всё в localStorage, поэтому ссылка
+    // работает в этом же браузере.
+    // TODO backend: GET /api/groups/:id/invites
+    listInvites: function (groupId) {
+      var g = findG(groupId); if (!g) return ok({ invites: [], requests: [] });
+      return ok({ invites: (g.invites || []).map(inviteView), requests: g.requests || [] });
+    },
+    // TODO backend: POST /api/groups/:id/invites { expiresHours, maxUses, approval, title }
+    createInvite: function (groupId, o) {
+      var g = findG(groupId); if (!g) return ok(null);
+      o = o || {};
+      var inv = { id: N.uid('inv'), code: inviteCode(), title: (o.title || '').trim().slice(0, 60), createdAt: nowIso(), createdBy: me(),
+        expiresAt: o.expiresHours ? new Date(Date.now() + o.expiresHours * 3600e3).toISOString() : null,
+        maxUses: o.maxUses || null, uses: 0, approval: !!o.approval, revoked: false };
+      g.invites = g.invites || []; g.invites.unshift(inv);
+      commit('groups', groupId);
+      return ok(inviteView(inv));
+    },
+    // TODO backend: POST /api/groups/:id/invites/:inviteId/revoke
+    revokeInvite: function (groupId, inviteId) {
+      var g = findG(groupId), inv = g && (g.invites || []).find(function (x) { return x.id === inviteId; });
+      if (!inv) return ok(false);
+      inv.revoked = true; commit('groups', groupId);
+      return ok(true);
+    },
+    /** Разослать ссылку выбранным контактам в их личные диалоги (через их мессенджер). */
+    // TODO backend: POST /api/groups/:id/invites/:inviteId/send { contactIds, text }
+    sendInvite: function (groupId, inviteId, contactIds, text) {
+      var g = findG(groupId), inv = g && (g.invites || []).find(function (x) { return x.id === inviteId; });
+      if (!inv) return ok(0);
+      var url = inviteUrl(inv), sent = 0;
+      contactIds.forEach(function (cid) {
+        var d = findD(cid); if (!d || d.deleted || d.anonymized) return;
+        var t = personalize(text, d).replace(/\{ссылка\}/g, url);
+        if (t.indexOf(url) === -1) t += '\n' + url;
+        var msgs = buildOutgoing({ text: t }, { status: 'sent', via: d.channel || 'whatsapp' });
+        msgs.forEach(function (m) { pushMessage(d, m); });
+        d.awaitingReply = false; d.unread = 0;
+        simulateDelivery(d.id, msgs.map(function (m) { return m.id; }));
+        sent++; N.store.save(); N.store.emit('change', { scope: 'dialog', id: d.id });
+      });
+      return ok(sent);
+    },
+    /** Для страницы вступления: что за группа и действует ли ссылка. */
+    // TODO backend: GET /api/invites/:code (публичный, без авторизации)
+    resolveInvite: function (code) {
+      var found = findInvite(code); if (!found) return ok({ state: 'notFound' });
+      var g = found.g, inv = found.inv;
+      return ok({ state: inviteState(inv), group: { name: g.name, kind: g.kind, channel: g.channel, direction: g.direction, members: g.memberIds.length, hasChat: !!g.chatDialogId },
+        approval: inv.approval, expiresAt: inv.expiresAt });
+    },
+    // TODO backend: POST /api/invites/:code/join { name, phone, role, childName, consentPd, consentMailing }
+    joinByInvite: function (code, data) {
+      var found = findInvite(code); if (!found) return ok({ status: 'notFound' });
+      var g = found.g, inv = found.inv, st = inviteState(inv);
+      if (st !== 'active') return ok({ status: st });
+      var digits = String(data.phone || '').replace(/\D/g, '');
+      var existing = S().dialogs.find(function (x) { return !x.deleted && x.kind !== 'group' && x.direction === g.direction && x.phone && x.phone.replace(/\D/g, '') === digits; });
+      if (existing && g.memberIds.indexOf(existing.id) !== -1) return ok({ status: 'already', name: g.name });
+      if (inv.approval) {
+        g.requests = g.requests || [];
+        if (g.requests.some(function (r) { return r.phone.replace(/\D/g, '') === digits; })) return ok({ status: 'pending', name: g.name });
+        g.requests.push({ id: N.uid('req'), inviteId: inv.id, name: data.name, phone: '+' + digits, role: data.role, childName: data.childName || null,
+          consentMailing: !!data.consentMailing, contactId: existing ? existing.id : null, at: nowIso() });
+        inv.uses++;
+        commit('groups', g.id);
+        return ok({ status: 'pending', name: g.name });
+      }
+      inv.uses++;
+      addMember(g, existing, data, digits);
+      return ok({ status: 'joined', name: g.name, channel: g.channel, hasChat: !!g.chatDialogId });
+    },
+    // TODO backend: POST /api/groups/:id/requests/:reqId/approve
+    approveRequest: function (groupId, reqId) {
+      var g = findG(groupId); if (!g) return ok(false);
+      var i = (g.requests || []).findIndex(function (r) { return r.id === reqId; }); if (i === -1) return ok(false);
+      var r = g.requests.splice(i, 1)[0], digits = r.phone.replace(/\D/g, '');
+      var existing = r.contactId ? findD(r.contactId) : null;
+      addMember(g, existing && !existing.deleted ? existing : null, { name: r.name, role: r.role, childName: r.childName, consentMailing: r.consentMailing }, digits);
+      return ok(true);
+    },
+    // TODO backend: POST /api/groups/:id/requests/:reqId/decline
+    declineRequest: function (groupId, reqId) {
+      var g = findG(groupId); if (!g) return ok(false);
+      g.requests = (g.requests || []).filter(function (r) { return r.id !== reqId; });
+      commit('groups', groupId);
+      return ok(true);
+    },
+    inviteUrl: function (inv) { return inviteUrl(inv); },
 
     /* ===== Рассылки ===== */
     // TODO backend: GET /api/broadcasts?direction=

@@ -282,6 +282,16 @@
     if (!session) return;
     N.store.load(session.accountId);
     app.applyBackground();
+    // Другая вкладка (например, страница вступления по ссылке) изменила данные — подхватываем без перезагрузки.
+    window.addEventListener('storage', function (e) {
+      if (e.key !== N.store.key() || !e.newValue) return;
+      var s; try { s = JSON.parse(e.newValue); } catch (err) { return; }
+      if (!s || s.version !== N.store.state.version) return;
+      s.ui = N.store.state.ui;
+      N.store.state = s;
+      N.store.emit('change', { scope: 'groups', id: null });
+      N.store.emit('change', { scope: 'dialog', id: app.activeId });
+    });
     Promise.all([N.api.getAccount(session.accountId), N.api.getDirectory(), N.api.getUi()]).then(function (r) {
       app.account = r[0]; app.directory = r[1]; app.ui = r[2];
       if (session.fresh) {

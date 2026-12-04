@@ -72,6 +72,19 @@
   };
 
   /* ---------- телефоны, имена, размеры ---------- */
+  /** Маска ввода телефона: только цифры, +7 XXX XXX XX XX (8… → 7…), не больше 11 цифр. */
+  N.maskPhone = function (v) {
+    var d = String(v || '').replace(/\D/g, '');
+    if (!d) return '';
+    if (d[0] === '8') d = '7' + d.slice(1); else if (d[0] !== '7') d = '7' + d;
+    d = d.slice(0, 11);
+    var out = '+7';
+    if (d.length > 1) out += ' ' + d.slice(1, 4);
+    if (d.length > 4) out += ' ' + d.slice(4, 7);
+    if (d.length > 7) out += ' ' + d.slice(7, 9);
+    if (d.length > 9) out += ' ' + d.slice(9, 11);
+    return out;
+  };
   N.fmtPhone = function (p) {
     var d = String(p || '').replace(/\D/g, '');
     if (d.length === 11) return '+' + (d[0] === '8' ? '7' : d[0]) + ' ' + d.slice(1, 4) + ' ' + d.slice(4, 7) + ' ' + d.slice(7, 9) + ' ' + d.slice(9, 11);
