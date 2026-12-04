@@ -1,0 +1,17 @@
+{
+  "name": "nexus-wa-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "STEP Nexus — сервер WhatsApp: вход по номеру (код привязки), отправка и приём сообщений",
+  "type": "module",
+  "main": "index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node index.js",
+    "mock": "WA_MOCK=1 node index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.0.1",
+    "pino": "^9.6.0"
+  }
+}
