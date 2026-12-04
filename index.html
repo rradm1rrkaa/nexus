@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Вход · STEP Nexus</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/logo-mark.svg">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/themes.css">
+</head>
+<body class="login-page">
+  <main class="login">
+    <div class="login-card">
+      <div class="login-card__brand">
+        <span id="loginLogo" class="login-card__logo"></span>
+        <h1 class="sr-only">STEP Nexus</h1>
+        <p class="login-card__sub">Единое окно переписки</p>
+      </div>
+
+      <form id="loginForm" class="login-form" novalidate>
+        <label class="field" for="login"><span>Логин</span>
+          <input class="input" id="login" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        </label>
+        <label class="field" for="password"><span>Пароль</span>
+          <span class="input-wrap">
+            <input class="input" id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="loginError">
+            <button type="button" class="icon-btn input-wrap__btn" id="togglePass" aria-label="Показать пароль" aria-pressed="false"></button>
+          </span>
+        </label>
+        <p class="field-error" id="loginError" role="alert" hidden></p>
+        <button type="submit" class="btn btn--primary btn--lg btn--block" id="loginBtn">Войти</button>
+      </form>
+
+      <div class="demo-access">
+        <div class="demo-access__title"><span>Демо-доступ</span></div>
+        <div class="demo-access__list" id="demoList"></div>
+        <p class="demo-access__hint">Клик по карточке заполнит поля и выполнит вход</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/ns.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script>Nexus.auth.initLoginPage();</script>
+</body>
+</html>
