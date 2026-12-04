@@ -93,11 +93,11 @@
     return '<svg class="ic' + (cls ? ' ' + cls : '') + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + p + '</svg>';
   };
 
-  /** Логотип STEP Nexus: компактный знак (logo-mark.svg) или полный (logo.svg). Векторные файлы в assets/img. */
+  /** Логотип STEP Nexus: синяя плашка с человеком на ступенях (assets/img/logo-mark.svg, собран из js/climber.js).
+      На экране входа — анимированная версия (N.climber.mount). */
   N.logo = function (size, full) {
     size = size || 34;
-    return '<img class="logo' + (full ? ' logo--full' : '') + '" src="assets/img/' + (full ? 'logo.svg' : 'logo-mark.svg') + '" alt="' + (full ? 'STEP Nexus' : '') + '" height="' + size + '"' +
-      (full ? ' width="' + Math.round(size * 200 / 232) + '"' : ' width="' + Math.round(size * 40 / 44) + '"') + '>';
+    return '<img class="logo' + (full ? ' logo--full' : '') + '" src="assets/img/logo-mark.svg" alt="' + (full ? 'STEP Nexus' : '') + '" height="' + size + '" width="' + Math.round(size * 260 / 300) + '">';
   };
 
   /* Иллюстрации пустых состояний (хардкод цветов разрешён в SVG-иллюстрациях). */
