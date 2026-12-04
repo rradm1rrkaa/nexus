@@ -127,7 +127,8 @@
     b.innerHTML = N.icon(N.channels.icon(state.via), 16) + '<span class="via-btn__label">' + (state.via === 'nexus' ? 'Nexus' : N.channels.title(state.via)) + '</span>' + N.icon('chevronDown', 12);
     b.setAttribute('aria-label', 'Канал ответа: ' + N.channels.title(state.via));
     b.hidden = state.mode === 'note';
-    if (ta && state.mode !== 'note') ta.placeholder = state.via === 'nexus' ? 'Сообщение внутри Nexus' : 'Сообщение в ' + N.channels.title(state.via);
+    // на узком экране канал и так виден на кнопке слева — подсказка короткая
+    if (ta && state.mode !== 'note') ta.placeholder = window.innerWidth <= 640 ? 'Сообщение' : state.via === 'nexus' ? 'Сообщение внутри Nexus' : 'Сообщение в ' + N.channels.title(state.via);
   }
   function setVia(v) { state.via = v; viaByDialog[d.id] = v; renderBars(); if (ta) ta.focus(); }
   function openVia(anchor) {
