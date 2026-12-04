@@ -68,20 +68,20 @@
     return { hip: hip, sh: sh, head: head, legA: legA, legB: legB, armA: arm(sw), armB: arm(-sw), sx: sx, sy: sy, n: n };
   }
 
-  function leg(hip, L, col) {
+  function leg(hip, L, col, panelHuman) {
     var k = knee(hip[0], hip[1], L.a[0], L.a[1]);
-    return '<path d="M' + f(hip[0]) + ' ' + f(hip[1]) + 'L' + f(k[0]) + ' ' + f(k[1]) + '" stroke="' + col + '" stroke-width="12" stroke-linecap="round"/>' +
-      '<path d="M' + f(k[0]) + ' ' + f(k[1]) + 'L' + f(L.a[0]) + ' ' + f(L.a[1]) + '" stroke="' + col + '" stroke-width="9.5" stroke-linecap="round"/>' +
+    return '<path d="M' + f(hip[0]) + ' ' + f(hip[1]) + 'L' + f(k[0]) + ' ' + f(k[1]) + '" stroke="' + col + '" stroke-width="' + (panelHuman ? '7' : '12') + '" stroke-linecap="round"/>' +
+      '<path d="M' + f(k[0]) + ' ' + f(k[1]) + 'L' + f(L.a[0]) + ' ' + f(L.a[1]) + '" stroke="' + col + '" stroke-width="' + (panelHuman ? '5.5' : '9.5') + '" stroke-linecap="round"/>' +
       '<path d="' + foot(L.a[0], L.a[1], L.rot) + '" fill="' + col + '"/>';
   }
-  function arm(sh, A, col) {
-    return '<path d="M' + f(sh[0]) + ' ' + f(sh[1]) + 'L' + f(A.el[0]) + ' ' + f(A.el[1]) + 'L' + f(A.hand[0]) + ' ' + f(A.hand[1]) + '" stroke="' + col + '" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+  function arm(sh, A, col, panelHuman) {
+    return '<path d="M' + f(sh[0]) + ' ' + f(sh[1]) + 'L' + f(A.el[0]) + ' ' + f(A.el[1]) + 'L' + f(A.hand[0]) + ' ' + f(A.hand[1]) + '" stroke="' + col + '" stroke-width="' + (panelHuman ? '5' : '7.5') + '" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
   }
 
   /** Внутренности плашки (без обёртки <svg>). */
   function scene(t, o) {
     o = o || {};
-    var vw = o.vw || VW, P = pose(t, o.hx), out = '';
+    var vw = o.vw || VW, P = pose(t, o.hx), panelHuman = !!o.panelHuman, out = '';
     // ступени: от двух позади до пяти впереди
     for (var i = P.n - 12; i <= P.n + 16; i++) {
       var x0 = P.sx(i * PITCH), top = P.sy(-i * RISE);
@@ -94,14 +94,21 @@
     }
     var far = 'rgba(255,255,255,.62)', near = '#fff';
     var h = P.hip, s = P.sh;
-    out += arm(s, P.armB, far) + leg(h, P.legB, far);
+    out += arm(s, P.armB, far, panelHuman) + leg(h, P.legB, far, panelHuman);
     // корпус: трапеция от плеч к бедру
     var nx = Math.cos(LEAN), ny = Math.sin(LEAN);
-    out += '<path d="M' + f(s[0] - 8.5 * nx) + ' ' + f(s[1] - 8.5 * ny) + 'L' + f(s[0] + 8 * nx) + ' ' + f(s[1] + 8 * ny) +
-      'L' + f(h[0] + 7.5 * nx) + ' ' + f(h[1] + 7.5 * ny) + 'L' + f(h[0] - 7 * nx) + ' ' + f(h[1] - 7 * ny) + 'Z" fill="' + near + '" stroke="' + near + '" stroke-width="4" stroke-linejoin="round"/>';
-    out += '<path d="M' + f(s[0]) + ' ' + f(s[1]) + 'L' + f(P.head[0] - 1) + ' ' + f(P.head[1] + 4) + '" stroke="' + near + '" stroke-width="7" stroke-linecap="round"/>';
-    out += '<circle cx="' + f(P.head[0]) + '" cy="' + f(P.head[1]) + '" r="' + HEAD + '" fill="' + near + '"/>';
-    out += leg(h, P.legA, near) + arm(s, P.armA, near);
+    if (panelHuman) {
+      out += '<path d="M' + f(s[0] - 6 * nx) + ' ' + f(s[1] - 6 * ny) + 'L' + f(s[0] + 5.5 * nx) + ' ' + f(s[1] + 5.5 * ny) +
+        'L' + f(h[0] + 4.5 * nx) + ' ' + f(h[1] + 4.5 * ny) + 'L' + f(h[0] - 4.5 * nx) + ' ' + f(h[1] - 4.5 * ny) + 'Z" fill="' + near + '"/>';
+      out += '<path d="M' + f(s[0]) + ' ' + f(s[1]) + 'L' + f(P.head[0] - 1) + ' ' + f(P.head[1] + 4) + '" stroke="' + near + '" stroke-width="5" stroke-linecap="round"/>';
+      out += '<ellipse cx="' + f(P.head[0]) + '" cy="' + f(P.head[1]) + '" rx="5.5" ry="7.5" fill="' + near + '"/>';
+    } else {
+      out += '<path d="M' + f(s[0] - 8.5 * nx) + ' ' + f(s[1] - 8.5 * ny) + 'L' + f(s[0] + 8 * nx) + ' ' + f(s[1] + 8 * ny) +
+        'L' + f(h[0] + 7.5 * nx) + ' ' + f(h[1] + 7.5 * ny) + 'L' + f(h[0] - 7 * nx) + ' ' + f(h[1] - 7 * ny) + 'Z" fill="' + near + '" stroke="' + near + '" stroke-width="4" stroke-linejoin="round"/>';
+      out += '<path d="M' + f(s[0]) + ' ' + f(s[1]) + 'L' + f(P.head[0] - 1) + ' ' + f(P.head[1] + 4) + '" stroke="' + near + '" stroke-width="7" stroke-linecap="round"/>';
+      out += '<circle cx="' + f(P.head[0]) + '" cy="' + f(P.head[1]) + '" r="' + HEAD + '" fill="' + near + '"/>';
+    }
+    out += leg(h, P.legA, near, panelHuman) + arm(s, P.armA, near, panelHuman);
     return out;
   }
 
@@ -146,7 +153,7 @@
     function layout() {
       var w = el.clientWidth || 600, h = el.clientHeight || 800;
       vb.h = H; vb.w = Math.round(H * w / h);
-      opt = { vw: vb.w / k, hx: (vb.w / k) * (w < 700 ? 0.32 : 0.34) };
+      opt = { vw: vb.w / k, hx: (vb.w / k) * (w < 700 ? 0.32 : 0.34), panelHuman: true };
       el.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vb.w + ' ' + vb.h + '" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">' +
         '<g transform="translate(0 ' + (H * 0.62 - 105 * k).toFixed(1) + ') scale(' + k + ')" data-scene="1"></g></svg>';
       g = el.querySelector('[data-scene]');
