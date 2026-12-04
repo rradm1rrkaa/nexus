@@ -4,7 +4,7 @@
   'use strict';
   var slot = null, d = null, ta = null, el = null, fileInput = null;
   var state = { mode: 'text', replyTo: null, attachments: [] };
-  var attachmentsByDialog = {};
+  var attachmentsByDialog = {}, viaByDialog = {};
   var lpTimer = null, lpFired = false;
   var qr = { list: [], filter: '', edit: false, adding: false, editingId: null, slash: false, active: 0, handle: null };
   var saveDraftDebounced = N.debounce(function (id, text) { N.api.saveDraft(id, text); }, 300);
@@ -12,7 +12,7 @@
   /* ---------- жизненный цикл ---------- */
   function mount(s, dialog) {
     slot = s; d = dialog;
-    state = { mode: 'text', replyTo: null, attachments: attachmentsByDialog[d.id] || (attachmentsByDialog[d.id] = []) };
+    state = { mode: 'text', replyTo: null, attachments: attachmentsByDialog[d.id] || (attachmentsByDialog[d.id] = []), via: viaByDialog[d.id] || d.channel };
     render();
   }
 
@@ -34,9 +34,13 @@
       '   <button type="button" class="tools-btn" data-action="tools" aria-label="Инструменты" aria-haspopup="menu" aria-expanded="false" data-tip="Инструменты">' + N.icon('wrench', 20) + '</button>' +
       '   <div class="composer__field">' +
       '     <span class="composer__lock" aria-hidden="true">' + N.icon('lock', 18) + '</span>' +
+      '     <button type="button" class="via-btn" data-action="via" aria-haspopup="menu" aria-expanded="false"></button>' +
       '     <label class="sr-only" for="composerInput">Сообщение</label>' +
       '     <textarea id="composerInput" rows="1" placeholder="Сообщение"></textarea>' +
+      '     <button type="button" class="icon-btn icon-btn--xs composer__emoji" data-action="picker" aria-label="Эмодзи и стикеры" aria-haspopup="dialog" data-tip="Эмодзи и стикеры" data-tip-pos="top-end">' + N.icon('smile', 20) + '</button>' +
       '   </div>' +
+      '   <button type="button" class="icon-btn composer__media" data-action="rec-voice" aria-label="Записать голосовое" data-tip="Голосовое" data-tip-pos="top-end">' + N.icon('mic', 20) + '</button>' +
+      '   <button type="button" class="icon-btn composer__media composer__media--circle" data-action="rec-circle" aria-label="Записать видеосообщение" data-tip="Кружок" data-tip-pos="top-end">' + N.icon('circleVideo', 20) + '</button>' +
       '   <div class="send-split" id="sendSplit">' +
       '     <button type="button" class="send-btn" data-action="send" title="Отправить · правый клик или удержание — запланировать">' + N.icon('send', 18) + '<span class="send-btn__label">Отправить</span></button>' +
       '     <button type="button" class="send-chev" data-action="send-menu" aria-label="Варианты отправки" aria-haspopup="menu" aria-expanded="false">' + N.icon('chevronDown', 16) + '</button>' +
@@ -81,6 +85,10 @@
         '<span class="composer-bar__text">' + (over ? 'Просрочено · ответить нужно было до ' : 'Ответить до ') + N.esc(when) + '</span>' +
         '<button type="button" class="link-btn" data-action="timer-clear">Снять</button></div>';
     }
+    if (state.via === 'nexus' && state.mode !== 'note') {
+      html += '<div class="composer-bar composer-bar--via">' + N.icon('chat', 16) + '<span class="composer-bar__text">Внутри Nexus · клиент увидит в личном кабинете, в мессенджер не уйдёт</span>' +
+        '<button type="button" class="link-btn" data-action="via-reset">В ' + N.esc(N.channels.title(d.channel)) + '</button></div>';
+    }
     if (state.mode === 'note') {
       html += '<div class="composer-bar composer-bar--note">' + N.icon('lock', 16) + '<span class="composer-bar__text">Заметка закрепится над лентой · видят только кураторы · Esc — выйти</span>' +
         '<button type="button" class="link-btn" data-action="note-off">Выйти</button></div>';
@@ -98,6 +106,75 @@
       }).join('') + '</div>';
     }
     bars.innerHTML = html;
+    paintVia();
+  }
+
+  /* ---------- канал ответа: WhatsApp / Telegram / внутри Nexus ---------- */
+  function viaOptions() {
+    var out = [];
+    if (d.kind === 'group') out.push(d.channel);
+    else {
+      if (d.phone) out.push('whatsapp');
+      if (d.telegram || d.channel === 'telegram') out.push('telegram');
+      if (out.indexOf(d.channel) === -1) out.unshift(d.channel);
+    }
+    out.push('nexus');
+    return out;
+  }
+  function paintVia() {
+    var b = slot && N.$('.via-btn', slot); if (!b || !d) return;
+    b.className = 'via-btn via-btn--' + state.via;
+    b.innerHTML = N.icon(N.channels.icon(state.via), 16) + '<span class="via-btn__label">' + (state.via === 'nexus' ? 'Nexus' : N.channels.title(state.via)) + '</span>' + N.icon('chevronDown', 12);
+    b.setAttribute('aria-label', 'Канал ответа: ' + N.channels.title(state.via));
+    b.hidden = state.mode === 'note';
+    if (ta && state.mode !== 'note') ta.placeholder = state.via === 'nexus' ? 'Сообщение внутри Nexus' : 'Сообщение в ' + N.channels.title(state.via);
+  }
+  function setVia(v) { state.via = v; viaByDialog[d.id] = v; renderBars(); if (ta) ta.focus(); }
+  function openVia(anchor) {
+    var hints = { whatsapp: d.phone ? N.fmtPhone(d.phone) : 'номер не указан', telegram: d.telegram ? '@' + d.telegram : 'через бота', nexus: 'личный кабинет, без мессенджера' };
+    N.popover.open(anchor, {
+      html: '<div class="pop-head"><span class="pop-title">Куда отправить ответ</span></div><div class="menu" role="menu">' + viaOptions().map(function (v) {
+        return N.ui.mi('pick-via', N.channels.icon(v), N.channels.title(v) + (v === d.channel ? ' · основной' : ''), { hint: d.kind === 'group' && v !== 'nexus' ? 'групповой чат' : hints[v], check: state.via === v, data: { v: v } });
+      }).join('') + '</div>',
+      placement: 'top-start', role: 'menu', label: 'Канал ответа',
+      onAction: function (a, t, e, h) { h.close(); setVia(t.dataset.v); }
+    });
+  }
+
+  /* ---------- эмодзи, стикеры, голосовые, кружки ---------- */
+  function openPicker(anchor) {
+    N.ui.picker.open(anchor, {
+      onEmoji: function (e) {
+        var s0 = ta.selectionStart || ta.value.length, e0 = ta.selectionEnd || s0;
+        ta.value = ta.value.slice(0, s0) + e + ta.value.slice(e0);
+        ta.setSelectionRange(s0 + e.length, s0 + e.length);
+        autosize(); saveDraftDebounced(d.id, ta.value);
+      },
+      onSticker: function (st) { N.api.sendMessage(d.id, { sticker: st, via: state.via, replyTo: state.replyTo }); state.replyTo = null; renderBars(); }
+    });
+  }
+  function recordVoice() {
+    if (!el || el.classList.contains('is-recording')) return;
+    N.popover.close();
+    el.classList.add('is-recording');
+    var dialogId = d.id, via = state.via;
+    N.ui.recorder.startVoice(N.$('.composer__row', slot), {
+      onSend: function (v) {
+        N.api.sendMessage(dialogId, { voice: v, via: via, replyTo: state.replyTo });
+        state.replyTo = null; renderBars();
+        if (v.demo) N.toast.info('Отправлено демо-голосовое', 'mic', 'Разрешите доступ к микрофону, чтобы записывать по-настоящему');
+      },
+      onClose: function () { if (el) el.classList.remove('is-recording'); if (ta) ta.focus(); }
+    });
+  }
+  function recordCircle() {
+    var dialogId = d.id, via = state.via;
+    N.ui.recorder.startCircle({
+      onSend: function (v) {
+        N.api.sendMessage(dialogId, { videoNote: v, via: via });
+        if (v.demo) N.toast.info('Отправлен демо-кружок', 'circleVideo', 'Разрешите доступ к камере, чтобы записывать по-настоящему');
+      }
+    });
   }
 
   function setMode(mode) {
@@ -106,11 +183,13 @@
     var note = mode === 'note';
     el.classList.toggle('is-note', note);
     ta.placeholder = note ? 'Заметка для кураторов — клиент не увидит' : 'Сообщение';
+    paintVia();
     N.$('label[for="composerInput"]', slot).textContent = note ? 'Заметка к чату' : 'Сообщение';
     var sendBtn = N.$('.send-btn', slot);
     sendBtn.innerHTML = N.icon(note ? 'pin' : 'send', 18) + '<span class="send-btn__label">' + (note ? 'Закрепить' : 'Отправить') + '</span>';
     sendBtn.setAttribute('aria-label', note ? 'Закрепить заметку' : 'Отправить');
     N.$('.send-chev', slot).hidden = note;
+    N.$$('.composer__media,.composer__emoji', slot).forEach(function (b) { b.hidden = note; });
     renderBars();
   }
 
@@ -210,14 +289,14 @@
       return;
     }
     if (!hasContent()) { ta.focus(); return; }
-    var payload = { text: ta.value, attachments: N.clone(state.attachments), replyTo: state.replyTo };
+    var payload = { text: ta.value, attachments: N.clone(state.attachments), replyTo: state.replyTo, via: state.via };
     clearAfterSend();
     N.api.sendMessage(d.id, payload);
   }
 
   function schedule(at) {
     if (!hasContent()) { N.toast.info('Сначала напишите сообщение', 'info'); if (ta) ta.focus(); return; }
-    var payload = { text: ta.value, attachments: N.clone(state.attachments), replyTo: state.replyTo };
+    var payload = { text: ta.value, attachments: N.clone(state.attachments), replyTo: state.replyTo, via: state.via };
     clearAfterSend();
     N.api.scheduleMessage(d.id, payload, at).then(function () {
       N.toast.show({ icon: 'clock', title: 'Сообщение запланировано', text: 'Будет отправлено ' + N.fmtWhen(at) });
@@ -230,6 +309,9 @@
     var note = state.mode === 'note';
     var html = '<div class="menu menu--tools" role="menu">' +
       N.ui.mi('attach', 'paperclip', 'Прикрепить файл', { hint: 'Фото, видео, PDF, DOCX · Ctrl+V или перетаскивание' }) +
+      N.ui.mi('voice', 'mic', 'Голосовое сообщение', { hint: 'С расшифровкой во время записи' }) +
+      N.ui.mi('circle', 'circleVideo', 'Видеосообщение (кружок)', { hint: 'До 60 секунд' }) +
+      N.ui.mi('stickers', 'sticker', 'Стикеры', { hint: 'Наборы, свои, импорт WhatsApp' }) +
       N.ui.mi('quick', 'zap', 'Быстрые ответы', { hint: 'Шаблоны · или / в начале поля', chevron: true }) +
       N.ui.mi('timer', 'alarm', 'Таймер ответа', { hint: d.replyTimer ? 'Сейчас: ответить до ' + N.fmtWhen(d.replyTimer.dueAt) : 'Напомнить ответить позже', chevron: true }) +
       N.ui.mi('note', 'pin', note ? 'Выйти из режима заметки' : 'Заметка к чату', { hint: 'Закрепится над лентой · клиент не увидит', check: note }) +
@@ -239,6 +321,9 @@
       onAction: function (action, t, e, h) {
         h.close();
         if (action === 'attach') fileInput.click();
+        else if (action === 'voice') recordVoice();
+        else if (action === 'circle') recordCircle();
+        else if (action === 'stickers') openPicker(N.$('.composer__emoji', slot));
         else if (action === 'quick') openQuickReplies(anchor, false);
         else if (action === 'timer') openTimer(anchor);
         else if (action === 'note') { setMode(note ? 'text' : 'note'); ta.focus(); }
@@ -471,6 +556,11 @@
         send(); break;
       case 'send-menu': openSendMenu(N.$('#sendSplit', slot)); break;
       case 'tools': openTools(a); break;
+      case 'via': openVia(a); break;
+      case 'via-reset': setVia(d.channel); break;
+      case 'picker': openPicker(a); break;
+      case 'rec-voice': recordVoice(); break;
+      case 'rec-circle': recordCircle(); break;
       case 'timer-clear': N.api.setTimer(d.id, null).then(function () { N.toast.info('Таймер снят', 'alarm'); }); break;
       case 'note-off': setMode('text'); ta.focus(); break;
       case 'reply-clear': state.replyTo = null; renderBars(); ta.focus(); break;
