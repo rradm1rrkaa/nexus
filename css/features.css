@@ -63,8 +63,8 @@ textarea.input{min-height:96px;padding-top:10px;padding-bottom:10px;resize:verti
 
 /* ---------- лента: отправитель в группе, пересылка ---------- */
 .bubble__sender{font-size:11.5px;font-weight:600;margin-bottom:2px;background:none !important;-webkit-background-clip:initial}
-.bubble__sender.av-0{color:var(--blue-600)}.bubble__sender.av-1{color:var(--violet-500)}.bubble__sender.av-2{color:var(--success)}
-.bubble__sender.av-3{color:var(--indigo-500)}.bubble__sender.av-4{color:var(--danger)}.bubble__sender.av-5{color:var(--text-2)}
+.bubble__sender.av-0{color:var(--av-0)}.bubble__sender.av-1{color:var(--av-1)}.bubble__sender.av-2{color:var(--av-2)}
+.bubble__sender.av-3{color:var(--av-3)}.bubble__sender.av-4{color:var(--av-4)}.bubble__sender.av-5{color:var(--av-5)}
 .bubble__fwd{display:flex;align-items:center;gap:4px;font-size:11px;font-style:italic;opacity:.8;margin-bottom:3px}
 
 /* ---------- голосовые: волна ---------- */
@@ -197,7 +197,7 @@ textarea.input{min-height:96px;padding-top:10px;padding-bottom:10px;resize:verti
 .pick-row__warn{display:inline-flex;align-items:center;gap:3px;color:var(--danger)}
 .b-vars{display:flex;gap:6px;flex-wrap:wrap}
 .b-when-dt{width:auto}
-.b-preview{border-radius:var(--r-lg);padding:12px;background:var(--chat-dots),var(--grad-app)}
+.b-preview{border-radius:var(--r-lg);padding:12px;background:var(--chat-bg)}
 .b-preview__label{font-size:11px;color:var(--text-3);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 .b-preview__bubble{background:var(--grad-brand);color:var(--on-brand);border-radius:16px 16px 4px 16px;padding:9px 12px;max-width:88%;margin-left:auto;font-size:12.5px;line-height:1.5;box-shadow:var(--shadow-brand);overflow-wrap:anywhere}
 .b-preview__empty{opacity:.7}

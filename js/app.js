@@ -8,10 +8,10 @@
   };
 
   /** Фон ленты. Положите свой файл в assets/img и укажите путь здесь.
-      ДОПУЩЕНИЕ: присланной картинки фона в материалах не было, поэтому по умолчанию — векторный bg.svg.
+      По умолчанию картинки нет: лента — сплошной цвет темы (--chat-bg).
       Перебор bg.jpg → bg.png → bg.webp не делаем: на file:// каждый отсутствующий файл даёт ошибку в консоли. */
   N.config = N.config || {};
-  N.config.chatBackground = N.config.chatBackground || 'assets/img/bg.svg';
+  N.config.chatBackground = N.config.chatBackground || '';   // свой фон ленты: путь к картинке; пусто — сплошной --chat-bg
 
   app.applyBackground = function () {
     var src = N.config.chatBackground;
@@ -202,7 +202,7 @@
       '<div class="menu-sep"></div><div class="menu" role="menu">' +
       N.ui.mi('profile', 'user', 'Профиль') +
       N.ui.mi('integrations', 'plug', 'Интеграции', { hint: 'WhatsApp Business · Telegram-бот' }) +
-      N.ui.mi('theme-menu', 'sparkles', 'Тема оформления', { hint: N.theme.name(N.theme.get()), chevron: true }) +
+      N.ui.mi('theme-menu', 'palette', 'Тема оформления', { hint: N.theme.name(N.theme.get()), chevron: true }) +
       '<button type="button" class="menu-item" role="menuitemcheckbox" aria-checked="' + on + '" data-action="demo-toggle">' + N.icon('sparkles', 18) +
       '<span class="menu-item__body"><span class="menu-item__label">Демо: входящие сообщения</span><span class="menu-item__hint">Новое сообщение каждые 40–70 с</span></span>' +
       '<span class="switch' + (on ? ' is-on' : '') + '" aria-hidden="true"></span></button>' +

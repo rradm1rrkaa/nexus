@@ -166,17 +166,23 @@
   'use strict';
   var KEY = 'nexus:theme';
   var LIST = [
-    { id: 'light', name: 'Nexus', hint: 'Светлая, бренд' },
-    { id: 'dark', name: 'Тёмная', hint: 'Полночь' },
-    { id: 'system', name: 'Системная', hint: 'Как в ОС' },
-    { id: 'graphite', name: 'Графит', hint: 'Монохром' },
-    { id: 'mint', name: 'Мята', hint: 'Зелёная' },
-    { id: 'sunset', name: 'Закат', hint: 'Тёплая' },
-    { id: 'sakura', name: 'Сакура', hint: 'Розовая' }
+    { id: 'light', name: 'Светлая', hint: 'Белые панели, синий STEP' },
+    { id: 'dark', name: 'Тёмная', hint: 'Графитовая, для вечера' },
+    { id: 'system', name: 'Системная', hint: 'Как в настройках устройства' },
+    { id: 'graphite', name: 'Графит', hint: 'Чёрно-белая' },
+    { id: 'paper', name: 'Бумага', hint: 'Тёплый фон, мягче для глаз' },
+    { id: 'pine', name: 'Хвоя', hint: 'Спокойная зелёная' },
+    { id: 'contrast', name: 'Контраст', hint: 'Максимальная читаемость' }
   ];
+  /* темы прошлых версий → ближайшие новые */
+  var RENAMED = { mint: 'pine', sunset: 'paper', sakura: 'light' };
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-  function get() { try { return localStorage.getItem(KEY) || 'light'; } catch (e) { return 'light'; } }
+  function get() {
+    var id; try { id = localStorage.getItem(KEY) || 'light'; } catch (e) { return 'light'; }
+    id = RENAMED[id] || id;
+    return LIST.some(function (t) { return t.id === id; }) ? id : 'light';
+  }
   function resolve(id) { return id === 'system' ? (mq && mq.matches ? 'dark' : 'light') : id; }
   function apply(id) {
     var r = resolve(id || get());
