@@ -29,7 +29,8 @@
 
     seed: function () {
       var acc = N.data.accounts.find(function (a) { return a.id === store.accountId; }) || N.data.accounts[0];
-      var dialogs = N.data.buildDialogs();
+      var live = !!acc.wa; // вход по номеру WhatsApp: чистый аккаунт без демо-данных, старые чаты не переносятся
+      var dialogs = live ? [] : N.data.buildDialogs();
       var qr = {};
       Object.keys(N.data.quickReplies).forEach(function (dir) {
         qr[dir] = N.data.quickReplies[dir].map(function (t, i) { return { id: 'qr_' + dir + '_' + i, text: t }; });
@@ -37,16 +38,17 @@
       return {
         version: VERSION,
         dialogs: dialogs,
-        groups: N.data.buildGroups(),
+        groups: live ? [] : N.data.buildGroups(),
         broadcasts: [],
         stickers: { mine: [], favorites: ['st_ok', 'st_thanks'], recent: [] },
         integrations: {
-          whatsapp: { enabled: true, mode: 'simulation', number: '+77005550101', businessName: 'STEP Колледж и Академия', media: true },
-          telegram: { enabled: true, bot: 'step_nexus_bot', tokenTail: 'a9F2', media: true },
+          whatsapp: live ? { enabled: true, mode: 'live', number: '+' + acc.wa.phone, businessName: acc.name, media: true }
+            : { enabled: true, mode: 'simulation', number: '+77005550101', businessName: 'STEP Колледж и Академия', media: true },
+          telegram: { enabled: !live, bot: 'step_nexus_bot', tokenTail: 'a9F2', media: true },
           autoTranscribe: false
         },
         quickReplies: qr,
-        ui: { direction: acc.direction, filters: emptyFilters(), onlyAwaiting: false, recent: [], demoIncoming: true, listTab: 'all', defaultChannel: 'auto' }
+        ui: { direction: acc.direction, filters: emptyFilters(), onlyAwaiting: false, recent: [], demoIncoming: !live, listTab: 'all', defaultChannel: 'auto' }
       };
     },
 

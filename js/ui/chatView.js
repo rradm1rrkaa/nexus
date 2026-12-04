@@ -116,6 +116,8 @@
 
   function ticks(m) {
     if (m.from !== 'staff' || !m.status || m.status === 'scheduled') return '';
+    if (m.status === 'sending') return '<span class="ticks is-sending" title="Отправляется в WhatsApp">' + N.icon('clock', 14) + '</span>';
+    if (m.status === 'failed') return '<button type="button" class="ticks is-failed" data-action="wa-retry" data-id="' + m.id + '" title="Не отправлено: ' + N.esc(m.error || 'ошибка') + '. Нажмите, чтобы повторить">' + N.icon('info', 15) + '<span>Не отправлено · повторить</span></button>';
     if (m.status === 'sent') return '<span class="ticks" title="Отправлено">' + N.icon('check', 15) + '</span>';
     return '<span class="ticks' + (m.status === 'read' ? ' is-read' : '') + '" title="' + (m.status === 'read' ? 'Прочитано' : 'Доставлено') + '">' + N.icon('checkDouble', 15) + '</span>';
   }
@@ -484,6 +486,7 @@
       case 'copy-phone': N.copyText(N.fmtPhone(d.phone)).then(function () { N.toast.info('Номер скопирован', 'copy'); }); break;
       case 'owner': N.ui.openOwnerPicker(a, d.id); break;
       case 'close-dialog': confirmClose(a); break;
+      case 'wa-retry': if (N.waBridge) N.waBridge.retry(d.id, a.dataset.id); break;
       case 'reopen': N.api.reopenDialog(d.id).then(function () { N.toast.info('Диалог снова открыт', 'rotateCcw'); }); break;
       case 'note-capsule': N.ui.pinnedNotes.show(a.dataset.noteId); break;
       case 'react': if (mid) N.api.setReaction(d.id, mid, a.dataset.emoji); break;

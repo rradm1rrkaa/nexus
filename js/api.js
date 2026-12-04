@@ -100,8 +100,14 @@
     return msg;
   }
 
-  /** Имитация статусов доставки от WhatsApp: sent → delivered → read. */
+  /** Доставка исходящих. Если подключён настоящий WhatsApp (N.waBridge), сообщения в WhatsApp-диалоги уходят через
+      сервер и статусы приходят оттуда; остальные — имитация статусов: sent → delivered → read. */
   function simulateDelivery(dialogId, msgIds) {
+    if (api.outgoingHook) {
+      var taken = api.outgoingHook(dialogId, msgIds) || [];
+      msgIds = msgIds.filter(function (id) { return taken.indexOf(id) === -1; });
+      if (!msgIds.length) return;
+    }
     setTimeout(function () { setStatus(dialogId, msgIds, 'delivered', 'sent'); }, 1200);
     setTimeout(function () { setStatus(dialogId, msgIds, 'read', 'delivered'); }, 4000);
   }
@@ -121,7 +127,7 @@
       attachment: { kind: 'video_note', duration: payload.videoNote.duration, media: payload.videoNote.media || null, poster: payload.videoNote.poster || null, transcriptText: payload.videoNote.transcriptText || null } }, extra));
     (payload.attachments || []).forEach(function (a) {
       var type = a.kind === 'image' ? 'image' : a.kind === 'video' ? 'file' : 'file';
-      out.push(Object.assign({ type: type, from: 'staff', authorId: me(), text: '', at: nowIso(), attachment: { kind: a.kind === 'image' ? 'image' : 'file', name: a.name, size: a.size, src: a.src || null } }, extra));
+      out.push(Object.assign({ type: type, from: 'staff', authorId: me(), text: '', at: nowIso(), attachment: { kind: a.kind === 'image' ? 'image' : 'file', name: a.name, size: a.size, src: a.src || null, media: a.media || null, mime: a.mime || null } }, extra));
     });
     if (payload.text && payload.text.trim()) {
       out.push(Object.assign({ type: 'text', from: 'staff', authorId: me(), text: payload.text.trim(), at: nowIso() }, extra));
@@ -258,17 +264,17 @@
     /* ===== Аутентификация ===== */
     // TODO backend: POST /api/auth/login { login, password } → { token, account }
     login: function (login, password) {
-      var acc = N.data.accounts.find(function (a) { return a.login === String(login).trim().toLowerCase() && a.password === password; });
+      var acc = N.data.accounts.find(function (a) { return a.login && a.login === String(login).trim().toLowerCase() && a.password === password; });
       return acc ? ok({ id: acc.id, name: acc.name, role: acc.role, direction: acc.direction, directions: acc.directions }) : Promise.resolve(null);
     },
     // TODO backend: GET /api/me
     getAccount: function (id) {
       var acc = N.data.accounts.find(function (a) { return a.id === id; });
-      return ok(acc ? { id: acc.id, name: acc.name, role: acc.role, direction: acc.direction, directions: acc.directions, login: acc.login } : null);
+      return ok(acc ? { id: acc.id, name: acc.name, role: acc.role, direction: acc.direction, directions: acc.directions, login: acc.login, wa: acc.wa || null } : null);
     },
     // TODO backend: GET /api/demo-accounts (в бою не нужен)
     getDemoAccounts: function () {
-      return ok(N.data.accounts.map(function (a) { return { id: a.id, login: a.login, password: a.password, name: a.name, role: a.role, direction: a.direction }; }));
+      return ok(N.data.accounts.filter(function (a) { return a.login; }).map(function (a) { return { id: a.id, login: a.login, password: a.password, name: a.name, role: a.role, direction: a.direction }; }));
     },
 
     /* ===== Справочники ===== */
@@ -949,6 +955,76 @@
       commit('dialog', id);
       if (S().integrations.autoTranscribe && (m.type === 'voice' || m.type === 'video_note')) api.transcribe(id, m.id);
       return ok({ message: m, dialog: withDerived(d) });
+    },
+
+
+    /* ===== Настоящий WhatsApp (сервер server/, мост js/waBridge.js) ===== */
+    outgoingHook: null,
+    /** Синхронно: сообщение и диалог для моста (копии не делаем — мост только читает). */
+    rawMessage: function (dialogId, msgId) { var d = findD(dialogId); return d ? { dialog: d, message: findM(d, msgId) } : null; },
+    /** Входящее из WhatsApp: найти диалог по номеру/чату или создать контакт, добавить сообщение. */
+    waIngest: function (ev, direction, mediaKey) {
+      var digits = String(ev.phone || '').replace(/\D/g, '');
+      var d = S().dialogs.find(function (x) { return !x.deleted && x.kind !== 'group' && (x.waChat === ev.chatId || (digits && x.phone && x.phone.replace(/\D/g, '') === digits)); });
+      var created = false;
+      if (d && d.messages.some(function (m) { return m.waId === ev.id; })) return ok({ dialogId: d.id, duplicate: true });
+      if (!d) {
+        created = true;
+        d = {
+          id: N.uid('c'), kind: 'contact', direction: direction, name: ev.name || (digits ? N.fmtPhone('+' + digits) : 'Контакт WhatsApp'), phone: digits ? '+' + digits : '',
+          channel: 'whatsapp', telegram: null, email: '', birthDate: null, role: 'student', childName: null,
+          track: N.data.tracks[0], course: 1, group: '', leadSource: 'WhatsApp', firstContactAt: nowIso(), firstAcceptedBy: me(), ownerId: me(), status: 'open',
+          pinned: false, unread: 0, awaitingReply: false, replyTimer: null, draft: '', notes: [], messages: [],
+          consent: { pd: true, mailing: false, at: nowIso() }
+        };
+        pushMessage(d, { type: 'system', from: 'system', text: 'Новый контакт из WhatsApp', at: nowIso() });
+        S().dialogs.push(d);
+      }
+      d.waChat = ev.chatId || d.waChat;
+      if (ev.name && created === false && /^\+?\d[\d\s]+$/.test(d.name)) d.name = ev.name;   // имя вместо номера, когда стало известно
+      var m = { waId: ev.id, at: ev.at || nowIso(), via: 'whatsapp', text: ev.text || '' };
+      var dur = Math.max(1, Math.round(ev.seconds || 0));
+      if (ev.kind === 'voice' || ev.kind === 'audio') { m.type = 'voice'; m.transcript = null; m.attachment = { kind: 'voice', duration: dur, media: mediaKey, waveform: N.data.wave(dur + digits.length), transcriptText: null }; }
+      else if (ev.kind === 'video_note') { m.type = 'video_note'; m.transcript = null; m.attachment = { kind: 'video_note', duration: dur, media: mediaKey, poster: ev.poster || null, transcriptText: null }; }
+      else if (ev.kind === 'sticker') { m.type = 'sticker'; m.attachment = { kind: 'sticker', src: mediaKey, stickerId: null }; }
+      else if (ev.kind === 'image') { m.type = 'image'; m.attachment = { kind: 'image', name: 'фото.jpg', size: 0, src: mediaKey }; }
+      else if (ev.kind === 'video' || ev.kind === 'file') { m.type = 'file'; m.attachment = { kind: 'file', name: ev.fileName || (ev.kind === 'video' ? 'видео.mp4' : 'файл'), size: ev.size || 0, src: mediaKey, media: mediaKey }; }
+      else m.type = 'text';
+      if (ev.fromMe) {
+        // написано с телефона — показываем как исходящее
+        Object.assign(m, { from: 'staff', authorId: me(), status: 'sent', fromPhone: true });
+        pushMessage(d, m);
+        commit('dialog', d.id);
+        return ok({ dialogId: d.id, created: created, message: N.clone(m), fromMe: true });
+      }
+      reopenWithCapsule(d);
+      m.from = 'client';
+      pushMessage(d, m);
+      d.unread = (d.unread || 0) + 1; d.awaitingReply = true;
+      commit('dialog', d.id);
+      return ok({ dialogId: d.id, created: created, message: N.clone(m), dialog: withDerived(d) });
+    },
+    /** Статус от WhatsApp по waId (не понижаем: read > delivered > sent). */
+    waSetStatus: function (waId, status) {
+      var rank = { failed: 0, sending: 0, sent: 1, delivered: 2, read: 3 };
+      S().dialogs.some(function (d) {
+        var m = d.messages.find(function (x) { return x.waId === waId; });
+        if (!m) return false;
+        if ((rank[status] || 0) > (rank[m.status] || 0)) { m.status = status; commit('dialog', d.id); }
+        return true;
+      });
+      return ok(true);
+    },
+    waMark: function (dialogId, msgId, patch) {
+      var d = findD(dialogId), m = findM(d, msgId); if (!m) return ok(null);
+      Object.assign(m, patch);
+      if (patch.status !== 'failed') delete m.error;
+      commit('dialog', dialogId);
+      return ok(N.clone(m));
+    },
+    findDialogByPhone: function (digits) {
+      var d = S().dialogs.find(function (x) { return !x.deleted && x.kind !== 'group' && x.phone && x.phone.replace(/\D/g, '') === digits; });
+      return ok(d ? d.id : null);
     },
 
     /* ===== Служебное ===== */

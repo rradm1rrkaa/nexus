@@ -590,4 +590,17 @@
     'А в субботу занятия будут?',
     'Хотим перевестись в другую группу, к кому обратиться?'
   ];
+
+  /* ---------- аккаунты, созданные входом по номеру WhatsApp (см. js/wa.js, server/) ----------
+     Хранятся в localStorage: у них нет пароля и демо-переписки, сообщения идут через настоящий WhatsApp. */
+  (function () {
+    var extra = [];
+    try { extra = JSON.parse(localStorage.getItem('nexus:waAccounts') || '[]') || []; } catch (e) { extra = []; }
+    extra.forEach(function (a) {
+      if (!a || !a.id || D.accounts.some(function (x) { return x.id === a.id; })) return;
+      D.accounts.push({ id: a.id, login: null, password: null, name: a.name, role: a.role || 'WhatsApp', direction: a.direction || 'college',
+        directions: a.directions || ['college', 'academy', 'sales'], avatarColor: 3, wa: { phone: a.phone } });
+      Object.keys(D.staff).forEach(function (dir) { D.staff[dir].unshift({ id: a.id, name: a.name, role: a.role || 'WhatsApp' }); });
+    });
+  })();
 })(window.Nexus);

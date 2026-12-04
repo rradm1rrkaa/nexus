@@ -418,6 +418,7 @@ const routes = {
     const out = { state: s.state, code: s.code, error: s.error, name: s.name };
     if (s.state === 'open' && s.pendingToken) {
       out.token = s.pendingToken; out.phone = phone;
+      out.since = inbox(phone).seq;                                // новый вход: старые события не досылаем
       s.pendingToken = null; s.loginSecret = null;                // токен отдаём один раз
     }
     return out;

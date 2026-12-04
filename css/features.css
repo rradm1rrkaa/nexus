@@ -442,3 +442,45 @@ body.is-resizing iframe,body.is-resizing video{pointer-events:none}
 .composer__closed-text b{color:var(--text);font-weight:600;font-size:13px}
 .composer__closed-text small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:640px){.composer__closed-text small{display:none}}
+
+/* ---------- настоящий WhatsApp: индикатор, статусы отправки ---------- */
+#waPill{display:inline-flex}
+.wa-pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 10px;border-radius:var(--r-pill);background:var(--surface-2);color:var(--text-2);font-size:12px;font-weight:500;position:relative}
+.wa-pill .ic{color:var(--wa)}
+.wa-pill__dot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex:none}
+.wa-pill.is-ok .wa-pill__dot{background:var(--wa)}
+.wa-pill.is-bad .wa-pill__dot{background:var(--danger)}
+.wa-pill:hover{background:var(--surface-3,var(--surface-2));color:var(--text)}
+@media (max-width:640px){.wa-pill__text{display:none}.wa-pill{padding:0 9px}}
+.ticks.is-sending{opacity:.75}
+.ticks.is-failed{display:inline-flex;align-items:center;gap:4px;color:var(--danger);font-size:11px;font-weight:600;background:var(--surface);border-radius:var(--r-pill);padding:1px 8px 1px 4px}
+.msg--out .ticks.is-failed{color:var(--danger)}
+.int-list{list-style:none;margin:4px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-2)}
+.int-list li{display:flex;gap:8px;align-items:flex-start;line-height:1.45}
+.int-list .ic{flex:none;margin-top:2px;color:var(--wa)}
+
+/* ---------- вход по номеру WhatsApp ---------- */
+.btn--wa{background:var(--wa);color:var(--on-brand);margin-top:6px}
+.btn--wa:hover{filter:brightness(1.05)}
+.btn--wa .ic{color:currentColor}
+.wa-login{display:flex;flex-direction:column;gap:12px}
+.wa-login__back{align-self:flex-start;display:inline-flex;align-items:center;gap:4px}
+.wa-login__title{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:600;margin:0}
+.wa-login__title .ic{color:var(--wa)}
+.wa-login__lead{margin:0;font-size:12.5px;line-height:1.5;color:var(--text-2)}
+.wa-login__server{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);padding:8px 10px;border-radius:var(--r-md);background:var(--surface-2)}
+.wa-login__server > span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-login__dot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex:none}
+.wa-login__server.is-ok .wa-login__dot{background:var(--wa)}
+.wa-login__server.is-bad .wa-login__dot{background:var(--danger)}
+.wa-login__server-edit{display:flex;gap:8px}
+.wa-login__server-edit .input{flex:1}
+.wa-code{font-size:34px;font-weight:700;letter-spacing:.12em;text-align:center;padding:16px 8px;border-radius:var(--r-lg);background:var(--surface-2);color:var(--text);font-variant-numeric:tabular-nums;min-height:76px;display:grid;place-items:center}
+.wa-code__copy{align-self:center;display:inline-flex;align-items:center;gap:4px}
+.wa-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.45;color:var(--text-2)}
+.wa-steps b{color:var(--text)}
+.wa-login__wait{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12.5px;color:var(--text-2);margin:4px 0 0}
+.wa-linked{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.wa-linked .demo-card__role{display:inline-flex;align-items:center;gap:5px}
+.wa-linked .demo-card__role .ic{color:var(--wa)}
+.login-form[hidden]+.wa-linked{display:none}

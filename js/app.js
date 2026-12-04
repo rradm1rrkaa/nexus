@@ -168,6 +168,7 @@
       '<div class="seg" id="dirSeg" role="tablist" aria-label="Направление"></div>' +
       '<nav class="topnav" id="topNav" aria-label="Разделы"></nav>' +
       '<div class="topbar__spacer"></div>' +
+      (acc.wa ? '<span id="waPill"></span>' : '') +
       '<span id="themeToggleSlot">' + N.theme.toggleHtml() + '</span>' +
       '<button type="button" class="profile-btn" id="profileBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Меню профиля: ' + N.esc(acc.name) + '">' +
       N.avatar(acc.name, 34) +
@@ -367,6 +368,11 @@
       N.demo.start();
       document.body.classList.add('is-ready');
       initSideResizer();
+      // вход по номеру WhatsApp: настоящая отправка и приём через сервер
+      if (app.account.wa && N.waBridge) {
+        N.waBridge.start(app.account);
+        var pill = N.$('#waPill'); if (pill) pill.addEventListener('click', function () { N.ui.integrations.open(); });
+      }
     });
   };
 })(window.Nexus);

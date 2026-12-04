@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/features.css">
   <link rel="stylesheet" href="css/themes.css">
 </head>
 <body class="login-page">
@@ -42,7 +43,10 @@
         </label>
         <p class="field-error" id="loginError" role="alert" hidden></p>
         <button type="submit" class="btn btn--primary btn--lg btn--block" id="loginBtn">Войти</button>
+        <button type="button" class="btn btn--wa btn--lg btn--block" id="waLoginBtn"></button>
       </form>
+
+      <div class="wa-login" id="waLogin" hidden></div>
 
       <div class="demo-access">
         <div class="demo-access__title"><span>Демо-доступ</span></div>
@@ -53,12 +57,14 @@
     </section>
   </main>
 
+  <script src="js/config.js"></script>
   <script src="js/ns.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/climber.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/wa.js"></script>
   <script src="js/auth.js"></script>
   <script>Nexus.auth.initLoginPage();</script>
 </body>

@@ -276,9 +276,10 @@
     if (!d) return;
     Array.prototype.forEach.call(fileList || [], function (f) {
       var kind = f.type.indexOf('image/') === 0 ? 'image' : f.type.indexOf('video/') === 0 ? 'video' : 'file';
-      var att = { id: N.uid('att'), name: f.name || (kind === 'image' ? 'screenshot.png' : 'file'), size: f.size, kind: kind, src: null };
+      var att = { id: N.uid('att'), name: f.name || (kind === 'image' ? 'screenshot.png' : 'file'), size: f.size, kind: kind, src: null, mime: f.type || null, media: null };
       state.attachments.push(att);
       if (kind === 'image') readImage(f, att);
+      else N.media.put(f).then(function (key) { att.media = key; }, function () { /* без IndexedDB файл уйдёт только как запись */ });
     });
     renderBars();
     if (ta) ta.focus();
