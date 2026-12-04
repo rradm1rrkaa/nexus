@@ -200,6 +200,7 @@
       '<span class="menu-item__body"><span class="menu-item__label">Демо: входящие сообщения</span><span class="menu-item__hint">Новое сообщение каждые 40–70 с</span></span>' +
       '<span class="switch' + (on ? ' is-on' : '') + '" aria-hidden="true"></span></button>' +
       N.ui.mi('demo-now', 'chat', 'Демо: прислать сообщение сейчас') +
+      N.ui.mi('demo-media', 'whatsapp', 'Демо: медиа из мессенджера', { hint: 'Голосовое, кружок или стикер', chevron: true }) +
       N.ui.mi('reset', 'refresh', 'Сбросить демо-данные') +
       '<div class="menu-sep"></div>' +
       N.ui.mi('logout', 'logout', 'Выйти', { danger: true }) + '</div>';
@@ -227,7 +228,13 @@
           h.setContent(profileMenuHtml());
           N.toast.info(app.ui.demoIncoming ? 'Демо-входящие включены' : 'Демо-входящие выключены', 'sparkles');
         }
-        else if (action === 'demo-now') { h.close(); N.demo.triggerIncoming(); }
+        else if (action === 'demo-now') { h.close(); N.demo.triggerIncoming('text'); }
+        else if (action === 'demo-media') {
+          h.setContent('<div class="pop-head"><button type="button" class="icon-btn" data-action="theme-back" aria-label="Назад">' + N.icon('chevronLeft', 18) + '</button><span class="pop-title" style="margin-right:auto">Входящее из WhatsApp / Telegram</span></div><div class="menu" role="menu">' +
+            N.ui.mi('demo-kind', 'mic', 'Голосовое', { data: { k: 'voice' } }) + N.ui.mi('demo-kind', 'circleVideo', 'Кружок', { data: { k: 'video_note' } }) +
+            N.ui.mi('demo-kind', 'sticker', 'Стикер', { data: { k: 'sticker' } }) + '</div>');
+        }
+        else if (action === 'demo-kind') { h.close(); N.demo.triggerIncoming(t.dataset.k); }
         else if (action === 'reset') {
           h.setContent('<div class="confirm"><div class="confirm__title">Сбросить демо-данные?</div>' +
             '<div class="confirm__text">Сообщения, закрепы, заметки и шаблоны этого аккаунта вернутся к исходным.</div>' +
