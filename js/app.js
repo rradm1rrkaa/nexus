@@ -42,6 +42,7 @@
   /* ---------- навигация ---------- */
   app.openDialog = function (id, opts) {
     opts = opts || {};
+    if (app.view !== 'chats') app.setView('chats');
     return N.api.getDialog(id).then(function (d) {
       if (!d) return;
       if (d.direction !== app.ui.direction) app.setDirection(d.direction);
@@ -69,6 +70,57 @@
     app.togglePanel(false);
   };
 
+  /* ---------- разделы: диалоги и модули ---------- */
+  var VIEWS = [
+    { id: 'chats', l: 'Диалоги', i: 'chat' },
+    { id: 'contacts', l: 'Контакты', i: 'contacts' },
+    { id: 'groups', l: 'Группы', i: 'usersRound' },
+    { id: 'broadcasts', l: 'Рассылки', i: 'megaphone' }
+  ];
+  var MODULES = { contacts: 'contacts', groups: 'groups', broadcasts: 'broadcasts' };
+
+  app.setView = function (view, opts) {
+    N.popover.close();
+    var prev = app.view;
+    app.view = view;
+    var isModule = !!MODULES[view];
+    N.$('#app').classList.toggle('view-module', isModule);
+    N.$('#chatView').hidden = isModule;
+    N.$('#moduleView').hidden = !isModule;
+    if (isModule) {
+      app.togglePanel(false);
+      if (view === 'broadcasts' && (opts || prev !== 'broadcasts')) { if (opts) N.ui.broadcasts.prefill(opts); }
+      N.ui[MODULES[view]].render(N.$('#moduleView'));
+      N.$('#moduleView').scrollTop = 0;
+    }
+    renderNav();
+  };
+
+  function renderNav() {
+    var nav = N.$('#topNav'); if (!nav) return;
+    nav.innerHTML = VIEWS.map(function (v) {
+      var on = app.view === v.id;
+      return '<button type="button" class="topnav__btn" data-view="' + v.id + '" aria-current="' + (on ? 'page' : 'false') + '" data-tip="' + v.l + '">' + N.icon(v.i, 18) + '<span class="topnav__label">' + v.l + '</span></button>';
+    }).join('');
+  }
+
+  /** Меню кнопки «+»: новый контакт, группа, рассылка. */
+  N.ui.openCreateMenu = function (anchor) {
+    N.popover.open(anchor, {
+      html: '<div class="menu" role="menu">' +
+        N.ui.mi('new-contact', 'userPlus', 'Новый контакт', { hint: 'Студент или родитель · WhatsApp / Telegram' }) +
+        N.ui.mi('new-group', 'usersRound', 'Новая группа', { hint: 'Участники и групповой чат' }) +
+        N.ui.mi('new-broadcast', 'megaphone', 'Новая рассылка', { hint: 'Студентам, родителям, группам' }) + '</div>',
+      placement: 'bottom-end', role: 'menu', label: 'Создать',
+      onAction: function (a, t, e, h) {
+        h.close();
+        if (a === 'new-contact') N.ui.contactForm.openNew();
+        if (a === 'new-group') N.ui.groups.openEditor(null);
+        if (a === 'new-broadcast') { N.ui.broadcasts.reset(); app.setView('broadcasts'); }
+      }
+    });
+  };
+
   app.setDirection = function (dir) {
     if (app.ui.direction === dir) return;
     N.popover.close();
@@ -79,6 +131,7 @@
     N.$('#app').classList.remove('mobile-chat');
     N.ui.search.clear();
     renderDirectionSeg();
+    if (MODULES[app.view]) { if (app.view === 'broadcasts') N.ui.broadcasts.reset(); N.ui[MODULES[app.view]].render(); }
   };
 
   app.togglePanel = function (force) {
@@ -113,6 +166,7 @@
       '<div class="brand">' + N.logo(34) +
       '<span class="brand__word"><span class="brand__step">STEP</span><span class="brand__name grad-text">Nexus</span></span></div>' +
       '<div class="seg" id="dirSeg" role="tablist" aria-label="Направление"></div>' +
+      '<nav class="topnav" id="topNav" aria-label="Разделы"></nav>' +
       '<div class="topbar__spacer"></div>' +
       '<button type="button" class="profile-btn" id="profileBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Меню профиля: ' + N.esc(acc.name) + '">' +
       N.avatar(acc.name, 34) +
@@ -130,6 +184,8 @@
       var b = N.$('[data-dir="' + next + '"]'); if (b) b.focus();
     });
     N.$('#profileBtn').addEventListener('click', function () { openProfileMenu(this); });
+    renderNav();
+    N.$('#topNav').addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b) app.setView(b.dataset.view); });
   }
 
   function profileMenuHtml() {
@@ -138,6 +194,7 @@
       '<div class="profile-card__role">' + N.esc(acc.role) + ' · ' + N.esc(acc.login) + '</div></div></div>' +
       '<div class="menu-sep"></div><div class="menu" role="menu">' +
       N.ui.mi('profile', 'user', 'Профиль') +
+      N.ui.mi('integrations', 'plug', 'Интеграции', { hint: 'WhatsApp Business · Telegram-бот' }) +
       N.ui.mi('theme-menu', 'sparkles', 'Тема оформления', { hint: N.theme.name(N.theme.get()), chevron: true }) +
       '<button type="button" class="menu-item" role="menuitemcheckbox" aria-checked="' + on + '" data-action="demo-toggle">' + N.icon('sparkles', 18) +
       '<span class="menu-item__body"><span class="menu-item__label">Демо: входящие сообщения</span><span class="menu-item__hint">Новое сообщение каждые 40–70 с</span></span>' +
@@ -159,6 +216,7 @@
       onAction: function (action, t, e, h) {
         if (action === 'profile') { h.close(); N.toast.info('Профиль — раздел появится после подключения бэкенда', 'user'); }
         else if (action === 'theme-menu') h.setContent(themeMenuHtml());
+        else if (action === 'integrations') { h.close(); N.ui.integrations.open(); }
         else if (action === 'theme') {
           N.theme.set(t.dataset.themeId);
           h.setContent(themeMenuHtml());
@@ -191,8 +249,17 @@
         N.ui.chatView.refresh();
         if (app.panelOpen) N.api.getDialog(ev.id).then(N.ui.contactPanel.refresh);
       }
+      if (app.view === 'broadcasts') N.ui.broadcasts.refreshHistory();
+      if (app.view === 'contacts') N.ui.contacts.render();
+      if (app.view === 'groups') N.ui.groups.render();
     } else if (ev.scope === 'ui') {
       N.ui.chatList.render();
+    } else if (ev.scope === 'groups') {
+      N.ui.chatList.render();
+      if (app.view === 'groups') N.ui.groups.render();
+      if (ev.id === app.activeId || app.panelOpen) N.ui.chatView.refresh();
+    } else if (ev.scope === 'broadcasts') {
+      N.ui.broadcasts.refreshHistory();
     }
   }
 
@@ -215,6 +282,7 @@
       N.ui.chatList.mount(N.$('#chatsSide'));
       N.ui.chatView.mount(N.$('#chatView'));
       N.ui.contactPanel.mount(N.$('#contactPanel'));
+      ['contacts', 'groups', 'broadcasts'].forEach(function (m) { N.ui[m].mount(N.$('#moduleView')); });
       N.$('#panelBackdrop').addEventListener('click', function () { app.togglePanel(false); });
       N.ui.chatList.render();
       N.store.subscribe('change', onChange);

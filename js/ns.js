@@ -191,3 +191,24 @@
   N.theme = { list: LIST, get: get, set: set, apply: apply, pickerHtml: pickerHtml,
     name: function (id) { var t = LIST.find(function (x) { return x.id === id; }); return t ? t.name : id; } };
 })(window.Nexus);
+
+/* Nexus — каналы доставки: WhatsApp, Telegram и «внутри Nexus» (личный кабинет, без мессенджера). */
+(function (N) {
+  'use strict';
+  var C = {
+    whatsapp: { title: 'WhatsApp', short: 'WA', icon: 'whatsapp' },
+    telegram: { title: 'Telegram', short: 'TG', icon: 'telegram' },
+    nexus: { title: 'Внутри Nexus', short: 'NX', icon: 'chat' }
+  };
+  N.channels = {
+    list: ['whatsapp', 'telegram', 'nexus'],
+    title: function (c) { return (C[c] || C.whatsapp).title; },
+    icon: function (c) { return (C[c] || C.whatsapp).icon; },
+    /** Маленький значок канала в углу аватара. */
+    badge: function (c, size) {
+      return '<span class="ch-badge ch-badge--' + N.esc(c || 'whatsapp') + '" title="' + N.esc(N.channels.title(c)) + '">' + N.icon(N.channels.icon(c), size || 11) + '</span>';
+    },
+    /** Подпись «через WhatsApp» внутри пузыря. */
+    via: function (c) { return '<span class="via via--' + N.esc(c) + '" title="' + N.esc(N.channels.title(c)) + '">' + N.icon(N.channels.icon(c), 12) + '</span>'; }
+  };
+})(window.Nexus);

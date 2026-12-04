@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/features.css">
   <link rel="stylesheet" href="css/themes.css">
 </head>
 <body class="app-page">
@@ -22,21 +23,24 @@
 
     <main class="main" aria-label="Переписка">
       <div class="main__view" id="chatView"></div>
+      <div class="main__view module-view" id="moduleView" hidden></div>
     </main>
 
     <aside class="contact-panel" id="contactPanel" aria-label="Информация о контакте"></aside>
     <div class="panel-backdrop" id="panelBackdrop" aria-hidden="true"></div>
   </div>
 
-  <!-- Порядок важен: ns → icons → data → store → api → auth → ui/* → demo → app -->
+  <!-- Порядок важен: ns → icons → data → store → api → media → auth → ui/* → demo → app -->
   <script src="js/ns.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/media.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/ui/popover.js"></script>
   <script src="js/ui/toast.js"></script>
+  <script src="js/ui/modal.js"></script>
   <script src="js/ui/search.js"></script>
   <script src="js/ui/filters.js"></script>
   <script src="js/ui/chatList.js"></script>
@@ -44,6 +48,12 @@
   <script src="js/ui/composer.js"></script>
   <script src="js/ui/contactPanel.js"></script>
   <script src="js/ui/pinnedNotes.js"></script>
+  <script src="js/ui/forward.js"></script>
+  <script src="js/ui/contactForm.js"></script>
+  <script src="js/ui/groups.js"></script>
+  <script src="js/ui/broadcasts.js"></script>
+  <script src="js/ui/contacts.js"></script>
+  <script src="js/ui/integrations.js"></script>
   <script src="js/demo.js"></script>
   <script src="js/app.js"></script>
   <script>Nexus.app.init();</script>

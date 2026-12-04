@@ -57,7 +57,8 @@
   var PHOTO_SKETCH = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="#F3EEFF"/><rect x="24" y="24" width="128" height="192" rx="6" fill="#fff"/><rect x="168" y="24" width="128" height="192" rx="6" fill="#fff"/><path d="M40 190V120h20v70M66 190V90h22v100M94 190v-50h18v50M118 190V70h20v120" fill="#C9B6FF"/><circle cx="110" cy="56" r="14" fill="#FFD27A"/><path d="M184 190l30-60 26 40 16-22 24 42z" fill="#9DB8FF"/><circle cx="262" cy="60" r="16" fill="#7C4DFF" opacity=".6"/><rect x="186" y="40" width="60" height="8" rx="4" fill="#5B5FF5"/></svg>');
   var PHOTO_RECEIPT = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="300" viewBox="0 0 240 300"><rect width="240" height="300" fill="#EAF1FF"/><path d="M50 20h140v250l-14-10-14 10-14-10-14 10-14-10-14 10-14-10-14 10-14-10-14 10z" fill="#fff"/><rect x="70" y="44" width="100" height="10" rx="5" fill="#22A06B"/><rect x="70" y="72" width="80" height="7" rx="3.5" fill="#D6DCF5"/><rect x="70" y="88" width="100" height="7" rx="3.5" fill="#D6DCF5"/><rect x="70" y="104" width="60" height="7" rx="3.5" fill="#D6DCF5"/><rect x="70" y="140" width="100" height="1.5" fill="#D6DCF5"/><rect x="70" y="156" width="50" height="12" rx="6" fill="#5B5FF5"/><rect x="130" y="156" width="40" height="12" rx="6" fill="#7C4DFF"/></svg>');
   var STICKER = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#A78BFA"/><stop offset="1" stop-color="#60A5FA"/></linearGradient></defs><circle cx="80" cy="80" r="64" fill="url(#g)"/><circle cx="58" cy="68" r="8" fill="#1B1636"/><circle cx="102" cy="68" r="8" fill="#1B1636"/><circle cx="61" cy="65" r="2.5" fill="#fff"/><circle cx="105" cy="65" r="2.5" fill="#fff"/><path d="M52 94c8 14 48 14 56 0" stroke="#1B1636" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="42" cy="88" r="8" fill="#FF9EC7" opacity=".7"/><circle cx="118" cy="88" r="8" fill="#FF9EC7" opacity=".7"/><path d="M122 26l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#FFD27A"/></svg>');
-  D.media = { PHOTO_DOC: PHOTO_DOC, PHOTO_SKETCH: PHOTO_SKETCH, PHOTO_RECEIPT: PHOTO_RECEIPT, STICKER: STICKER };
+  var CIRCLE_POSTER = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#C9D3FF"/><stop offset="1" stop-color="#E9DEFF"/></linearGradient></defs><rect width="240" height="240" fill="url(#b)"/><rect x="0" y="170" width="240" height="70" fill="#B7C3F5"/><circle cx="120" cy="104" r="42" fill="#F2C9A8"/><path d="M78 92c0-30 20-46 42-46s42 16 42 46c-8-12-22-18-42-18s-34 6-42 18z" fill="#3B2F2A"/><path d="M52 240c4-44 32-66 68-66s64 22 68 66z" fill="#5B5CF6"/><circle cx="106" cy="106" r="4" fill="#3B2F2A"/><circle cx="134" cy="106" r="4" fill="#3B2F2A"/><path d="M108 124c7 6 17 6 24 0" stroke="#A0523D" stroke-width="3" fill="none" stroke-linecap="round"/></svg>');
+  D.media = { CIRCLE_POSTER: CIRCLE_POSTER, PHOTO_DOC: PHOTO_DOC, PHOTO_SKETCH: PHOTO_SKETCH, PHOTO_RECEIPT: PHOTO_RECEIPT, STICKER: STICKER };
 
   /* ---------- конструкторы ---------- */
   /** Минут назад → ISO */
@@ -79,12 +80,19 @@
     return { type: 'file', from: from, authorId: author || null, text: '', at: at, status: from === 'staff' ? 'read' : undefined,
       attachment: { kind: 'file', name: name, size: size } };
   }
-  function VOICE(at, from, dur) { return { type: 'voice', from: from, text: '', at: at, attachment: { kind: 'voice', duration: dur } }; }
-  function STK(at, from) { return { type: 'sticker', from: from, text: '', at: at, attachment: { kind: 'sticker', src: STICKER } }; }
+  /** Голосовое: transcriptText — то, что «распознает» сервер по кнопке «Расшифровать». */
+  function VOICE(at, from, dur, transcriptText) { return { type: 'voice', from: from, text: '', at: at, attachment: { kind: 'voice', duration: dur, waveform: wave(dur), transcriptText: transcriptText || null } }; }
+  /** Видеосообщение-кружок. */
+  function VNOTE(at, from, dur, transcriptText) { return { type: 'video_note', from: from, text: '', at: at, attachment: { kind: 'video_note', duration: dur, poster: CIRCLE_POSTER, transcriptText: transcriptText || null } }; }
+  /** Детерминированная «волна» голосового: 32 столбика 0.15–1. */
+  function wave(seed) { var out = [], x = seed * 9301 + 49297; for (var i = 0; i < 32; i++) { x = (x * 9301 + 49297) % 233280; out.push(Math.round((0.15 + 0.85 * Math.abs(Math.sin(i / 3 + seed)) * (0.55 + 0.45 * x / 233280)) * 100) / 100); } return out; }
+  D.wave = wave;
+  function STK(at, from, pack) { return { type: 'sticker', from: from, text: '', at: at, attachment: { kind: 'sticker', src: pack === 'tg' ? D.stickerPacks[1].items[0].src : STICKER } }; }
   function R(emoji, by) { return { reactions: [{ emoji: emoji, by: by }] }; }
 
   function C(o) {
     return Object.assign({
+      kind: 'contact', channel: 'whatsapp', telegram: null, email: '', birthDate: null, consent: null,
       direction: 'college', name: '', phone: '', role: 'student', childName: null, track: 'Programming', course: 1, group: '',
       leadSource: 'Сайт', firstContactAt: null, firstAcceptedBy: null, ownerId: null, status: 'open',
       pinned: false, unread: 0, awaitingReply: null, replyTimer: null, draft: '', messages: []
@@ -141,7 +149,7 @@
           I(d(6, 12, 0), 'Здравствуйте! Хочу уточнить по расписанию на первую неделю.'),
           O(d(6, 12, 15), 'Здравствуйте, Виктория! Расписание на неделю отправлю сегодня до 18:00.', 'u_college'),
           O(d(6, 17, 40), 'Расписание: пн–пт с 9:00, кабинет 210. Подробно — в учебном приложении.', 'u_college'),
-          VOICE(m(30), 'client', 34),
+          VOICE(m(30), 'client', 34, 'Здравствуйте, это Виктория из 251D. Я хотела уточнить по практике: в расписании написано, что она с пятнадцатого, а куратор группы говорил, что с первого числа. Подскажите, пожалуйста, как правильно, и нужно ли что-то подписывать заранее.'),
           I(m(29), 'Записала голосовое, послушайте, пожалуйста'),
           I(m(25), 'Не могу понять, с какого числа начинается практика')
         ] }),
@@ -261,7 +269,7 @@
         messages: [
           I(d(5, 16, 0), 'Здравствуйте, в какой аудитории проходит курс по 3D-моделированию?'),
           O(d(5, 16, 10), 'Здравствуйте, Арсен! Аудитория 5.2, третий этаж.', 'u_academy', R('👍', 'client')),
-          VOICE(m(15), 'client', 21),
+          VOICE(m(15), 'client', 21, 'Добрый день, это Арсен. Я пропустил занятие в четверг по 3D, был у врача, справка есть. Можно ли отработать в субботу или нужно ждать следующего модуля?'),
           I(m(14), 'Прослушайте, пожалуйста, это по поводу пропущенного занятия')
         ] }),
       C({ id: 'a_204', direction: 'academy', name: 'Ташенова Лаура Маратовна', phone: '+77077008090', track: 'Programming', course: 3, group: 'AP-23',
@@ -336,6 +344,65 @@
         ] })
     ];
 
+    /* ---------- каналы, персональные данные, медиа из мессенджеров ---------- */
+    var PROFILE = {
+      c_101: { email: 'timur.nurlanov@mail.kz', birthDate: '2007-03-14' },
+      c_102: { email: 'g.akhmetova@gmail.com' },
+      c_104: { channel: 'telegram', telegram: 'dana_omarova', email: 'dana.o@mail.kz', birthDate: '2007-11-02' },
+      c_105: { birthDate: '2008-05-21' },
+      c_113: { channel: 'telegram', telegram: 'bekzat_t', birthDate: '2007-07-09' },
+      c_114: { email: 'kamila.esenova@inbox.kz', consent: { pd: true, mailing: false } },
+      c_116: { channel: 'telegram', telegram: 'tomiris_k' },
+      a_204: { channel: 'telegram', telegram: 'laura_tash', email: 'laura.t@gmail.com' },
+      a_210: { channel: 'telegram', telegram: 'dinara_galieva' },
+      a_212: { consent: { pd: true, mailing: false } }
+    };
+    var EXTRA = {
+      c_111: [VNOTE(m(70), 'client', 12, 'Здравствуйте! Показываю, где у меня ошибка в приложении: после входа сразу белый экран. Что делать?'),
+              I(m(68), 'Записал кружок, там видно')],
+      c_112: [VOICE(d(1, 20, 10), 'client', 18, 'Добрый вечер, это мама Даурена. Он сегодня не пошёл на пары, температура тридцать восемь. Справку принесём, как выздоровеет.')],
+      c_116: [STK(d(1, 12, 40), 'client', 'tg')],
+      a_210: [VNOTE(m(33), 'client', 9, 'Добрый день! Вот так выглядит мой проект, подскажите, можно ли сдать его на неделю позже?')]
+    };
+    list.forEach(function (dl) {
+      Object.assign(dl, PROFILE[dl.id] || {});
+      if (EXTRA[dl.id]) {
+        dl.messages = dl.messages.concat(EXTRA[dl.id]).sort(function (a, b) { return new Date(a.at) - new Date(b.at); });
+        if (dl.status === 'open') { dl.unread = (dl.unread || 0) + (EXTRA[dl.id][EXTRA[dl.id].length - 1].from === 'client' ? 1 : 0); }
+      }
+    });
+
+    /* ---------- групповые чаты WhatsApp / Telegram ---------- */
+    function G(o) { return C(Object.assign({ kind: 'group', role: 'group', leadSource: '—', ownerId: o.direction === 'academy' ? 'u_academy' : 'u_college', awaitingReply: null }, o)); }
+    function GM(at, senderId, text) { return { type: 'text', from: 'client', senderId: senderId, text: text, at: at }; }
+    list.push(
+      G({ id: 'g_c1', groupId: 'grp_c1', name: 'Группа: студенты 251D', phone: '', track: 'Design', course: 1, group: '251D', unread: 2,
+        messages: [
+          O(d(1, 17, 0), 'Друзья, завтра первая пара в 9:00 в кабинете 210. Не забудьте ноутбуки!', 'u_college'),
+          GM(d(1, 17, 5), 'c_105', 'Спасибо! А вторая пара тоже там?'),
+          O(d(1, 17, 12), 'Да, обе пары в 210.', 'u_college'),
+          GM(m(48), 'c_116', 'Подскажите, кто староста группы?'),
+          GM(m(47), 'c_105', 'Вроде ещё не выбрали')
+        ] }),
+      G({ id: 'g_c2', groupId: 'grp_c2', name: 'Группа: родители 1 курса', phone: '', track: 'Programming', course: 1, group: '', unread: 1, channel: 'whatsapp',
+        messages: [
+          O(d(2, 18, 0), 'Уважаемые родители! Родительское собрание 1 курса — в пятницу в 18:30, актовый зал.', 'u_college'),
+          GM(d(2, 18, 20), 'c_112', 'Спасибо, будем.', ),
+          GM(m(80), 'c_102', 'Можно ли подключиться онлайн?')
+        ] }),
+      G({ id: 'g_a1', groupId: 'grp_a1', direction: 'academy', name: 'Группа: студенты AD-24', phone: '', track: 'Design', course: 2, group: 'AD-24', channel: 'telegram',
+        messages: [
+          O(d(1, 10, 0), 'Напоминаю: сдача курсового проекта по 3D — до 20 числа.', 'u_academy'),
+          GM(d(1, 10, 30), 'a_211', 'Принято!'),
+          GM(m(120), 'a_203', 'А можно сдать в формате .blend?')
+        ] }),
+      G({ id: 'g_a2', groupId: 'grp_a2', direction: 'academy', name: 'Группа: родители академии', phone: '', track: 'Programming', course: 1, group: '',
+        messages: [
+          O(d(3, 12, 0), 'Добрый день! Опубликован график оплаты на второй семестр, он в закреплённом файле учебного приложения.', 'u_academy'),
+          GM(d(3, 12, 40), 'a_205', 'Спасибо!')
+        ] })
+    );
+
     // Нормализация: id сообщений, реакции, awaitingReply, дата первого обращения.
     list.forEach(function (dl) {
       dl.messages.forEach(function (msg, i) {
@@ -345,6 +412,8 @@
         if (!msg.replyTo) msg.replyTo = null;
       });
       if (!dl.firstContactAt) dl.firstContactAt = dl.messages[0].at;
+      if (!dl.consent) dl.consent = { pd: true, mailing: true };
+      dl.consent.at = dl.consent.at || dl.firstContactAt;
       if (dl.awaitingReply === null) {
         var last = null;
         for (var i = dl.messages.length - 1; i >= 0; i--) {
@@ -384,6 +453,82 @@
     });
     return list;
   };
+
+  /* ---------- управляемые группы (сид) ---------- */
+  // kind: students | parents | mixed; chatDialogId — групповой чат в мессенджере, если создан.
+  D.buildGroups = function () {
+    var at = new Date(Date.now() - 20 * 86400000).toISOString();
+    return [
+      { id: 'grp_c1', direction: 'college', name: 'Студенты 251D', kind: 'students', memberIds: ['c_105', 'c_116'], chatDialogId: 'g_c1', channel: 'whatsapp', createdAt: at, createdBy: 'u_college' },
+      { id: 'grp_c2', direction: 'college', name: 'Родители 1 курса', kind: 'parents', memberIds: ['c_102', 'c_112'], chatDialogId: 'g_c2', channel: 'whatsapp', createdAt: at, createdBy: 'u_college' },
+      { id: 'grp_c3', direction: 'college', name: 'Актив колледжа', kind: 'mixed', memberIds: ['c_101', 'c_103', 'c_114'], chatDialogId: null, channel: 'whatsapp', createdAt: at, createdBy: 's_c4' },
+      { id: 'grp_a1', direction: 'academy', name: 'Студенты AD-24', kind: 'students', memberIds: ['a_203', 'a_211'], chatDialogId: 'g_a1', channel: 'telegram', createdAt: at, createdBy: 'u_academy' },
+      { id: 'grp_a2', direction: 'academy', name: 'Родители академии', kind: 'parents', memberIds: ['a_202', 'a_205', 'a_209', 'a_212'], chatDialogId: 'g_a2', channel: 'whatsapp', createdAt: at, createdBy: 'u_academy' }
+    ];
+  };
+
+  /* ---------- шаблоны рассылок (утверждённые шаблоны WhatsApp) ---------- */
+  D.broadcastTemplates = [
+    { id: 'tpl_meeting', name: 'Родительское собрание', text: 'Здравствуйте, {имя}! Приглашаем на родительское собрание {дата} в 18:30. Тема: успеваемость, ученик {ученик}.' },
+    { id: 'tpl_schedule', name: 'Изменение расписания', text: '{имя}, расписание группы {группа} изменилось. Актуальная версия — в учебном приложении.' },
+    { id: 'tpl_payment', name: 'Напоминание об оплате', text: 'Здравствуйте, {имя}! Напоминаем об оплате за обучение до {дата}. Если уже оплатили — спасибо, просто проигнорируйте сообщение.' },
+    { id: 'tpl_event', name: 'Мероприятие', text: '{имя}, приглашаем на день открытых дверей STEP в субботу в 11:00! Будет интересно.' }
+  ];
+
+  /* ---------- стикеры: встроенные наборы (векторные SVG, свои) ---------- */
+  function stk(bg1, bg2, glyph, label, ink) {
+    ink = ink || '#FFFFFF';
+    return svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">' +
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + bg1 + '"/><stop offset="1" stop-color="' + bg2 + '"/></linearGradient></defs>' +
+      '<rect x="14" y="14" width="228" height="228" rx="56" fill="#FFFFFF"/><rect x="24" y="24" width="208" height="208" rx="48" fill="url(#g)"/>' +
+      '<g transform="translate(128 108)" fill="none" stroke="' + ink + '" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">' + glyph + '</g>' +
+      (label ? '<rect x="44" y="178" width="168" height="36" rx="18" fill="#FFFFFF" opacity=".95"/><text x="128" y="203" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="19" fill="' + bg1 + '">' + label + '</text>' : '') +
+      '</svg>');
+  }
+  function face(bg1, bg2, mouth, eyes, extra) {
+    return svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">' +
+      '<defs><radialGradient id="f" cx=".35" cy=".3" r=".9"><stop stop-color="' + bg2 + '"/><stop offset="1" stop-color="' + bg1 + '"/></radialGradient></defs>' +
+      '<circle cx="128" cy="132" r="104" fill="#FFFFFF"/><circle cx="128" cy="132" r="94" fill="url(#f)"/>' +
+      (eyes || '<circle cx="96" cy="116" r="12" fill="#1B1636"/><circle cx="160" cy="116" r="12" fill="#1B1636"/><circle cx="100" cy="111" r="4" fill="#fff"/><circle cx="164" cy="111" r="4" fill="#fff"/>') +
+      '<g fill="none" stroke="#1B1636" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">' + mouth + '</g>' +
+      '<circle cx="76" cy="150" r="13" fill="#FF8FB8" opacity=".55"/><circle cx="180" cy="150" r="13" fill="#FF8FB8" opacity=".55"/>' + (extra || '') + '</svg>');
+  }
+  var GL = {
+    check: '<path d="M-38 2 -10 30 40 -24"/>',
+    bolt: '<path d="M8 -46 -28 6h30l-8 40 36-52H0z" fill="#FFFFFF" stroke-width="6"/>',
+    star: '<path d="m0 -44 13 27 30 4-22 21 5 30L0 24l-26 14 5-30-22-21 30-4z" fill="#FFFFFF" stroke-width="6"/>',
+    heart: '<path d="M0 38s-46-26-46-58a24 24 0 0 1 46-10 24 24 0 0 1 46 10c0 32-46 58-46 58z" fill="#FFFFFF" stroke-width="6"/>',
+    clock: '<circle cx="0" cy="0" r="40"/><path d="M0 -20V2l16 12"/>',
+    doc: '<path d="M-26 -42h34l20 20v60h-54z"/><path d="M-12 0h26M-12 18h18"/>',
+    book: '<path d="M-44 -30c16-8 32-8 44 2 12-10 28-10 44-2v62c-16-8-32-8-44 2-12-10-28-10-44-2z"/><path d="M0 -28v62"/>',
+    cap: '<path d="M-50 -10 0 -34 50 -10 0 14z" fill="#FFFFFF" stroke-width="6"/><path d="M-30 2v20c0 10 14 18 30 18s30-8 30-18V2"/>',
+    phone: '<rect x="-24" y="-44" width="48" height="88" rx="10"/><path d="M-6 30h12"/>',
+    thumb: '<path d="M-30 -4h14v44h-14zM-16 -4l18-38c10 0 14 8 12 18l-4 14h26c8 0 12 6 10 14l-8 26c-2 6-6 8-12 8h-42"/>'
+  };
+  D.stickerPacks = [
+    { id: 'pack_work', name: 'Nexus · Рабочие', items: [
+      { id: 'st_ok', name: 'Принято', src: stk('#1F9D74', '#3CCB98', GL.check, 'ПРИНЯТО') },
+      { id: 'st_inwork', name: 'В работе', src: stk('#E8873D', '#F5B04E', GL.bolt, 'В РАБОТЕ') },
+      { id: 'st_done', name: 'Готово', src: stk('#3D48F2', '#8A6BFF', GL.star, 'ГОТОВО') },
+      { id: 'st_urgent', name: 'Срочно', src: stk('#E0475B', '#FF7A8A', GL.clock, 'СРОЧНО') },
+      { id: 'st_docs', name: 'Жду документы', src: stk('#5B5CF6', '#9DC1FF', GL.doc, 'ДОКУМЕНТЫ') },
+      { id: 'st_call', name: 'Позвоните', src: stk('#0E9F6E', '#2BC7A0', GL.phone, 'ПОЗВОНИТЕ') }
+    ] },
+    { id: 'pack_emo', name: 'Эмоции', items: [
+      { id: 'st_happy', name: 'Радость', src: face('#FFB547', '#FFE08A', '<path d="M88 152c22 26 58 26 80 0"/>') },
+      { id: 'st_lol', name: 'Смех', src: face('#FFB547', '#FFE08A', '<path d="M86 146h84c-6 34-78 34-84 0z" fill="#1B1636"/>', '<path d="M82 118l16-10 16 10M142 118l16-10 16 10" fill="none" stroke="#1B1636" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>') },
+      { id: 'st_wow', name: 'Удивление', src: face('#9DB8FF', '#D6E2FF', '<ellipse cx="128" cy="164" rx="14" ry="18"/>') },
+      { id: 'st_sad', name: 'Грусть', src: face('#8FA4E8', '#C9D6FF', '<path d="M96 172c18-18 46-18 64 0"/>', null, '<path d="M88 132c-4 10-4 18 2 22 6-4 6-12-2-22z" fill="#4FA3FF"/>') },
+      { id: 'st_love', name: 'Люблю', src: face('#FF8FB8', '#FFD0E2', '<path d="M92 152c20 24 52 24 72 0"/>', '<path d="M96 126s-18-10-18-22a9 9 0 0 1 18-4 9 9 0 0 1 18 4c0 12-18 22-18 22zM160 126s-18-10-18-22a9 9 0 0 1 18-4 9 9 0 0 1 18 4c0 12-18 22-18 22z" fill="#E0475B"/>') },
+      { id: 'st_cool', name: 'Круто', src: face('#7F63FF', '#B7A6FF', '<path d="M100 160c16 12 40 12 56 0"/>', '<path d="M70 104h116v10c0 14-10 22-24 22h-12c-10 0-16-8-18-16h-8c-2 8-8 16-18 16H94c-14 0-24-8-24-22z" fill="#1B1636"/>') }
+    ] },
+    { id: 'pack_study', name: 'Учёба', items: [
+      { id: 'st_thanks', name: 'Спасибо', src: stk('#7F63FF', '#B7A6FF', GL.heart, 'СПАСИБО') },
+      { id: 'st_good', name: 'Молодец', src: stk('#F0613F', '#F5A04E', GL.thumb, 'МОЛОДЕЦ') },
+      { id: 'st_hw', name: 'Домашка', src: stk('#2E37C8', '#5B78F6', GL.book, 'ДОМАШКА') },
+      { id: 'st_exam', name: 'Экзамен', src: stk('#14A37C', '#6FD3B4', GL.cap, 'ЭКЗАМЕН') }
+    ] }
+  ];
 
   /* ---------- быстрые ответы (по направлениям) ---------- */
   D.quickReplies = {

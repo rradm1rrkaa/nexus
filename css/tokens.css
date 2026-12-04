@@ -35,6 +35,8 @@
   --success:#1F9D74; --danger:#E0475B; --danger-soft:#FDEBEE;
   --danger-ring:rgba(224,71,91,.18);
   --note-bg:#F2EEFF; --note-border:#B9A8FF;
+  /* мессенджеры */
+  --wa:#1FA855; --tg:#2AA3E0;
   /* формы */
   --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:22px; --r-pill:999px;
   --shadow-sm:0 1px 2px rgba(30,36,120,.06);

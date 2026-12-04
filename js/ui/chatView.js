@@ -3,7 +3,7 @@
   'use strict';
   var root, d = null, feedEl, innerEl, headEl, toBottomEl, wrapEl;
   var newCount = 0, stickBottom = true, dragDepth = 0, hl = { id: null, until: 0 };
-  var voice = { id: null, pos: 0, dur: 0, playing: false, timer: null };
+  var voice = { id: null, pos: 0, dur: 0, playing: false, timer: null, audio: null };
 
   /* ---------- монтирование и делегирование ---------- */
   function mount(el) {
@@ -86,6 +86,7 @@
   }
 
   function metaText(dl) {
+    if (dl.kind === 'group') return 'Групповой чат ' + N.channels.title(dl.channel) + ' · ' + (dl.membersCount || 0) + ' ' + N.plural(dl.membersCount || 0, 'участник', 'участника', 'участников');
     if (dl.role === 'parent') return 'Родитель · ученик: ' + dl.childName + ', ' + dl.course + ' курс';
     return N.app.dirTitle(dl.direction) + ' · ' + dl.track + ' · ' + dl.course + ' курс';
   }
@@ -95,12 +96,13 @@
     var typing = !!N.app.typing[d.id];
     headEl.innerHTML =
       '<button type="button" class="icon-btn chat-head__back" data-action="back" aria-label="Назад к списку">' + N.icon('chevronLeft', 22) + '</button>' +
-      '<button type="button" class="chat-head__avatar" data-action="toggle-panel" aria-label="Информация о контакте">' + N.avatar(d.name, 40) + '</button>' +
+      '<button type="button" class="chat-head__avatar av-wrap" data-action="toggle-panel" aria-label="Информация о контакте">' + avatarOf(d, 40) + N.channels.badge(d.channel, 11) + '</button>' +
       '<div class="chat-head__text">' +
       '  <button type="button" class="chat-head__name" data-action="toggle-panel">' + N.esc(d.name) + '</button>' +
       '  <div class="chat-head__meta' + (typing ? ' is-typing' : '') + '">' +
       (typing ? '<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>печатает…'
-        : '<span class="chat-head__meta-text">' + N.esc(metaText(d)) + '</span><span class="chat-head__dot">·</span><button type="button" class="link-btn chat-head__phone" data-action="copy-phone" title="Скопировать номер">' + N.esc(N.fmtPhone(d.phone)) + '</button>') +
+        : '<span class="chat-head__meta-text">' + N.esc(metaText(d)) + '</span>' + (d.phone ? '<span class="chat-head__dot">·</span><button type="button" class="link-btn chat-head__phone" data-action="copy-phone" title="Скопировать номер">' + N.esc(N.fmtPhone(d.phone)) + '</button>' : '') +
+          (d.channel === 'telegram' && d.telegram ? '<span class="chat-head__dot">·</span><span class="chat-head__tg">@' + N.esc(d.telegram) + '</span>' : '')) +
       '  </div>' +
       '</div>' +
       '<div class="chat-head__actions">' +
@@ -146,6 +148,18 @@
     return '<button type="button" class="quote" data-action="quote-jump" data-target="' + N.esc(r.msgId) + '"><span class="quote__name">' + N.esc(r.name) + '</span><span class="quote__text">' + N.esc(r.text) + '</span></button>';
   }
 
+  function transcriptHtml(m) {
+    if (m.transcribing) return '<div class="transcript is-loading"><span class="spinner" aria-hidden="true"></span>Расшифровка…</div>';
+    if (m.transcript) return '<div class="transcript' + (m.transcriptFailed ? ' is-failed' : '') + '"><span class="transcript__label">' + N.icon('text', 13) + 'Расшифровка</span>' +
+      '<span class="transcript__text">' + N.esc(m.transcript) + '</span><button type="button" class="link-btn transcript__hide" data-action="transcript-hide">Скрыть</button></div>';
+    return '<button type="button" class="transcript-btn" data-action="transcribe">' + N.icon('text', 14) + 'Расшифровать</button>';
+  }
+
+  function avatarOf(dl, size) {
+    if (dl.kind === 'group') return '<span class="avatar avatar--group" style="--s:' + size + 'px" aria-hidden="true">' + N.icon('usersRound', Math.round(size * 0.5)) + '</span>';
+    return N.avatar(dl.name, size);
+  }
+
   function bodyHtml(m) {
     var a = m.attachment || {};
     if (m.type === 'image') {
@@ -159,8 +173,17 @@
         '<span class="file-card__name">' + N.esc(a.name) + '</span><span class="file-card__size">' + N.esc(N.fmtSize(a.size)) + (ext && ext.length <= 4 ? ' · ' + N.esc(ext) : '') + '</span></span></button>';
     }
     if (m.type === 'voice') {
+      var bars = (a.waveform || N.data.wave(a.duration || 1)).map(function (h) { return '<i style="--h:' + h + '"></i>'; }).join('');
       return '<div class="voice" data-voice="' + m.id + '"><button type="button" class="voice__btn" data-action="voice" aria-label="Воспроизвести голосовое">' + N.icon('play', 18) + '</button>' +
-        '<div class="voice__track"><div class="voice__fill"></div></div><span class="voice__time">' + N.fmtDuration(a.duration) + '</span></div>';
+        '<div class="voice__wave" data-action="voice-seek" aria-hidden="true">' + bars + '</div><span class="voice__time">' + N.fmtDuration(a.duration) + '</span></div>' + transcriptHtml(m);
+    }
+    if (m.type === 'video_note') {
+      return '<div class="vnote" data-vnote="' + m.id + '">' +
+        (a.media ? '<video class="vnote__media" data-media="' + N.esc(a.media) + '" playsinline preload="metadata"' + (a.poster ? ' poster="' + N.esc(a.poster) + '"' : '') + '></video>'
+          : '<img class="vnote__media" src="' + N.esc(a.poster || N.data.media.CIRCLE_POSTER) + '" alt="Видеосообщение">') +
+        '<svg class="vnote__ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48"/></svg>' +
+        '<button type="button" class="vnote__play" data-action="vnote" aria-label="Воспроизвести видеосообщение">' + N.icon('play', 22) + '</button>' +
+        '<span class="vnote__time">' + N.fmtDuration(a.duration) + '</span></div>' + transcriptHtml(m);
     }
     if (m.type === 'sticker') return '<img class="msg__sticker" src="' + N.esc(a.src) + '" alt="Стикер" width="140" height="140">';
     return quoteHtml(m.replyTo) + '<div class="bubble__text">' + N.esc(m.text) + '</div>';
@@ -176,15 +199,19 @@
     }
     var author = m.authorId ? N.app.staffName(m.authorId) : '';
     var out = m.from === 'staff', sched = m.status === 'scheduled';
-    var bubbleCls = 'bubble' + (m.type === 'image' ? ' bubble--media' : '') + (m.type === 'sticker' ? ' bubble--sticker' : '') + (m.type === 'file' ? ' bubble--file' : '');
+    var bubbleCls = 'bubble' + (m.type === 'image' ? ' bubble--media' : '') + (m.type === 'sticker' ? ' bubble--sticker' : '') + (m.type === 'file' ? ' bubble--file' : '') + (m.type === 'video_note' ? ' bubble--vnote' : '') + (m.type === 'voice' ? ' bubble--voice' : '');
+    var via = m.via || d.channel;
     var meta = '<div class="bubble__meta">' + (out && author ? '<span class="bubble__author">' + N.esc(author) + ' ·</span>' : '') +
-      (sched ? N.icon('clock', 13) : '<span>' + N.fmtTime(m.at) + '</span>') + ticks(m) + '</div>';
+      N.channels.via(via) + (sched ? N.icon('clock', 13) : '<span>' + N.fmtTime(m.at) + '</span>') + ticks(m) + '</div>';
+    var sender = d.kind === 'group' && !out && m.senderId ? '<div class="bubble__sender av-' + N.avatarIdx(N.api.contactName(m.senderId)) + '">' + N.esc(N.api.contactName(m.senderId)) + '</div>' : '';
+    var fwd = m.forwarded ? '<div class="bubble__fwd">' + N.icon('forward', 13) + 'Переслано</div>' : '';
+    var bc = m.broadcastId ? '<div class="bubble__fwd">' + N.icon('megaphone', 13) + 'Рассылка</div>' : '';
     var schedMeta = sched
       ? '<div class="sched-meta">' + N.icon('clock', 14) + '<span>Будет отправлено ' + N.esc(N.fmtWhen(m.scheduledAt)) + '</span>' +
         '<button type="button" class="link-btn" data-action="sched-cancel">Отменить</button><span aria-hidden="true">/</span><button type="button" class="link-btn" data-action="sched-edit">Изменить</button></div>'
       : '';
     return '<div class="msg ' + (out ? 'msg--out' : 'msg--in') + (sched ? ' msg--scheduled' : '') + '" data-msg-id="' + m.id + '">' +
-      '<div class="' + bubbleCls + '">' + (m.type !== 'text' ? quoteHtml(m.replyTo) : '') + bodyHtml(m) + meta + '</div>' +
+      '<div class="' + bubbleCls + '">' + sender + fwd + bc + (m.type !== 'text' ? quoteHtml(m.replyTo) : '') + bodyHtml(m) + meta + '</div>' +
       reactionsHtml(m) + schedMeta + toolsHtml(m) + '</div>';
   }
 
@@ -200,7 +227,14 @@
       html += msgHtml(m);
     });
     if (sched.length) html += '<div class="date-sep date-sep--sched"><span>Запланировано</span></div>' + sched.map(msgHtml).join('');
+    var keep = innerEl.querySelector('.vnote.is-playing');
+    var keepVideo = keep && keep.querySelector('video');
     innerEl.innerHTML = html;
+    if (keepVideo) {
+      var slotV = innerEl.querySelector('.vnote[data-vnote="' + keep.dataset.vnote + '"]');
+      if (slotV) { slotV.classList.add('is-playing'); var nv = slotV.querySelector('video'); if (nv) nv.parentNode.replaceChild(keepVideo, nv); }
+    }
+    N.media.hydrate(innerEl);
     paintVoice();
     // подсветка переживает перерисовку ленты (статусы доставки, реакции)
     if (hl.id && Date.now() < hl.until) {
@@ -247,22 +281,80 @@
   /* ---------- голосовые (имитация воспроизведения) ---------- */
   function stopVoice() {
     clearInterval(voice.timer);
-    voice = { id: null, pos: 0, dur: 0, playing: false, timer: null };
+    if (voice.audio) { try { voice.audio.pause(); } catch (e) { /* ignore */ } }
+    voice = { id: null, pos: 0, dur: 0, playing: false, timer: null, audio: null };
+    stopVnote();
+  }
+  function startTicker() {
+    clearInterval(voice.timer);
+    voice.timer = setInterval(function () {
+      if (voice.audio) voice.pos = voice.audio.currentTime || 0;
+      else voice.pos = Math.min(voice.dur, voice.pos + 0.1);
+      if (voice.pos >= voice.dur - 0.05 && !voice.audio) { voice.playing = false; clearInterval(voice.timer); voice.pos = 0; }
+      paintVoice();
+    }, 100);
   }
   function toggleVoice(mid) {
     var m = d.messages.find(function (x) { return x.id === mid; }); if (!m) return;
-    if (voice.id !== mid) { stopVoice(); voice.id = mid; voice.dur = m.attachment.duration; }
-    voice.playing = !voice.playing;
-    clearInterval(voice.timer);
-    if (voice.playing) {
-      if (voice.pos >= voice.dur) voice.pos = 0;
-      voice.timer = setInterval(function () {
-        voice.pos = Math.min(voice.dur, voice.pos + 0.1);
-        if (voice.pos >= voice.dur) { voice.playing = false; clearInterval(voice.timer); paintVoice(); voice.pos = 0; return; }
-        paintVoice();
-      }, 100);
+    stopVnote();
+    if (voice.id !== mid) {
+      stopVoice(); voice.id = mid; voice.dur = m.attachment.duration;
+      if (m.attachment.media) {
+        voice.audio = new Audio();
+        N.media.url(m.attachment.media).then(function (u) { if (u && voice.audio && voice.id === mid) { voice.audio.src = u; if (voice.playing) voice.audio.play().catch(function () {}); } });
+        voice.audio.onended = function () { voice.playing = false; voice.pos = 0; clearInterval(voice.timer); paintVoice(); };
+      }
     }
+    voice.playing = !voice.playing;
+    if (voice.audio) {
+      if (voice.playing) { if (voice.audio.src) voice.audio.play().catch(function () {}); startTicker(); }
+      else { voice.audio.pause(); clearInterval(voice.timer); }
+    } else if (voice.playing) {
+      if (voice.pos >= voice.dur) voice.pos = 0;
+      startTicker();
+    } else clearInterval(voice.timer);
     paintVoice();
+  }
+  function seekVoice(mid, ratio) {
+    if (voice.id !== mid) toggleVoice(mid);
+    voice.pos = Math.max(0, Math.min(voice.dur, voice.dur * ratio));
+    if (voice.audio) { try { voice.audio.currentTime = voice.pos; } catch (e) { /* ignore */ } }
+    paintVoice();
+  }
+
+  /* ---------- кружки ---------- */
+  var vn = { id: null, timer: null, pos: 0 };
+  function stopVnote() {
+    clearInterval(vn.timer);
+    if (innerEl) N.$$('.vnote.is-playing', innerEl).forEach(function (el) {
+      el.classList.remove('is-playing'); var v = el.querySelector('video'); if (v) { v.pause(); v.currentTime = 0; } paintVnote(el, 0, 1);
+      N.$('.vnote__play', el).innerHTML = N.icon('play', 22);
+    });
+    vn = { id: null, timer: null, pos: 0 };
+  }
+  function paintVnote(el, pos, dur) {
+    var ring = el.querySelector('.vnote__ring circle');
+    if (ring) ring.style.strokeDashoffset = String(301.6 * (1 - Math.min(1, pos / (dur || 1))));
+    var t = el.querySelector('.vnote__time'); if (t) t.textContent = N.fmtDuration(pos > 0 ? pos : dur);
+  }
+  function toggleVnote(mid) {
+    var el = innerEl.querySelector('.vnote[data-vnote="' + mid + '"]'); if (!el) return;
+    var m = d.messages.find(function (x) { return x.id === mid; }); if (!m) return;
+    var dur = m.attachment.duration || 1;
+    if (vn.id === mid) { stopVnote(); return; }
+    stopVoice(); stopVnote();
+    vn.id = mid; vn.pos = 0;
+    el.classList.add('is-playing');
+    N.$('.vnote__play', el).innerHTML = N.icon('pause', 22);
+    var v = el.querySelector('video');
+    if (v) { v.muted = false; v.play().catch(function () {}); v.onended = function () { stopVnote(); }; }
+    vn.timer = setInterval(function () {
+      var cur = innerEl && innerEl.querySelector('.vnote[data-vnote="' + mid + '"]'); if (!cur) return;
+      var vv = cur.querySelector('video');
+      vn.pos = vv ? vv.currentTime : vn.pos + 0.1;
+      paintVnote(cur, vn.pos, dur);
+      if (!vv && vn.pos >= dur) stopVnote();
+    }, 100);
   }
   function paintVoice() {
     if (!innerEl) return;
@@ -271,7 +363,8 @@
       var m = d.messages.find(function (x) { return x.id === v.dataset.voice; });
       var dur = m ? m.attachment.duration : 0;
       var pos = on ? voice.pos : 0, playing = on && voice.playing;
-      N.$('.voice__fill', v).style.width = (dur ? pos / dur * 100 : 0) + '%';
+      var ratio = dur ? pos / dur : 0, bars = N.$$('.voice__wave i', v);
+      bars.forEach(function (b, i) { b.classList.toggle('is-played', (i + 0.5) / bars.length <= ratio); });
       N.$('.voice__time', v).textContent = on && (playing || pos > 0) ? N.fmtDuration(pos) : N.fmtDuration(dur);
       var b = N.$('.voice__btn', v);
       if (b.dataset.state !== String(playing)) {
@@ -287,17 +380,20 @@
     if (m.type === 'image') return m.text || 'Фото';
     if (m.type === 'file') return 'Файл: ' + m.attachment.name;
     if (m.type === 'voice') return 'Голосовое сообщение';
+    if (m.type === 'video_note') return 'Видеосообщение';
     if (m.type === 'sticker') return 'Стикер';
     return m.text;
   }
+  N.ui.previewText = previewText;
 
-  // ДОПУЩЕНИЕ: «Переслать» не делаем, чтобы не провоцировать рассылки (WhatsApp банит номер).
   function openMsgMenu(mid, anchor, x, y) {
     var m = d && d.messages.find(function (it) { return it.id === mid; });
     if (!m || m.status === 'scheduled' || m.type === 'system') return;
     var html = '<div class="menu" role="menu">' +
       (m.type !== 'note' && d.status === 'open' ? N.ui.mi('reply', 'reply', 'Ответить') : '') +
-      (m.text ? N.ui.mi('copy', 'copy', 'Копировать') : '') +
+      (m.text || m.transcript ? N.ui.mi('copy', 'copy', 'Копировать') : '') +
+      ((m.type === 'voice' || m.type === 'video_note') && !m.transcript ? N.ui.mi('transcribe', 'text', 'Расшифровать') : '') +
+      N.ui.mi('forward', 'forward', 'Переслать') +
       N.ui.mi('save', 'pin', 'Закрепить в заметках') + '</div>';
     var opts = {
       html: html, role: 'menu', placement: m.from === 'client' ? 'bottom-start' : 'bottom-end', label: 'Меню сообщения',
@@ -305,8 +401,12 @@
         h.close();
         if (action === 'reply') {
           N.ui.composer.setReply({ msgId: m.id, text: previewText(m), name: m.from === 'client' ? d.name : N.app.staffName(m.authorId) });
+        } else if (action === 'transcribe') {
+          N.api.transcribe(d.id, m.id);
+        } else if (action === 'forward') {
+          N.ui.openForward(d.id, m.id);
         } else if (action === 'copy') {
-          N.copyText(m.text).then(function () { N.toast.info('Текст скопирован', 'copy'); });
+          N.copyText(m.text || m.transcript).then(function () { N.toast.info('Текст скопирован', 'copy'); });
         } else if (action === 'save') {
           N.api.saveMessageToNotes(d.id, m.id).then(function (r) {
             if (r && r.exists) N.toast.info('Это сообщение уже в заметках чата', 'pin');
@@ -390,6 +490,13 @@
       case 'react-more': openMoreReactions(a, mid); break;
       case 'msg-menu': openMsgMenu(mid, a); break;
       case 'voice': toggleVoice(a.closest('.voice').dataset.voice); break;
+      case 'voice-seek':
+        var r = a.getBoundingClientRect();
+        seekVoice(a.closest('.voice').dataset.voice, (e.clientX - r.left) / r.width);
+        break;
+      case 'vnote': toggleVnote(a.closest('.vnote').dataset.vnote); break;
+      case 'transcribe': if (mid) N.api.transcribe(d.id, mid); break;
+      case 'transcript-hide': if (mid) N.api.hideTranscript(d.id, mid); break;
       case 'sched-cancel':
         N.api.cancelScheduled(d.id, mid).then(function (r) { if (r) N.toast.info('Отправка отменена', 'x'); });
         break;
