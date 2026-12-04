@@ -380,3 +380,6 @@ textarea.input{min-height:96px;padding-top:10px;padding-bottom:10px;resize:verti
   .brand__word{display:none}
 }
 @media (max-width:640px){.via-btn > :last-child{display:none}}
+.rec-bar__send:hover,.rec-bar__send:focus-visible{background:var(--grad-brand);filter:brightness(1.08);box-shadow:var(--shadow-brand),inset 0 0 0 999px var(--on-brand-hover)}
+#themeToggleSlot{display:inline-flex}
+@media (max-width:640px){#themeToggleSlot .icon-btn{width:36px;height:36px}}

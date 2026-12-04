@@ -168,6 +168,7 @@
       '<div class="seg" id="dirSeg" role="tablist" aria-label="Направление"></div>' +
       '<nav class="topnav" id="topNav" aria-label="Разделы"></nav>' +
       '<div class="topbar__spacer"></div>' +
+      '<span id="themeToggleSlot">' + N.theme.toggleHtml() + '</span>' +
       '<button type="button" class="profile-btn" id="profileBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Меню профиля: ' + N.esc(acc.name) + '">' +
       N.avatar(acc.name, 34) +
       '<span class="profile-btn__text"><span class="profile-btn__name">' + N.esc(acc.name) + '</span><span class="profile-btn__role">' + N.esc(acc.role) + '</span></span>' +
@@ -184,6 +185,11 @@
       var b = N.$('[data-dir="' + next + '"]'); if (b) b.focus();
     });
     N.$('#profileBtn').addEventListener('click', function () { openProfileMenu(this); });
+    N.$('#themeToggleSlot').addEventListener('click', function (e) {
+      if (!e.target.closest('[data-action="theme-toggle"]')) return;
+      N.theme.toggle(); this.innerHTML = N.theme.toggleHtml();
+      N.toast.info('Тема: ' + N.theme.name(N.theme.get()), N.theme.isDark() ? 'moon' : 'sun');
+    });
     renderNav();
     N.$('#topNav').addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b) app.setView(b.dataset.view); });
   }
@@ -221,6 +227,7 @@
         else if (action === 'theme') {
           N.theme.set(t.dataset.themeId);
           h.setContent(themeMenuHtml());
+          var slot = N.$('#themeToggleSlot'); if (slot) slot.innerHTML = N.theme.toggleHtml();
         }
         else if (action === 'theme-back') h.setContent(profileMenuHtml());
         else if (action === 'demo-toggle') {

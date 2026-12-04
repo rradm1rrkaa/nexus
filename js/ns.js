@@ -154,7 +154,7 @@
   var KEY = 'nexus:theme';
   var LIST = [
     { id: 'light', name: 'Nexus', hint: 'Светлая, бренд' },
-    { id: 'dark', name: 'Полночь', hint: 'Тёмная' },
+    { id: 'dark', name: 'Тёмная', hint: 'Полночь' },
     { id: 'system', name: 'Системная', hint: 'Как в ОС' },
     { id: 'graphite', name: 'Графит', hint: 'Монохром' },
     { id: 'mint', name: 'Мята', hint: 'Зелёная' },
@@ -188,7 +188,16 @@
     }).join('') + '</div>';
   }
 
-  N.theme = { list: LIST, get: get, set: set, apply: apply, pickerHtml: pickerHtml,
+  function isDark() { var r = resolve(get()); return r === 'dark'; }
+  /** Быстрый переключатель «светлая ↔ тёмная» (кнопка в шапке и на экране входа). */
+  function toggle() { set(isDark() ? 'light' : 'dark'); }
+  /** Кнопка-переключатель; обработчик вешает вызывающий код (data-action="theme-toggle"). */
+  function toggleHtml(cls) {
+    var d = isDark();
+    return '<button type="button" class="icon-btn theme-toggle' + (cls ? ' ' + cls : '') + '" data-action="theme-toggle" aria-pressed="' + d + '" aria-label="' + (d ? 'Светлая тема' : 'Тёмная тема') + '" data-tip="' + (d ? 'Светлая тема' : 'Тёмная тема') + '">' + N.icon(d ? 'sun' : 'moon', 20) + '</button>';
+  }
+
+  N.theme = { list: LIST, get: get, set: set, apply: apply, pickerHtml: pickerHtml, isDark: isDark, toggle: toggle, toggleHtml: toggleHtml,
     name: function (id) { var t = LIST.find(function (x) { return x.id === id; }); return t ? t.name : id; } };
 })(window.Nexus);
 

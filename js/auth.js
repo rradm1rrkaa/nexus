@@ -28,6 +28,11 @@
       if (auth.getSession()) { location.replace('app.html'); return; }
       var form = N.$('#loginForm'), login = N.$('#login'), pass = N.$('#password'), err = N.$('#loginError'), demo = N.$('#demoList');
       N.$('#loginLogo').innerHTML = N.logo(110, true);
+      var lt = N.$('#loginTheme');
+      if (lt) {
+        lt.innerHTML = N.theme.toggleHtml();
+        lt.addEventListener('click', function (e) { if (e.target.closest('[data-action="theme-toggle"]')) { N.theme.toggle(); lt.innerHTML = N.theme.toggleHtml(); } });
+      }
 
       function clearError() { err.hidden = true; login.classList.remove('is-invalid'); pass.classList.remove('is-invalid'); login.removeAttribute('aria-invalid'); pass.removeAttribute('aria-invalid'); }
       function showError(text) {
