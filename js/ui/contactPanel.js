@@ -89,7 +89,8 @@
       '<div class="cp-hero__name">' + N.esc(d.name) + '</div><span class="cp-badge">' + N.icon(N.channels.icon(d.channel), 14) + 'Групповой чат ' + N.esc(N.channels.title(d.channel)) + '</span></div>' +
       membersSection() +
       ' <section class="cp-section"><div class="cp-section__head"><span class="cp-section__title">Действия</span></div>' +
-      '<div class="cp-pd-actions"><button type="button" class="btn btn--soft btn--sm" data-action="cp-group-broadcast">' + N.icon('megaphone', 14) + 'Рассылка участникам</button></div></section></div>';
+      '<div class="cp-pd-actions"><button type="button" class="btn btn--soft btn--sm" data-action="cp-group-broadcast">' + N.icon('megaphone', 14) + 'Рассылка участникам</button>' +
+      '<button type="button" class="btn btn--soft btn--sm" data-action="cp-group-invite">' + N.icon('link', 14) + 'Пригласить по ссылке</button></div></section></div>';
     N.api.groupMembers(d.groupId).then(function (ms) {
       var el = N.$('[data-role="cp-members"]', root); if (!el) return;
       el.innerHTML = ms.map(function (m) {
@@ -190,6 +191,7 @@
         break;
       case 'cp-group-edit': N.ui.groups.openEditor(d.groupId); break;
       case 'cp-group-broadcast': N.app.setView('broadcasts', { groupIds: [d.groupId] }); break;
+      case 'cp-group-invite': N.ui.invites.open(d.groupId); break;
       case 'cp-open': N.app.openDialog(a.dataset.id); break;
       case 'cp-notes':
         if (window.innerWidth < 1280) N.app.togglePanel(false); // drawer перекрывает ленту

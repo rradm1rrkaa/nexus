@@ -63,8 +63,8 @@ textarea.input{min-height:96px;padding-top:10px;padding-bottom:10px;resize:verti
 
 /* ---------- лента: отправитель в группе, пересылка ---------- */
 .bubble__sender{font-size:11.5px;font-weight:600;margin-bottom:2px;background:none !important;-webkit-background-clip:initial}
-.bubble__sender.av-0{color:var(--blue-600)}.bubble__sender.av-1{color:var(--violet-500)}.bubble__sender.av-2{color:var(--success)}
-.bubble__sender.av-3{color:var(--indigo-500)}.bubble__sender.av-4{color:var(--danger)}.bubble__sender.av-5{color:var(--text-2)}
+.bubble__sender.av-0{color:var(--av-0)}.bubble__sender.av-1{color:var(--av-1)}.bubble__sender.av-2{color:var(--av-2)}
+.bubble__sender.av-3{color:var(--av-3)}.bubble__sender.av-4{color:var(--av-4)}.bubble__sender.av-5{color:var(--av-5)}
 .bubble__fwd{display:flex;align-items:center;gap:4px;font-size:11px;font-style:italic;opacity:.8;margin-bottom:3px}
 
 /* ---------- голосовые: волна ---------- */
@@ -197,7 +197,7 @@ textarea.input{min-height:96px;padding-top:10px;padding-bottom:10px;resize:verti
 .pick-row__warn{display:inline-flex;align-items:center;gap:3px;color:var(--danger)}
 .b-vars{display:flex;gap:6px;flex-wrap:wrap}
 .b-when-dt{width:auto}
-.b-preview{border-radius:var(--r-lg);padding:12px;background:var(--chat-dots),var(--grad-app)}
+.b-preview{border-radius:var(--r-lg);padding:12px;background:var(--chat-bg)}
 .b-preview__label{font-size:11px;color:var(--text-3);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 .b-preview__bubble{background:var(--grad-brand);color:var(--on-brand);border-radius:16px 16px 4px 16px;padding:9px 12px;max-width:88%;margin-left:auto;font-size:12.5px;line-height:1.5;box-shadow:var(--shadow-brand);overflow-wrap:anywhere}
 .b-preview__empty{opacity:.7}
@@ -349,15 +349,6 @@ textarea.input{min-height:96px;padding-top:10px;padding-bottom:10px;resize:verti
 .pk-stk__del:hover{color:var(--danger)}
 .pk-empty{font-size:12px;color:var(--text-3);text-align:center;padding:24px 8px}
 @media (hover:none){.pk-stk__fav,.pk-stk__del{opacity:1}}
-.pk-audio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.pk-audio{position:relative;min-width:0;aspect-ratio:1;overflow:hidden;border-radius:var(--r-md);background:var(--surface-2)}
-.pk-audio__send{position:absolute;inset:0;width:100%;height:100%;padding:0;display:block}
-.pk-audio__send:disabled{cursor:not-allowed}
-.pk-audio__cover{display:block;width:100%;height:100%;object-fit:cover}
-.pk-audio__cover--missing{background:var(--surface-2)}
-.pk-audio__play{position:absolute;z-index:1;top:7px;right:7px;width:28px;height:28px;border:1px solid rgba(255,255,255,.65);border-radius:50%;display:grid;place-items:center;background:rgba(20,24,32,.58);color:#fff;box-shadow:var(--shadow-sm);backdrop-filter:blur(4px)}
-.pk-audio__play:disabled{opacity:.55;cursor:not-allowed}
-.pk-audio__play.is-playing{background:rgba(80,60,220,.82)}
 
 /* создание стикера */
 .stk-creator{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:start}
@@ -389,3 +380,132 @@ textarea.input{min-height:96px;padding-top:10px;padding-bottom:10px;resize:verti
   .brand__word{display:none}
 }
 @media (max-width:640px){.via-btn > :last-child{display:none}}
+.rec-bar__send:hover,.rec-bar__send:focus-visible{background:var(--grad-brand);filter:brightness(1.08);box-shadow:var(--shadow-brand),inset 0 0 0 999px var(--on-brand-hover)}
+#themeToggleSlot{display:inline-flex}
+@media (max-width:640px){#themeToggleSlot .icon-btn{width:36px;height:36px}}
+
+/* ---------- ссылки-приглашения ---------- */
+.inv{display:flex;flex-direction:column;gap:16px}
+.inv__lead{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--text-2);line-height:1.5;margin:0}
+.inv__lead .ic{flex:none;margin-top:2px;color:var(--blue-600)}
+.inv__back{align-self:flex-start;display:inline-flex;align-items:center;gap:4px}
+.inv-sec{display:flex;flex-direction:column;gap:10px}
+.inv-sec__title{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2);margin:0}
+.inv-new{padding:14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface-2)}
+.inv-new .btn--primary{align-self:flex-start}
+.inv-item{padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.inv-item.is-dead{opacity:.6}
+.inv-item__top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.inv-item__url{display:flex;gap:8px}
+.inv-item__url .input{flex:1;min-width:0;font-size:11.5px}
+.inv-item__meta{font-size:11.5px;color:var(--text-3)}
+.inv-item__actions{display:flex;flex-wrap:wrap;gap:6px}
+.inv-req{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
+.inv-req__body{flex:1;min-width:0;display:flex;flex-direction:column;font-size:13px}
+.inv-req__body small{font-size:11.5px;color:var(--text-3)}
+.count-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--grad-brand);color:var(--on-brand);font-size:10.5px;font-weight:700;margin-left:2px}
+.btn--danger-text{color:var(--danger)}
+.int-state.is-off{color:var(--danger)}
+@media (max-width:640px){.inv-req{flex-wrap:wrap}.inv-req__body{flex-basis:calc(100% - 44px)}.inv-item__url{flex-direction:column}}
+
+/* ---------- страница вступления по ссылке ---------- */
+.join-card{width:min(440px,100%)}
+.join-card .login-card__brand{margin-bottom:16px}
+.join-group{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface-2);margin-bottom:14px}
+.join-group h1{font-size:16px;font-weight:600;margin:0 0 2px}
+.join-group p{margin:0;font-size:12px;color:var(--text-2)}
+.join-note{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);margin:-4px 0 12px}
+.join-state{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:8px 0 4px}
+.join-state h1{font-size:18px;font-weight:600;margin:4px 0 0}
+.join-state p{margin:0;color:var(--text-2);font-size:13px;line-height:1.5}
+.join-state__icon{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--grad-brand);color:var(--on-brand);box-shadow:var(--shadow-brand)}
+.join-state__icon.is-bad{background:var(--danger);box-shadow:none}
+.join-state__icon.is-wait{background:var(--surface-2);color:var(--blue-600);box-shadow:none}
+
+/* ---------- растягиваемый список чатов ---------- */
+.col-resizer{position:absolute;top:0;bottom:0;width:10px;z-index:6;cursor:col-resize;touch-action:none}
+.col-resizer--right{right:-5px}
+.col-resizer--left{left:-5px}
+.col-resizer::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;background:transparent;transition:background .15s}
+.col-resizer:hover::after,.col-resizer:focus-visible::after,.col-resizer.is-drag::after{background:var(--blue-600)}
+.col-resizer:focus-visible{outline:none}
+body.is-resizing{cursor:col-resize;user-select:none}
+body.is-resizing iframe,body.is-resizing video{pointer-events:none}
+@media (max-width:899px){.col-resizer{display:none}}
+
+/* ---------- закрытый диалог: ввод недоступен ---------- */
+.composer__inner{position:relative}
+.composer.is-closed .composer__row{visibility:hidden}
+.composer.is-closed .composer__bars{display:none}
+.composer__closed{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4px 0 14px;border-radius:var(--r-lg);background:var(--surface-2);border:1px dashed var(--border-strong,var(--border));z-index:3}
+.composer__closed-text{display:flex;align-items:center;gap:10px;min-width:0;color:var(--text-2)}
+.composer__closed-text .ic{flex:none;color:var(--text-3)}
+.composer__closed-text span{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.composer__closed-text b{color:var(--text);font-weight:600;font-size:13px}
+.composer__closed-text small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:640px){.composer__closed-text small{display:none}}
+
+/* ---------- настоящий WhatsApp: индикатор, статусы отправки ---------- */
+#waPill{display:inline-flex}
+.wa-pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 10px;border-radius:var(--r-pill);background:var(--surface-2);color:var(--text-2);font-size:12px;font-weight:500;position:relative}
+.wa-pill .ic{color:var(--wa)}
+.wa-pill__dot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex:none}
+.wa-pill.is-ok .wa-pill__dot{background:var(--wa)}
+.wa-pill.is-bad .wa-pill__dot{background:var(--danger)}
+.wa-pill:hover{background:var(--surface-3,var(--surface-2));color:var(--text)}
+@media (max-width:640px){.wa-pill__text{display:none}.wa-pill{padding:0 9px}}
+.ticks.is-sending{opacity:.75}
+.ticks.is-failed{display:inline-flex;align-items:center;gap:4px;color:var(--danger);font-size:11px;font-weight:600;background:var(--surface);border-radius:var(--r-pill);padding:1px 8px 1px 4px}
+.msg--out .ticks.is-failed{color:var(--danger)}
+.int-list{list-style:none;margin:4px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--text-2)}
+.int-list li{display:flex;gap:8px;align-items:flex-start;line-height:1.45}
+.int-list .ic{flex:none;margin-top:2px;color:var(--wa)}
+
+/* ---------- вход по номеру WhatsApp ---------- */
+.btn--wa{background:var(--wa);color:var(--on-brand);margin-top:6px}
+.btn--wa:hover{background:var(--wa-hover);color:var(--on-brand)}
+.btn--wa:active{background:var(--wa-hover)}
+.btn--wa .ic{color:currentColor}
+.wa-login{display:flex;flex-direction:column;gap:12px}
+.wa-login__back{align-self:flex-start;display:inline-flex;align-items:center;gap:4px}
+.wa-login__title{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:600;margin:0}
+.wa-login__title .ic{color:var(--wa)}
+.wa-login__lead{margin:0;font-size:12.5px;line-height:1.5;color:var(--text-2)}
+.wa-login__server{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);padding:8px 10px;border-radius:var(--r-md);background:var(--surface-2)}
+.wa-login__server > span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-login__dot{width:8px;height:8px;border-radius:50%;background:var(--text-3);flex:none}
+.wa-login__server.is-ok .wa-login__dot{background:var(--wa)}
+.wa-login__server.is-bad .wa-login__dot{background:var(--danger)}
+.wa-login__server-edit{display:flex;gap:8px}
+.wa-login__server-edit .input{flex:1}
+.wa-code{font-size:34px;font-weight:700;letter-spacing:.12em;text-align:center;padding:16px 8px;border-radius:var(--r-lg);background:var(--surface-2);color:var(--text);font-variant-numeric:tabular-nums;min-height:76px;display:grid;place-items:center}
+.wa-code__copy{align-self:center;display:inline-flex;align-items:center;gap:4px}
+.wa-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.45;color:var(--text-2)}
+.wa-steps b{color:var(--text)}
+.wa-login__wait{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12.5px;color:var(--text-2);margin:4px 0 0}
+.wa-linked{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.wa-linked .demo-card__role{display:inline-flex;align-items:center;gap:5px}
+.wa-linked .demo-card__role .ic{color:var(--wa)}
+.login-form[hidden]+.wa-linked{display:none}
+
+/* Композер в узкой ленте (широкие боковые колонки): прячем подписи, чтобы поле ввода оставалось удобным */
+.composer{container-type:inline-size}
+@container (max-width:680px){
+  .send-btn__label{display:none}
+  .send-btn{padding:0 12px}
+  .composer__row{gap:6px}
+}
+@container (max-width:520px){
+  .via-btn__label{display:none}
+}
+
+
+.pk-audio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pk-audio{position:relative;min-width:0;aspect-ratio:1;overflow:hidden;border-radius:var(--r-md);background:var(--surface-2)}
+.pk-audio__send{position:absolute;inset:0;width:100%;height:100%;padding:0;display:block}
+.pk-audio__send:disabled{cursor:not-allowed}
+.pk-audio__cover{display:block;width:100%;height:100%;object-fit:cover}
+.pk-audio__cover--missing{background:var(--surface-2)}
+.pk-audio__play{position:absolute;z-index:1;top:7px;right:7px;width:28px;height:28px;border:1px solid rgba(255,255,255,.65);border-radius:50%;display:grid;place-items:center;background:rgba(20,24,32,.58);color:#fff;box-shadow:var(--shadow-sm);backdrop-filter:blur(4px)}
+.pk-audio__play:disabled{opacity:.55;cursor:not-allowed}
+.pk-audio__play.is-playing{background:rgba(80,60,220,.82)}

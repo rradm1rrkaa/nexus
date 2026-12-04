@@ -12,7 +12,7 @@
   var findM = function (d, mid) { return d ? d.messages.find(function (m) { return m.id === mid; }) : null; };
   var nowIso = function () { return new Date().toISOString(); };
 
-  function allStaff() { return N.data.staff.college.concat(N.data.staff.academy); }
+  function allStaff() { return Object.keys(N.data.staff).reduce(function (a, k) { return a.concat(N.data.staff[k]); }, []); }
   function staffName(id) { var s = allStaff().find(function (x) { return x.id === id; }); return s ? s.name : 'Сотрудник'; }
 
   /* ---------- производные поля ---------- */
@@ -100,8 +100,14 @@
     return msg;
   }
 
-  /** Имитация статусов доставки от WhatsApp: sent → delivered → read. */
+  /** Доставка исходящих. Если подключён настоящий WhatsApp (N.waBridge), сообщения в WhatsApp-диалоги уходят через
+      сервер и статусы приходят оттуда; остальные — имитация статусов: sent → delivered → read. */
   function simulateDelivery(dialogId, msgIds) {
+    if (api.outgoingHook) {
+      var taken = api.outgoingHook(dialogId, msgIds) || [];
+      msgIds = msgIds.filter(function (id) { return taken.indexOf(id) === -1; });
+      if (!msgIds.length) return;
+    }
     setTimeout(function () { setStatus(dialogId, msgIds, 'delivered', 'sent'); }, 1200);
     setTimeout(function () { setStatus(dialogId, msgIds, 'read', 'delivered'); }, 4000);
   }
@@ -125,7 +131,7 @@
       attachment: { kind: 'video_note', duration: payload.videoNote.duration, media: payload.videoNote.media || null, poster: payload.videoNote.poster || null, transcriptText: payload.videoNote.transcriptText || null } }, extra));
     (payload.attachments || []).forEach(function (a) {
       var type = a.kind === 'image' ? 'image' : a.kind === 'video' ? 'file' : 'file';
-      out.push(Object.assign({ type: type, from: 'staff', authorId: me(), text: '', at: nowIso(), attachment: { kind: a.kind === 'image' ? 'image' : 'file', name: a.name, size: a.size, src: a.src || null } }, extra));
+      out.push(Object.assign({ type: type, from: 'staff', authorId: me(), text: '', at: nowIso(), attachment: { kind: a.kind === 'image' ? 'image' : 'file', name: a.name, size: a.size, src: a.src || null, media: a.media || null, mime: a.mime || null } }, extra));
     });
     if (payload.text && payload.text.trim()) {
       out.push(Object.assign({ type: 'text', from: 'staff', authorId: me(), text: payload.text.trim(), at: nowIso() }, extra));
@@ -133,6 +139,129 @@
     if (payload.replyTo && out.length) out[0].replyTo = payload.replyTo;
     out.forEach(function (m) { if (payload.forwarded) m.forwarded = true; if (payload.broadcastId) m.broadcastId = payload.broadcastId; });
     return out;
+  }
+
+
+
+  /* ---------- приглашения ---------- */
+  function inviteCode() {
+    var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', out = '';
+    var buf = new Uint32Array(12);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf); else for (var i = 0; i < 12; i++) buf[i] = Math.floor(Math.random() * 4e9);
+    for (var j = 0; j < 12; j++) out += abc[buf[j] % abc.length];
+    return out;
+  }
+  function inviteUrl(inv) {
+    var base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
+    return base + 'join.html?a=' + encodeURIComponent(N.store.accountId) + '&i=' + inv.code;
+  }
+  function inviteState(inv) {
+    if (inv.revoked) return 'revoked';
+    if (inv.expiresAt && new Date(inv.expiresAt).getTime() <= Date.now()) return 'expired';
+    if (inv.maxUses && inv.uses >= inv.maxUses) return 'exhausted';
+    return 'active';
+  }
+  function inviteView(inv) { var v = N.clone(inv); v.url = inviteUrl(inv); v.state = inviteState(inv); return v; }
+  function findInvite(code) {
+    var res = null;
+    S().groups.some(function (g) { var inv = (g.invites || []).find(function (x) { return x.code === code; }); if (inv) res = { g: g, inv: inv }; return !!inv; });
+    return res;
+  }
+  /** Добавить участника по ссылке: найти контакт по телефону или создать, добавить в группу, отметить в чатах. */
+  function addMember(g, d, data, digits) {
+    if (!d) {
+      d = {
+        id: N.uid('c'), kind: 'contact', direction: g.direction, name: String(data.name).trim(), phone: '+' + digits,
+        channel: g.channel === 'nexus' ? 'whatsapp' : g.channel, telegram: null, email: '', birthDate: null,
+        role: data.role || 'student', childName: data.role === 'parent' ? (data.childName || null) : null,
+        track: N.data.tracks[0], course: 1, group: '', leadSource: 'Ссылка-приглашение', firstContactAt: nowIso(), firstAcceptedBy: g.createdBy || me(),
+        ownerId: g.createdBy || me(), status: 'open', pinned: false, unread: 0, awaitingReply: false, replyTimer: null, draft: '', notes: [], messages: [],
+        consent: { pd: true, mailing: !!data.consentMailing, at: nowIso() }
+      };
+      pushMessage(d, { type: 'system', from: 'system', text: 'Контакт создан по ссылке-приглашению в группу «' + g.name + '»', at: nowIso() });
+      S().dialogs.push(d);
+    } else {
+      pushMessage(d, { type: 'system', from: 'system', text: 'Вступил(а) в группу «' + g.name + '» по ссылке', at: nowIso() });
+    }
+    if (g.memberIds.indexOf(d.id) === -1) g.memberIds.push(d.id);
+    var chat = g.chatDialogId && findD(g.chatDialogId);
+    if (chat) {
+      pushMessage(chat, { type: 'system', from: 'system', text: 'Новый участник по ссылке: ' + d.name, at: nowIso() });
+      chat.updatedAt = nowIso();
+    }
+    N.store.save();
+    N.store.emit('change', { scope: 'groups', id: g.id });
+    N.store.emit('change', { scope: 'dialog', id: d.id });
+    if (chat) N.store.emit('change', { scope: 'dialog', id: chat.id });
+    return d;
+  }
+
+  /* ---------- группы, рассылки ---------- */
+  function findG(id) { return S().groups.find(function (g) { return g.id === id; }); }
+
+  function createGroupChat(g) {
+    var d = {
+      id: N.uid('g'), kind: 'group', groupId: g.id, direction: g.direction, name: 'Группа: ' + g.name.replace(/^Группа:\s*/i, ''), phone: '',
+      channel: g.channel || 'whatsapp', role: 'group', track: '', course: '', group: '', leadSource: '—', firstContactAt: nowIso(), firstAcceptedBy: me(),
+      ownerId: me(), status: 'open', pinned: false, unread: 0, awaitingReply: false, replyTimer: null, draft: '', notes: [], messages: [],
+      consent: { pd: true, mailing: true, at: nowIso() }
+    };
+    pushMessage(d, { type: 'system', from: 'system', text: 'Группа создана в ' + N.channels.title(d.channel) + ' · ' + g.memberIds.length + ' ' + N.plural(g.memberIds.length, 'участник', 'участника', 'участников'), at: nowIso() });
+    S().dialogs.push(d);
+    g.chatDialogId = d.id;
+    return d;
+  }
+
+  /** Подстановка переменных шаблона: {имя} {ученик} {группа} {дата} {куратор}. */
+  function personalize(text, d) {
+    var parts = String(d.name || '').trim().split(/\s+/);
+    var first = d.kind === 'group' ? '' : (parts.length >= 2 ? parts[1] : parts[0]);
+    var tomorrow = new Date(Date.now() + 86400000);
+    return String(text || '')
+      .replace(/\{имя\}/g, first || 'здравствуйте')
+      .replace(/\{ученик\}/g, d.childName || (d.role === 'student' ? first : ''))
+      .replace(/\{группа\}/g, d.group || '')
+      .replace(/\{дата\}/g, N.pad(tomorrow.getDate()) + '.' + N.pad(tomorrow.getMonth() + 1))
+      .replace(/\{куратор\}/g, staffName(me()));
+  }
+
+  /** Отправка рассылки с паузой между получателями (в макете — 250 мс, в бою — 1–3 с). */
+  function runBroadcast(b) {
+    b.status = 'sending';
+    var queue = b.recipientIds.filter(function (id) { return b.sentIds.indexOf(id) === -1; });
+    function next() {
+      var id = queue.shift();
+      if (!id) { b.status = 'done'; b.finishedAt = nowIso(); commit('broadcasts', b.id); return; }
+      var d = findD(id);
+      if (d && !d.deleted) {
+        var via = b.channel === 'auto' ? d.channel : b.channel;
+        var msgs = buildOutgoing({ text: personalize(b.text, d), attachments: b.attachments, broadcastId: b.id }, { status: 'sent', via: via })
+          .map(function (m) { return pushMessage(d, m); });
+        d.awaitingReply = false; d.replyTimer = null;
+        b.sentIds.push(id);
+        commit('dialog', id);
+        simulateDelivery(id, msgs.map(function (m) { return m.id; }));
+      }
+      commit('broadcasts', b.id);
+      setTimeout(next, 250);
+    }
+    setTimeout(next, 200);
+  }
+
+  function broadcastWithStats(b) {
+    var c = N.clone(b), st = { total: b.recipientIds.length, sent: 0, delivered: 0, read: 0, replied: 0, skipped: (b.skipped || []).length };
+    b.sentIds.forEach(function (id) {
+      var d = findD(id); if (!d) return;
+      var ms = d.messages.filter(function (m) { return m.broadcastId === b.id; });
+      if (!ms.length) return;
+      st.sent++;
+      var last = ms[ms.length - 1];
+      if (last.status === 'delivered' || last.status === 'read') st.delivered++;
+      if (last.status === 'read') st.read++;
+      if (d.messages.some(function (m) { return m.from === 'client' && new Date(m.at) > new Date(last.at); })) st.replied++;
+    });
+    c.stats = st;
+    return c;
   }
 
 
@@ -208,17 +337,17 @@
     /* ===== Аутентификация ===== */
     // TODO backend: POST /api/auth/login { login, password } → { token, account }
     login: function (login, password) {
-      var acc = N.data.accounts.find(function (a) { return a.login === String(login).trim().toLowerCase() && a.password === password; });
+      var acc = N.data.accounts.find(function (a) { return a.login && a.login === String(login).trim().toLowerCase() && a.password === password; });
       return acc ? ok({ id: acc.id, name: acc.name, role: acc.role, direction: acc.direction, directions: acc.directions }) : Promise.resolve(null);
     },
     // TODO backend: GET /api/me
     getAccount: function (id) {
       var acc = N.data.accounts.find(function (a) { return a.id === id; });
-      return ok(acc ? { id: acc.id, name: acc.name, role: acc.role, direction: acc.direction, directions: acc.directions, login: acc.login } : null);
+      return ok(acc ? { id: acc.id, name: acc.name, role: acc.role, direction: acc.direction, directions: acc.directions, login: acc.login, wa: acc.wa || null } : null);
     },
     // TODO backend: GET /api/demo-accounts (в бою не нужен)
     getDemoAccounts: function () {
-      return ok(N.data.accounts.map(function (a) { return { id: a.id, login: a.login, password: a.password, name: a.name, role: a.role, direction: a.direction }; }));
+      return ok(N.data.accounts.filter(function (a) { return a.login; }).map(function (a) { return { id: a.id, login: a.login, password: a.password, name: a.name, role: a.role, direction: a.direction }; }));
     },
 
     /* ===== Справочники ===== */
@@ -659,6 +788,100 @@
       return ok(S().groups.filter(function (g) { return g.memberIds.indexOf(contactId) !== -1; }));
     },
 
+    /* ===== Ссылки-приглашения в группы ===== */
+    // Ссылка ведёт на страницу вступления join.html: контакт вводит имя и телефон, даёт согласие на ПД
+    // и попадает в группу (и в групповой чат WhatsApp/Telegram) — сразу или после одобрения куратором.
+    // В бою: код приглашения хранит сервер, для WhatsApp-групп дополнительно запрашивается invite-ссылка
+    // через Groups API, для Telegram — createChatInviteLink. Здесь всё в localStorage, поэтому ссылка
+    // работает в этом же браузере.
+    // TODO backend: GET /api/groups/:id/invites
+    listInvites: function (groupId) {
+      var g = findG(groupId); if (!g) return ok({ invites: [], requests: [] });
+      return ok({ invites: (g.invites || []).map(inviteView), requests: g.requests || [] });
+    },
+    // TODO backend: POST /api/groups/:id/invites { expiresHours, maxUses, approval, title }
+    createInvite: function (groupId, o) {
+      var g = findG(groupId); if (!g) return ok(null);
+      o = o || {};
+      var inv = { id: N.uid('inv'), code: inviteCode(), title: (o.title || '').trim().slice(0, 60), createdAt: nowIso(), createdBy: me(),
+        expiresAt: o.expiresHours ? new Date(Date.now() + o.expiresHours * 3600e3).toISOString() : null,
+        maxUses: o.maxUses || null, uses: 0, approval: !!o.approval, revoked: false };
+      g.invites = g.invites || []; g.invites.unshift(inv);
+      commit('groups', groupId);
+      return ok(inviteView(inv));
+    },
+    // TODO backend: POST /api/groups/:id/invites/:inviteId/revoke
+    revokeInvite: function (groupId, inviteId) {
+      var g = findG(groupId), inv = g && (g.invites || []).find(function (x) { return x.id === inviteId; });
+      if (!inv) return ok(false);
+      inv.revoked = true; commit('groups', groupId);
+      return ok(true);
+    },
+    /** Разослать ссылку выбранным контактам в их личные диалоги (через их мессенджер). */
+    // TODO backend: POST /api/groups/:id/invites/:inviteId/send { contactIds, text }
+    sendInvite: function (groupId, inviteId, contactIds, text) {
+      var g = findG(groupId), inv = g && (g.invites || []).find(function (x) { return x.id === inviteId; });
+      if (!inv) return ok(0);
+      var url = inviteUrl(inv), sent = 0;
+      contactIds.forEach(function (cid) {
+        var d = findD(cid); if (!d || d.deleted || d.anonymized) return;
+        var t = personalize(text, d).replace(/\{ссылка\}/g, url);
+        if (t.indexOf(url) === -1) t += '\n' + url;
+        var msgs = buildOutgoing({ text: t }, { status: 'sent', via: d.channel || 'whatsapp' });
+        msgs.forEach(function (m) { pushMessage(d, m); });
+        d.awaitingReply = false; d.unread = 0;
+        simulateDelivery(d.id, msgs.map(function (m) { return m.id; }));
+        sent++; N.store.save(); N.store.emit('change', { scope: 'dialog', id: d.id });
+      });
+      return ok(sent);
+    },
+    /** Для страницы вступления: что за группа и действует ли ссылка. */
+    // TODO backend: GET /api/invites/:code (публичный, без авторизации)
+    resolveInvite: function (code) {
+      var found = findInvite(code); if (!found) return ok({ state: 'notFound' });
+      var g = found.g, inv = found.inv;
+      return ok({ state: inviteState(inv), group: { name: g.name, kind: g.kind, channel: g.channel, direction: g.direction, members: g.memberIds.length, hasChat: !!g.chatDialogId },
+        approval: inv.approval, expiresAt: inv.expiresAt });
+    },
+    // TODO backend: POST /api/invites/:code/join { name, phone, role, childName, consentPd, consentMailing }
+    joinByInvite: function (code, data) {
+      var found = findInvite(code); if (!found) return ok({ status: 'notFound' });
+      var g = found.g, inv = found.inv, st = inviteState(inv);
+      if (st !== 'active') return ok({ status: st });
+      var digits = String(data.phone || '').replace(/\D/g, '');
+      var existing = S().dialogs.find(function (x) { return !x.deleted && x.kind !== 'group' && x.direction === g.direction && x.phone && x.phone.replace(/\D/g, '') === digits; });
+      if (existing && g.memberIds.indexOf(existing.id) !== -1) return ok({ status: 'already', name: g.name });
+      if (inv.approval) {
+        g.requests = g.requests || [];
+        if (g.requests.some(function (r) { return r.phone.replace(/\D/g, '') === digits; })) return ok({ status: 'pending', name: g.name });
+        g.requests.push({ id: N.uid('req'), inviteId: inv.id, name: data.name, phone: '+' + digits, role: data.role, childName: data.childName || null,
+          consentMailing: !!data.consentMailing, contactId: existing ? existing.id : null, at: nowIso() });
+        inv.uses++;
+        commit('groups', g.id);
+        return ok({ status: 'pending', name: g.name });
+      }
+      inv.uses++;
+      addMember(g, existing, data, digits);
+      return ok({ status: 'joined', name: g.name, channel: g.channel, hasChat: !!g.chatDialogId });
+    },
+    // TODO backend: POST /api/groups/:id/requests/:reqId/approve
+    approveRequest: function (groupId, reqId) {
+      var g = findG(groupId); if (!g) return ok(false);
+      var i = (g.requests || []).findIndex(function (r) { return r.id === reqId; }); if (i === -1) return ok(false);
+      var r = g.requests.splice(i, 1)[0], digits = r.phone.replace(/\D/g, '');
+      var existing = r.contactId ? findD(r.contactId) : null;
+      addMember(g, existing && !existing.deleted ? existing : null, { name: r.name, role: r.role, childName: r.childName, consentMailing: r.consentMailing }, digits);
+      return ok(true);
+    },
+    // TODO backend: POST /api/groups/:id/requests/:reqId/decline
+    declineRequest: function (groupId, reqId) {
+      var g = findG(groupId); if (!g) return ok(false);
+      g.requests = (g.requests || []).filter(function (r) { return r.id !== reqId; });
+      commit('groups', groupId);
+      return ok(true);
+    },
+    inviteUrl: function (inv) { return inviteUrl(inv); },
+
     /* ===== Рассылки ===== */
     // TODO backend: GET /api/broadcasts?direction=
     listBroadcasts: function (direction) {
@@ -712,15 +935,8 @@
       var all = {};
       N.data.stickerPacks.forEach(function (p) { p.items.forEach(function (i) { all[i.id] = i; }); });
       st.mine.forEach(function (i) { all[i.id] = i; });
-      var audioStickers = N.audioStickers.catalog();
-      (st.audioStickers || []).forEach(function (item) {
-        var saved = N.clone(item);
-        if (typeof saved.cover === 'string' && saved.cover.indexOf('data:image/svg+xml') === 0) saved.cover = N.audioStickers.cover();
-        if (saved.id === 'audio_dynasty') saved.name = 'Династия (локальный файл)';
-        audioStickers.push(saved);
-      });
       return ok({ packs: N.data.stickerPacks, mine: st.mine, favorites: st.favorites.map(function (id) { return all[id]; }).filter(Boolean),
-        recent: st.recent.map(function (id) { return all[id]; }).filter(Boolean), favIds: st.favorites, audioStickers: audioStickers });
+        recent: st.recent.map(function (id) { return all[id]; }).filter(Boolean), favIds: st.favorites });
     },
     // TODO backend: POST /api/stickers { src(webp/png), name }
     addMySticker: function (item) {
@@ -729,39 +945,6 @@
       if (item.favorite) S().stickers.favorites.unshift(s.id);
       commit('stickers');
       return ok(s);
-    },
-    addAudioSticker: function (file) {
-      if (!file || !file.size || (!/^audio\//i.test(file.type) && !/\.(mp3|wav|ogg|oga|m4a|aac|flac|webm)$/i.test(file.name || ''))) {
-        return Promise.reject(new Error('Выберите поддерживаемый аудиофайл'));
-      }
-      var name = String(file.name || '').replace(/\.[^.]+$/, '').trim() || 'Аудиостикер';
-      var id = /^династия$/i.test(name) ? 'audio_dynasty' : N.uid('audio');
-      return N.audioStickers.save(id, file).then(function () {
-        var list = S().stickers.audioStickers || (S().stickers.audioStickers = []);
-        var item = { id: id, name: id === 'audio_dynasty' ? 'Династия' : name, cover: N.audioStickers.cover(id === 'audio_dynasty' ? 'Династия' : name),
-          size: file.size, type: file.type || '', addedAt: nowIso() };
-        var existing = list.findIndex(function (entry) { return entry.id === id; });
-        if (existing === -1) list.push(item); else list[existing] = item;
-        commit('stickers');
-        return ok(item);
-      });
-    },
-    removeAudioSticker: function (id) {
-      if (id === 'audio_dynasty') return Promise.resolve(false);
-      var list = S().stickers.audioStickers || [];
-      var exists = list.some(function (item) { return item.id === id; });
-      if (!exists) return Promise.resolve(false);
-      var referenced = S().dialogs.some(function (dialog) {
-        return dialog.messages.some(function (message) {
-          return message.attachment && message.attachment.audioStickerId === id;
-        });
-      });
-      var removeFile = referenced ? Promise.resolve(true) : N.audioStickers.remove(id);
-      return removeFile.then(function () {
-        S().stickers.audioStickers = list.filter(function (item) { return item.id !== id; });
-        commit('stickers');
-        return true;
-      });
     },
     // TODO backend: DELETE /api/stickers/:id
     removeMySticker: function (id) {
@@ -845,6 +1028,76 @@
       commit('dialog', id);
       if (S().integrations.autoTranscribe && (m.type === 'voice' || m.type === 'video_note')) api.transcribe(id, m.id);
       return ok({ message: m, dialog: withDerived(d) });
+    },
+
+
+    /* ===== Настоящий WhatsApp (сервер server/, мост js/waBridge.js) ===== */
+    outgoingHook: null,
+    /** Синхронно: сообщение и диалог для моста (копии не делаем — мост только читает). */
+    rawMessage: function (dialogId, msgId) { var d = findD(dialogId); return d ? { dialog: d, message: findM(d, msgId) } : null; },
+    /** Входящее из WhatsApp: найти диалог по номеру/чату или создать контакт, добавить сообщение. */
+    waIngest: function (ev, direction, mediaKey) {
+      var digits = String(ev.phone || '').replace(/\D/g, '');
+      var d = S().dialogs.find(function (x) { return !x.deleted && x.kind !== 'group' && (x.waChat === ev.chatId || (digits && x.phone && x.phone.replace(/\D/g, '') === digits)); });
+      var created = false;
+      if (d && d.messages.some(function (m) { return m.waId === ev.id; })) return ok({ dialogId: d.id, duplicate: true });
+      if (!d) {
+        created = true;
+        d = {
+          id: N.uid('c'), kind: 'contact', direction: direction, name: ev.name || (digits ? N.fmtPhone('+' + digits) : 'Контакт WhatsApp'), phone: digits ? '+' + digits : '',
+          channel: 'whatsapp', telegram: null, email: '', birthDate: null, role: 'student', childName: null,
+          track: N.data.tracks[0], course: 1, group: '', leadSource: 'WhatsApp', firstContactAt: nowIso(), firstAcceptedBy: me(), ownerId: me(), status: 'open',
+          pinned: false, unread: 0, awaitingReply: false, replyTimer: null, draft: '', notes: [], messages: [],
+          consent: { pd: true, mailing: false, at: nowIso() }
+        };
+        pushMessage(d, { type: 'system', from: 'system', text: 'Новый контакт из WhatsApp', at: nowIso() });
+        S().dialogs.push(d);
+      }
+      d.waChat = ev.chatId || d.waChat;
+      if (ev.name && created === false && /^\+?\d[\d\s]+$/.test(d.name)) d.name = ev.name;   // имя вместо номера, когда стало известно
+      var m = { waId: ev.id, at: ev.at || nowIso(), via: 'whatsapp', text: ev.text || '' };
+      var dur = Math.max(1, Math.round(ev.seconds || 0));
+      if (ev.kind === 'voice' || ev.kind === 'audio') { m.type = 'voice'; m.transcript = null; m.attachment = { kind: 'voice', duration: dur, media: mediaKey, waveform: N.data.wave(dur + digits.length), transcriptText: null }; }
+      else if (ev.kind === 'video_note') { m.type = 'video_note'; m.transcript = null; m.attachment = { kind: 'video_note', duration: dur, media: mediaKey, poster: ev.poster || null, transcriptText: null }; }
+      else if (ev.kind === 'sticker') { m.type = 'sticker'; m.attachment = { kind: 'sticker', src: mediaKey, stickerId: null }; }
+      else if (ev.kind === 'image') { m.type = 'image'; m.attachment = { kind: 'image', name: 'фото.jpg', size: 0, src: mediaKey }; }
+      else if (ev.kind === 'video' || ev.kind === 'file') { m.type = 'file'; m.attachment = { kind: 'file', name: ev.fileName || (ev.kind === 'video' ? 'видео.mp4' : 'файл'), size: ev.size || 0, src: mediaKey, media: mediaKey }; }
+      else m.type = 'text';
+      if (ev.fromMe) {
+        // написано с телефона — показываем как исходящее
+        Object.assign(m, { from: 'staff', authorId: me(), status: 'sent', fromPhone: true });
+        pushMessage(d, m);
+        commit('dialog', d.id);
+        return ok({ dialogId: d.id, created: created, message: N.clone(m), fromMe: true });
+      }
+      reopenWithCapsule(d);
+      m.from = 'client';
+      pushMessage(d, m);
+      d.unread = (d.unread || 0) + 1; d.awaitingReply = true;
+      commit('dialog', d.id);
+      return ok({ dialogId: d.id, created: created, message: N.clone(m), dialog: withDerived(d) });
+    },
+    /** Статус от WhatsApp по waId (не понижаем: read > delivered > sent). */
+    waSetStatus: function (waId, status) {
+      var rank = { failed: 0, sending: 0, sent: 1, delivered: 2, read: 3 };
+      S().dialogs.some(function (d) {
+        var m = d.messages.find(function (x) { return x.waId === waId; });
+        if (!m) return false;
+        if ((rank[status] || 0) > (rank[m.status] || 0)) { m.status = status; commit('dialog', d.id); }
+        return true;
+      });
+      return ok(true);
+    },
+    waMark: function (dialogId, msgId, patch) {
+      var d = findD(dialogId), m = findM(d, msgId); if (!m) return ok(null);
+      Object.assign(m, patch);
+      if (patch.status !== 'failed') delete m.error;
+      commit('dialog', dialogId);
+      return ok(N.clone(m));
+    },
+    findDialogByPhone: function (digits) {
+      var d = S().dialogs.find(function (x) { return !x.deleted && x.kind !== 'group' && x.phone && x.phone.replace(/\D/g, '') === digits; });
+      return ok(d ? d.id : null);
     },
 
     /* ===== Служебное ===== */
