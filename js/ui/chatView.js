@@ -116,6 +116,8 @@
 
   function ticks(m) {
     if (m.from !== 'staff' || !m.status || m.status === 'scheduled') return '';
+    if (m.status === 'sending') return '<span class="ticks is-sending" title="Отправляется в WhatsApp">' + N.icon('clock', 14) + '</span>';
+    if (m.status === 'failed') return '<button type="button" class="ticks is-failed" data-action="wa-retry" data-id="' + m.id + '" title="Не отправлено: ' + N.esc(m.error || 'ошибка') + '. Нажмите, чтобы повторить">' + N.icon('info', 15) + '<span>Не отправлено · повторить</span></button>';
     if (m.status === 'sent') return '<span class="ticks" title="Отправлено">' + N.icon('check', 15) + '</span>';
     return '<span class="ticks' + (m.status === 'read' ? ' is-read' : '') + '" title="' + (m.status === 'read' ? 'Прочитано' : 'Доставлено') + '">' + N.icon('checkDouble', 15) + '</span>';
   }
@@ -185,17 +187,6 @@
         '<button type="button" class="vnote__play" data-action="vnote" aria-label="Воспроизвести видеосообщение">' + N.icon('play', 22) + '</button>' +
         '<span class="vnote__time">' + N.fmtDuration(a.duration) + '</span></div>' + transcriptHtml(m);
     }
-    if (m.type === 'sticker' && a.kind === 'audio_sticker') {
-      var audioCover = a.src && a.provider !== 'youtube' ? a.src : null;
-      if (audioCover && audioCover.indexOf('data:image/svg+xml') === 0) audioCover = N.audioStickers.cover();
-      return '<div class="msg__audio-sticker">' +
-      (audioCover
-        ? '<img class="msg__audio-sticker-cover" src="' + N.esc(audioCover) + '" alt="" width="140" height="140">'
-        : '<span class="msg__audio-sticker-cover msg__audio-sticker-cover--missing" aria-hidden="true"></span>') +
-      '<button type="button" class="msg__audio-sticker-play" data-action="audio-sticker-play" data-audio-id="' + N.esc(a.audioStickerId) +
-      '" data-playable="' + (a.provider ? 'false' : 'true') + '"' + (a.provider ? ' disabled' : '') + ' aria-label="' + (a.provider ? 'Воспроизведение недоступно для этого источника' : 'Воспроизвести аудиостикер') +
-      '">' + N.icon('volume', 19) + '</button></div>';
-    }
     if (m.type === 'sticker') return '<img class="msg__sticker" src="' + N.esc(a.src) + '" alt="Стикер" width="140" height="140">';
     return quoteHtml(m.replyTo) + '<div class="bubble__text">' + N.esc(m.text) + '</div>';
   }
@@ -208,12 +199,9 @@
       }
       return '<div class="sys-pill' + (m.event ? ' sys-pill--' + m.event : '') + '" data-msg-id="' + m.id + '">' + N.esc(m.text) + '<span class="sys-pill__time">' + N.fmtTime(m.at) + '</span></div>';
     }
-    var a = m.attachment || {};
     var author = m.authorId ? N.app.staffName(m.authorId) : '';
     var out = m.from === 'staff', sched = m.status === 'scheduled';
-    var bubbleCls = 'bubble' + (m.type === 'image' ? ' bubble--media' : '') + (m.type === 'sticker' ? ' bubble--sticker' : '') +
-      (m.type === 'sticker' && a.kind === 'audio_sticker' ? ' bubble--audio-sticker' : '') +
-      (m.type === 'file' ? ' bubble--file' : '') + (m.type === 'video_note' ? ' bubble--vnote' : '') + (m.type === 'voice' ? ' bubble--voice' : '');
+    var bubbleCls = 'bubble' + (m.type === 'image' ? ' bubble--media' : '') + (m.type === 'sticker' ? ' bubble--sticker' : '') + (m.type === 'file' ? ' bubble--file' : '') + (m.type === 'video_note' ? ' bubble--vnote' : '') + (m.type === 'voice' ? ' bubble--voice' : '');
     var via = m.via || d.channel;
     var meta = '<div class="bubble__meta">' + (out && author ? '<span class="bubble__author">' + N.esc(author) + ' ·</span>' : '') +
       N.channels.via(via) + (sched ? N.icon('clock', 13) : '<span>' + N.fmtTime(m.at) + '</span>') + ticks(m) + '</div>';
@@ -250,26 +238,12 @@
     }
     N.media.hydrate(innerEl);
     paintVoice();
-    paintAudioStickers();
     // подсветка переживает перерисовку ленты (статусы доставки, реакции)
     if (hl.id && Date.now() < hl.until) {
       var h = innerEl.querySelector('[data-msg-id="' + hl.id + '"]');
       if (h) h.classList.add('is-highlight', 'is-highlight--keep');
     }
   }
-
-  function paintAudioStickers() {
-    if (!innerEl || !N.audioStickers) return;
-    N.$$('[data-action="audio-sticker-play"]', innerEl).forEach(function (button) {
-      var playing = N.audioStickers.isPlaying(button.dataset.audioId);
-      var playable = button.dataset.playable !== 'false';
-      button.innerHTML = N.icon(playing ? 'pause' : 'volume', 19);
-      button.disabled = !playable;
-      button.setAttribute('aria-label', playable ? (playing ? 'Остановить' : 'Воспроизвести') + ' аудиостикер' : 'Воспроизведение недоступно для этого источника');
-      button.classList.toggle('is-playing', playing);
-    });
-  }
-  if (N.audioStickers) N.audioStickers.subscribe(paintAudioStickers);
 
   /* ---------- скролл ---------- */
   function isNearBottom() { return !feedEl || feedEl.scrollHeight - feedEl.scrollTop - feedEl.clientHeight < 80; }
@@ -308,7 +282,6 @@
 
   /* ---------- голосовые (имитация воспроизведения) ---------- */
   function stopVoice() {
-    if (N.audioStickers) N.audioStickers.stop();
     clearInterval(voice.timer);
     if (voice.audio) { try { voice.audio.pause(); } catch (e) { /* ignore */ } }
     voice = { id: null, pos: 0, dur: 0, playing: false, timer: null, audio: null };
@@ -513,19 +486,13 @@
       case 'copy-phone': N.copyText(N.fmtPhone(d.phone)).then(function () { N.toast.info('Номер скопирован', 'copy'); }); break;
       case 'owner': N.ui.openOwnerPicker(a, d.id); break;
       case 'close-dialog': confirmClose(a); break;
+      case 'wa-retry': if (N.waBridge) N.waBridge.retry(d.id, a.dataset.id); break;
       case 'reopen': N.api.reopenDialog(d.id).then(function () { N.toast.info('Диалог снова открыт', 'rotateCcw'); }); break;
       case 'note-capsule': N.ui.pinnedNotes.show(a.dataset.noteId); break;
       case 'react': if (mid) N.api.setReaction(d.id, mid, a.dataset.emoji); break;
       case 'react-more': openMoreReactions(a, mid); break;
       case 'msg-menu': openMsgMenu(mid, a); break;
       case 'voice': toggleVoice(a.closest('.voice').dataset.voice); break;
-      case 'audio-sticker-play':
-        if (a.dataset.playable === 'false') break;
-        if (!N.audioStickers.isActive(a.dataset.audioId)) stopVoice();
-        N.audioStickers.toggle(a.dataset.audioId).catch(function (error) {
-          N.toast.info('Не удалось воспроизвести аудиостикер', 'volume', error.message);
-        });
-        break;
       case 'voice-seek':
         var r = a.getBoundingClientRect();
         seekVoice(a.closest('.voice').dataset.voice, (e.clientX - r.left) / r.width);

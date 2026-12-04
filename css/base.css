@@ -2,7 +2,7 @@
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
-  font-family:var(--font);font-size:13px;line-height:1.55;color:var(--text);background:var(--bg);
+  font-family:var(--font);font-size:14px;line-height:1.5;color:var(--text);background:var(--bg);
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;
 }
 h1,h2,h3,h4,p{margin:0}

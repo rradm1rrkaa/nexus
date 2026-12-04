@@ -16,6 +16,7 @@
       : '<button type="button" class="btn btn--soft btn--sm" data-action="g-broadcast" data-id="' + g.id + '">' + N.icon('megaphone', 15) + 'Рассылка</button>' +
         (g.chatDialogId ? '<button type="button" class="btn btn--soft btn--sm" data-action="g-chat" data-id="' + g.chatDialogId + '">' + N.icon('chat', 15) + 'Чат</button>'
           : '<button type="button" class="btn btn--ghost btn--sm" data-action="g-mkchat" data-id="' + g.id + '">' + N.icon(N.channels.icon(g.channel), 15) + 'Создать чат</button>') +
+        '<button type="button" class="btn btn--ghost btn--sm" data-action="g-invite" data-id="' + g.id + '">' + N.icon('link', 15) + 'Пригласить' + ((g.requests || []).length ? ' <span class="count-badge">' + g.requests.length + '</span>' : '') + '</button>' +
         '<button type="button" class="icon-btn icon-btn--xs" data-action="g-menu" data-id="' + g.id + '" aria-label="Действия с группой" aria-haspopup="menu">' + N.icon('more', 18) + '</button>';
     return '<article class="g-card' + (g.auto ? ' g-card--auto' : '') + '">' +
       '<div class="g-card__top"><span class="av-wrap"><span class="avatar avatar--group" style="--s:42px">' + N.icon(KIND[g.kind] ? KIND[g.kind].i : 'usersRound', 20) + '</span>' +
@@ -66,16 +67,18 @@
         break;
       case 'g-broadcast': N.app.setView('broadcasts', { groupIds: [id] }); break;
       case 'g-menu': groupMenu(a, id); break;
+      case 'g-invite': N.ui.invites.open(id); break;
     }
   }
 
   function groupMenu(anchor, id) {
     N.popover.open(anchor, {
-      html: '<div class="menu" role="menu">' + N.ui.mi('edit', 'edit', 'Изменить и участники') + N.ui.mi('del', 'trash', 'Удалить группу', { danger: true }) + '</div>',
+      html: '<div class="menu" role="menu">' + N.ui.mi('edit', 'edit', 'Изменить и участники') + N.ui.mi('invite', 'link', 'Ссылка-приглашение') + N.ui.mi('del', 'trash', 'Удалить группу', { danger: true }) + '</div>',
       placement: 'bottom-end', role: 'menu',
       onAction: function (a, t, e, h) {
         h.close();
         if (a === 'edit') openEditor(id);
+        if (a === 'invite') N.ui.invites.open(id);
         if (a === 'del') {
           N.api.getGroup(id).then(function (g) {
             N.modal.confirm({ title: 'Удалить группу «' + g.name + '»?', icon: 'trash', danger: true, okLabel: 'Удалить',

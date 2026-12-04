@@ -20,8 +20,23 @@
 
   function saveDraft() { if (d && ta) N.api.saveDraft(d.id, ta.value); }
 
-  function sync(dialog) { d = dialog; if (el) renderBars(); }
-  // ДОПУЩЕНИЕ: у закрытого диалога композер остаётся на месте — отправка сообщения откроет диалог автоматически.
+  function sync(dialog) { d = dialog; if (el) { renderBars(); applyClosed(); } }
+  /* Закрытый диалог: писать нельзя — поле ввода и кнопки отключены, вместо них плашка «Диалог закрыт» и «Открыть диалог». */
+  function applyClosed() {
+    if (!el || !d) return;
+    var closed = d.status === 'closed';
+    el.classList.toggle('is-closed', closed);
+    N.$$('.composer__row button, .composer__row textarea', el).forEach(function (x) { x.disabled = closed; });
+    var bar = N.$('.composer__closed', el);
+    if (closed && !bar) {
+      bar = document.createElement('div');
+      bar.className = 'composer__closed';
+      bar.setAttribute('role', 'status');
+      bar.innerHTML = '<span class="composer__closed-text">' + N.icon('lock', 18) + '<span><b>Диалог закрыт</b><small>Писать в закрытый диалог нельзя. Откройте его, чтобы ответить.</small></span></span>' +
+        '<button type="button" class="btn btn--primary btn--sm" data-action="reopen-dialog">' + N.icon('rotateCcw', 16) + 'Открыть диалог</button>';
+      N.$('.composer__inner', el).appendChild(bar);
+    } else if (!closed && bar) bar.parentNode.removeChild(bar);
+  }
 
   function render() {
     if (!slot || !d) return;
@@ -51,11 +66,13 @@
       '</div>';
     el = N.$('#composer', slot);
     ta = N.$('#composerInput', slot);
+    if (placeholderRO) { placeholderRO.disconnect(); placeholderRO.observe(ta); }
     fileInput = N.$('#composerFile', slot);
     ta.value = d.draft || '';
     autosize();
     renderBars();
     setMode(state.mode);
+    applyClosed();
 
     ta.addEventListener('input', onInput);
     ta.addEventListener('keydown', onKeydown);
@@ -127,9 +144,16 @@
     b.innerHTML = N.icon(N.channels.icon(state.via), 16) + '<span class="via-btn__label">' + (state.via === 'nexus' ? 'Nexus' : N.channels.title(state.via)) + '</span>' + N.icon('chevronDown', 12);
     b.setAttribute('aria-label', 'Канал ответа: ' + N.channels.title(state.via));
     b.hidden = state.mode === 'note';
-    // на узком экране канал и так виден на кнопке слева — подсказка короткая
-    if (ta && state.mode !== 'note') ta.placeholder = window.innerWidth <= 640 ? 'Сообщение' : state.via === 'nexus' ? 'Сообщение внутри Nexus' : 'Сообщение в ' + N.channels.title(state.via);
+    fitPlaceholder();
   }
+  /** Канал и так виден на кнопке слева: если поле узкое (телефон, широкие боковые колонки), подсказка короткая. */
+  function fitPlaceholder() {
+    if (!ta || state.mode === 'note') return;
+    var full = state.via === 'nexus' ? 'Сообщение внутри Nexus' : 'Сообщение в ' + N.channels.title(state.via);
+    var w = ta.clientWidth || window.innerWidth;
+    ta.placeholder = window.innerWidth <= 640 || w < 230 ? 'Сообщение' : full;
+  }
+  if (window.ResizeObserver) var placeholderRO = new ResizeObserver(function () { fitPlaceholder(); });
   function setVia(v) { state.via = v; viaByDialog[d.id] = v; renderBars(); if (ta) ta.focus(); }
   function openVia(anchor) {
     var hints = { whatsapp: d.phone ? N.fmtPhone(d.phone) : 'номер не указан', telegram: d.telegram ? '@' + d.telegram : 'через бота', nexus: 'личный кабинет, без мессенджера' };
@@ -151,8 +175,7 @@
         ta.setSelectionRange(s0 + e.length, s0 + e.length);
         autosize(); saveDraftDebounced(d.id, ta.value);
       },
-      onSticker: function (st) { N.api.sendMessage(d.id, { sticker: st, via: state.via, replyTo: state.replyTo }); state.replyTo = null; renderBars(); },
-      onAudioSticker: function (st) { N.api.sendMessage(d.id, { audioSticker: st, via: state.via, replyTo: state.replyTo }); state.replyTo = null; renderBars(); }
+      onSticker: function (st) { N.api.sendMessage(d.id, { sticker: st, via: state.via, replyTo: state.replyTo }); state.replyTo = null; renderBars(); }
     });
   }
   function recordVoice() {
@@ -261,9 +284,10 @@
     if (!d) return;
     Array.prototype.forEach.call(fileList || [], function (f) {
       var kind = f.type.indexOf('image/') === 0 ? 'image' : f.type.indexOf('video/') === 0 ? 'video' : 'file';
-      var att = { id: N.uid('att'), name: f.name || (kind === 'image' ? 'screenshot.png' : 'file'), size: f.size, kind: kind, src: null };
+      var att = { id: N.uid('att'), name: f.name || (kind === 'image' ? 'screenshot.png' : 'file'), size: f.size, kind: kind, src: null, mime: f.type || null, media: null };
       state.attachments.push(att);
       if (kind === 'image') readImage(f, att);
+      else N.media.put(f).then(function (key) { att.media = key; }, function () { /* без IndexedDB файл уйдёт только как запись */ });
     });
     renderBars();
     if (ta) ta.focus();
@@ -281,7 +305,7 @@
   }
 
   function send() {
-    if (!ta || !d) return;
+    if (!ta || !d || d.status === 'closed') return;
     if (state.mode === 'note') {
       if (!ta.value.trim()) { ta.focus(); return; }
       var text = ta.value;
@@ -553,6 +577,9 @@
     var a = e.target.closest('[data-action]');
     if (!a || !slot || !slot.contains(a)) return;
     switch (a.dataset.action) {
+      case 'reopen-dialog':
+        N.api.reopenDialog(d.id).then(function () { N.toast.info('Диалог снова открыт', 'rotateCcw'); var t = N.$('#composerInput'); if (t) t.focus(); });
+        break;
       case 'send':
         if (lpFired) { lpFired = false; return; }
         send(); break;
