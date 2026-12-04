@@ -1,7 +1,7 @@
 /* Nexus — фильтры вместо меток: роль, группа (Design/Programming), курс, источник лида. */
 (function (N) {
   'use strict';
-  var KIND_ORDER = ['roles', 'tracks', 'courses', 'sources'];
+  var KIND_ORDER = ['roles', 'tracks', 'courses', 'channels', 'sources', 'statuses'];
 
   function current() { return N.clone(N.app.ui.filters) || N.store.emptyFilters(); }
   function parse(kind, v) { return kind === 'courses' ? Number(v) : v; }
@@ -9,6 +9,8 @@
   function label(kind, value) {
     if (kind === 'roles') return value === 'parent' ? 'Родители' : 'Студенты';
     if (kind === 'courses') return 'Курс ' + value;
+    if (kind === 'statuses') return value === 'closed' ? 'Закрытые' : 'Открытые';
+    if (kind === 'channels') return N.channels.title(value);
     return String(value);
   }
 
@@ -54,6 +56,10 @@
       dir.tracks.map(function (t) { return chip('tracks', t, t, on('tracks', t)); }).join('') + '</div></div>' +
       '<div class="fgroup"><div class="fgroup__label">Курс</div><div class="fgroup__chips">' +
       dir.courses.map(function (c) { return chip('courses', c, String(c), on('courses', c)); }).join('') + '</div></div>' +
+      '<div class="fgroup"><div class="fgroup__label">Мессенджер</div><div class="fgroup__chips">' +
+      ['whatsapp', 'telegram'].map(function (c) { return chip('channels', c, N.channels.title(c), on('channels', c)); }).join('') + '</div></div>' +
+      '<div class="fgroup"><div class="fgroup__label">Статус</div><div class="fgroup__chips">' +
+      chip('statuses', 'closed', 'Закрытые', on('statuses', 'closed')) + '</div></div>' +
       '<div class="fgroup"><div class="fgroup__label">Источник лида</div><div class="fgroup__list">' +
       dir.leadSources.map(function (s) {
         return '<label class="check-row"><input type="checkbox" data-kind="sources" value="' + N.esc(s) + '"' + (on('sources', s) ? ' checked' : '') + '><span class="check-row__box">' + N.icon('check', 14) + '</span><span>' + N.esc(s) + '</span></label>';

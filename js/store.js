@@ -3,11 +3,11 @@
    UI не обращается к store напрямую: только через Nexus.api. */
 (function (N) {
   'use strict';
-  var VERSION = 1;
+  var VERSION = 3; // 2: заметки в диалоге; 3: каналы, группы, рассылки, стикеры, интеграции
   var PREFIX = 'nexus:v1:';
   var listeners = {};
 
-  function emptyFilters() { return { roles: [], tracks: [], courses: [], sources: [] }; }
+  function emptyFilters() { return { roles: [], tracks: [], courses: [], sources: [], statuses: [], channels: [] }; }
 
   var store = {
     VERSION: VERSION,
@@ -37,9 +37,16 @@
       return {
         version: VERSION,
         dialogs: dialogs,
+        groups: N.data.buildGroups(),
+        broadcasts: [],
+        stickers: { mine: [], favorites: ['st_ok', 'st_thanks'], recent: [], audioStickers: [] },
+        integrations: {
+          whatsapp: { enabled: true, mode: 'simulation', number: '+77005550101', businessName: 'STEP Колледж и Академия', media: true },
+          telegram: { enabled: true, bot: 'step_nexus_bot', tokenTail: 'a9F2', media: true },
+          autoTranscribe: false
+        },
         quickReplies: qr,
-        notes: N.data.buildNotes(acc.id, dialogs),
-        ui: { direction: acc.direction, filters: emptyFilters(), onlyAwaiting: false, recent: [], demoIncoming: true }
+        ui: { direction: acc.direction, filters: emptyFilters(), onlyAwaiting: false, recent: [], demoIncoming: true, listTab: 'all', defaultChannel: 'auto' }
       };
     },
 

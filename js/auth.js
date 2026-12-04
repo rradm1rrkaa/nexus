@@ -27,7 +27,7 @@
     initLoginPage: function () {
       if (auth.getSession()) { location.replace('app.html'); return; }
       var form = N.$('#loginForm'), login = N.$('#login'), pass = N.$('#password'), err = N.$('#loginError'), demo = N.$('#demoList');
-      N.$('#loginLogo').innerHTML = N.logo(52);
+      N.$('#loginLogo').innerHTML = N.logo(110, true);
 
       function clearError() { err.hidden = true; login.classList.remove('is-invalid'); pass.classList.remove('is-invalid'); login.removeAttribute('aria-invalid'); pass.removeAttribute('aria-invalid'); }
       function showError(text) {

@@ -2,7 +2,8 @@
    Строка без рамок и цветных краёв; непрочитанное — только счётчиком справа. */
 (function (N) {
   'use strict';
-  var root, listEl, pillEl, filtersBtn, chipsEl, token = 0, lastList = [];
+  var root, listEl, pillEl, filtersBtn, chipsEl, tabsEl, token = 0, lastList = [];
+  var TABS = [{ id: 'all', l: 'Все' }, { id: 'mine', l: 'Мои' }, { id: 'direct', l: 'Личные' }, { id: 'groups', l: 'Группы' }];
 
   function mount(el) {
     root = el;
@@ -12,7 +13,9 @@
       '  <div class="side-tools">' +
       '    <button type="button" class="awaiting-pill" id="awaitingPill" aria-pressed="false"></button>' +
       '    <button type="button" class="filters-btn" id="filtersBtn" aria-haspopup="dialog" aria-expanded="false"></button>' +
+      '    <button type="button" class="filters-btn new-btn" id="newBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Создать" data-tip="Контакт, группа, рассылка" data-tip-pos="bottom-end">' + N.icon('plus', 20) + '</button>' +
       '  </div>' +
+      '  <div class="list-tabs" id="listTabs" role="tablist" aria-label="Раздел списка"></div>' +
       '  <div class="filter-chips" id="filterChips" hidden></div>' +
       '</div>' +
       '<div class="chat-list" id="chatList" aria-label="Диалоги"></div>';
@@ -20,6 +23,11 @@
     pillEl = N.$('#awaitingPill', el);
     filtersBtn = N.$('#filtersBtn', el);
     chipsEl = N.$('#filterChips', el);
+    tabsEl = N.$('#listTabs', el);
+    tabsEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tab]'); if (b) N.app.updateUi({ listTab: b.dataset.tab });
+    });
+    N.$('#newBtn', el).addEventListener('click', function () { N.ui.openCreateMenu(this); });
 
     N.ui.search.mount(N.$('#searchBox', el), {
       onQuery: function (q) { N.app.query = q; render(); },
@@ -40,7 +48,7 @@
     listEl.addEventListener('click', function (e) {
       var a = e.target.closest('[data-action]'); if (!a) return;
       var act = a.dataset.action;
-      if (act === 'reset-filters') { N.ui.filters.reset(); N.ui.search.clear(); return; }
+      if (act === 'reset-filters') { N.ui.filters.reset(); N.ui.search.clear(); N.app.updateUi({ listTab: 'all' }); return; }
       var row = a.closest('.chat-row'); if (!row) return;
       if (act === 'row-menu') { e.stopPropagation(); openRowMenu(row.dataset.id, a); return; }
       if (act === 'open') N.app.openDialog(row.dataset.id);
@@ -103,9 +111,11 @@
     var icon = '', text = m.text || '';
     if (m.type === 'image') { icon = 'image'; text = m.text || 'Фото'; }
     else if (m.type === 'file') { icon = 'file'; text = 'Файл: ' + (m.attachment && m.attachment.name); }
-    else if (m.type === 'voice') { icon = 'mic'; text = 'Голосовое сообщение'; }
-    else if (m.type === 'sticker') { icon = 'sticker'; text = 'Стикер'; }
-    return { cls: '', html: ticksHtml(m) + (icon ? N.icon(icon, 15, 'chat-row__type') : '') + '<span class="txt">' + N.esc(text) + '</span>' };
+    else if (m.type === 'voice') { icon = 'mic'; text = 'Голосовое ' + N.fmtDuration(m.attachment.duration) + (m.transcript ? ' · ' + m.transcript : ''); }
+    else if (m.type === 'video_note') { icon = 'circleVideo'; text = 'Видеосообщение ' + N.fmtDuration(m.attachment.duration); }
+    else if (m.type === 'sticker') { icon = 'sticker'; text = m.attachment && m.attachment.kind === 'audio_sticker' ? 'Аудиостикер: ' + m.attachment.name : 'Стикер'; }
+    var who = m.senderName ? '<span class="chat-row__who">' + N.esc(N.firstName(m.senderName.split(/\s+/)[1] || m.senderName)) + ':</span>' : '';
+    return { cls: '', html: ticksHtml(m) + who + (icon ? N.icon(icon, 15, 'chat-row__type') : '') + '<span class="txt">' + N.esc(text) + '</span>' };
   }
 
   // ДОПУЩЕНИЕ: активная строка без цветной подсветки — только нейтральный фон --row-active-bg (обнуляется в tokens.css).
@@ -115,10 +125,11 @@
       ? '<span class="chat-row__timer' + (d.timerOverdue ? ' is-overdue' : '') + '" title="' + (d.timerOverdue ? 'Просрочено: ответить до ' : 'Ответить до ') + N.fmtTime(d.replyTimer.dueAt) + '">' + N.icon('alarm', 14) + '</span>'
       : '';
     var sched = d.hasScheduled ? '<span class="chat-row__timer" title="Есть запланированное сообщение">' + N.icon('clock', 14) + '</span>' : '';
-    var who = d.role === 'parent' ? 'Родитель' : 'Студент';
+    var who = d.kind === 'group' ? 'Группа' : d.role === 'parent' ? 'Родитель' : 'Студент';
+    var av = d.kind === 'group' ? '<span class="avatar avatar--group" style="--s:44px" aria-hidden="true">' + N.icon('usersRound', 22) + '</span>' : N.avatar(d.name, 44);
     return '<div class="chat-row' + (active ? ' is-active' : '') + (d.status === 'closed' ? ' is-closed' : '') + (d.unread ? ' has-unread' : '') + '" role="button" tabindex="0" data-action="open" data-id="' + d.id + '"' +
       (active ? ' aria-current="true"' : '') + ' aria-label="' + N.esc(d.name + ', ' + who + (d.unread ? ', непрочитанных: ' + d.unread : '')) + '">' +
-      N.avatar(d.name, 44) +
+      '<span class="av-wrap">' + av + N.channels.badge(d.channel, 11) + '</span>' +
       '<div class="chat-row__body">' +
       '  <div class="chat-row__top"><span class="chat-row__name">' + N.esc(d.name) + '</span>' +
       '    <span class="chat-row__time' + (d.unread ? ' is-unread' : '') + '">' + timer + sched + N.esc(N.fmtListDate(d.lastAt)) + '</span></div>' +
@@ -139,6 +150,15 @@
     pillEl.setAttribute('aria-label', stats.awaiting + ' ждут ответа' + (stats.overdue ? ', ' + stats.overdue + ' просрочено' : '') + (on ? '. Фильтр включён' : ''));
   }
 
+  function renderTabs(stats) {
+    var cur = N.app.ui.listTab || 'all';
+    tabsEl.innerHTML = TABS.map(function (t) {
+      var n = t.id === 'mine' ? stats.mine : t.id === 'groups' ? stats.groups : 0;
+      return '<button type="button" class="list-tab" role="tab" data-tab="' + t.id + '" aria-selected="' + (cur === t.id) + '">' + t.l +
+        (n ? '<span class="list-tab__n">' + n + '</span>' : '') + '</button>';
+    }).join('');
+  }
+
   function renderFilters() {
     var n = N.ui.filters.count();
     filtersBtn.innerHTML = N.icon('filter', 18) + (n ? '<span class="filters-btn__count">' + n + '</span>' : '');
@@ -155,7 +175,7 @@
     if (!listEl) return;
     var t = ++token, ui = N.app.ui;
     Promise.all([
-      N.api.getDialogs({ direction: ui.direction, filters: ui.filters, onlyAwaiting: ui.onlyAwaiting, query: N.app.query }),
+      N.api.getDialogs({ direction: ui.direction, filters: ui.filters, onlyAwaiting: ui.onlyAwaiting, query: N.app.query, tab: ui.listTab }),
       N.api.getStats(ui.direction)
     ]).then(function (res) {
       if (t !== token) return;
@@ -163,21 +183,20 @@
       lastList = list;
       renderPill(res[1]);
       renderFilters();
+      renderTabs(res[1]);
       N.app.setRailBadge(res[1].unread);
       if (!list.length) {
-        var filtered = N.ui.filters.count() || ui.onlyAwaiting || (N.app.query || '').trim();
+        var filtered = N.ui.filters.count() || ui.onlyAwaiting || (N.app.query || '').trim() || (ui.listTab && ui.listTab !== 'all');
         listEl.innerHTML = '<div class="empty-state empty-state--list">' + N.illustrations.notFound +
           '<h3>' + (filtered ? 'Нет диалогов по выбранным фильтрам' : 'Диалогов пока нет') + '</h3>' +
           (filtered ? '<button type="button" class="btn btn--soft" data-action="reset-filters">Сбросить фильтры</button>' : '') + '</div>';
         return;
       }
       var pinned = list.filter(function (d) { return d.pinned; });
-      var closed = list.filter(function (d) { return !d.pinned && d.status === 'closed'; });
-      var rest = list.filter(function (d) { return !d.pinned && d.status !== 'closed'; });
+      var rest = list.filter(function (d) { return !d.pinned; });
       var html = '';
       if (pinned.length) html += '<div class="list-label" role="presentation">' + N.icon('pin', 14) + 'Закреплённые</div>' + pinned.map(rowHtml).join('');
       if (rest.length) html += (pinned.length ? '<div class="list-label" role="presentation">Все диалоги</div>' : '') + rest.map(rowHtml).join('');
-      if (closed.length) html += '<div class="list-label" role="presentation">Закрытые</div>' + closed.map(rowHtml).join('');
       var focusedId = document.activeElement && document.activeElement.closest && document.activeElement.closest('.chat-row') ? document.activeElement.closest('.chat-row').dataset.id : null;
       var st = listEl.scrollTop;
       listEl.innerHTML = html;
