@@ -47,7 +47,7 @@
   --focus:0 0 0 3px rgba(61,72,242,.22);
   --row-active-bg:var(--surface-2);   /* обнулить подсветку активной строки: transparent */
   --row-hover-bg:var(--surface-2);
-  --font:'Unbounded','Segoe UI',Roboto,Arial,sans-serif;
+  --font:'Onest','Segoe UI',Roboto,Arial,sans-serif;
   --ease:cubic-bezier(.2,.8,.2,1);
 
   /* производные (используются компонентами) */
