@@ -147,3 +147,47 @@
     return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   };
 })();
+
+/* Nexus — темы интерфейса. Применяются как можно раньше (ns.js грузится первым), чтобы не было вспышки. */
+(function (N) {
+  'use strict';
+  var KEY = 'nexus:theme';
+  var LIST = [
+    { id: 'light', name: 'Nexus', hint: 'Светлая, бренд' },
+    { id: 'dark', name: 'Полночь', hint: 'Тёмная' },
+    { id: 'system', name: 'Системная', hint: 'Как в ОС' },
+    { id: 'graphite', name: 'Графит', hint: 'Монохром' },
+    { id: 'mint', name: 'Мята', hint: 'Зелёная' },
+    { id: 'sunset', name: 'Закат', hint: 'Тёплая' },
+    { id: 'sakura', name: 'Сакура', hint: 'Розовая' }
+  ];
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function get() { try { return localStorage.getItem(KEY) || 'light'; } catch (e) { return 'light'; } }
+  function resolve(id) { return id === 'system' ? (mq && mq.matches ? 'dark' : 'light') : id; }
+  function apply(id) {
+    var r = resolve(id || get());
+    if (r === 'light') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', r);
+  }
+  function set(id) {
+    if (!LIST.some(function (t) { return t.id === id; })) return;
+    try { localStorage.setItem(KEY, id); } catch (e) { /* ignore */ }
+    apply(id);
+  }
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (get() === 'system') apply('system'); });
+  apply();
+
+  /** HTML сетки выбора темы для поповера; клик → data-action="theme" data-theme-id. */
+  function pickerHtml() {
+    var cur = get();
+    return '<div class="theme-grid" role="radiogroup" aria-label="Тема оформления">' + LIST.map(function (t) {
+      return '<button type="button" class="theme-card" role="radio" aria-checked="' + (t.id === cur) + '" data-action="theme" data-theme-id="' + t.id + '">' +
+        '<span class="theme-card__swatch sw-' + t.id + '"><i></i><i></i></span>' +
+        '<span class="theme-card__name">' + N.esc(t.name) + '</span><span class="theme-card__hint">' + N.esc(t.hint) + '</span></button>';
+    }).join('') + '</div>';
+  }
+
+  N.theme = { list: LIST, get: get, set: set, apply: apply, pickerHtml: pickerHtml,
+    name: function (id) { var t = LIST.find(function (x) { return x.id === id; }); return t ? t.name : id; } };
+})(window.Nexus);

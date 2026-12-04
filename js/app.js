@@ -138,6 +138,7 @@
       '<div class="profile-card__role">' + N.esc(acc.role) + ' · ' + N.esc(acc.login) + '</div></div></div>' +
       '<div class="menu-sep"></div><div class="menu" role="menu">' +
       N.ui.mi('profile', 'user', 'Профиль') +
+      N.ui.mi('theme-menu', 'sparkles', 'Тема оформления', { hint: N.theme.name(N.theme.get()), chevron: true }) +
       '<button type="button" class="menu-item" role="menuitemcheckbox" aria-checked="' + on + '" data-action="demo-toggle">' + N.icon('sparkles', 18) +
       '<span class="menu-item__body"><span class="menu-item__label">Демо: входящие сообщения</span><span class="menu-item__hint">Новое сообщение каждые 40–70 с</span></span>' +
       '<span class="switch' + (on ? ' is-on' : '') + '" aria-hidden="true"></span></button>' +
@@ -147,11 +148,22 @@
       N.ui.mi('logout', 'logout', 'Выйти', { danger: true }) + '</div>';
   }
 
+  function themeMenuHtml() {
+    return '<div class="pop-head"><button type="button" class="icon-btn" data-action="theme-back" aria-label="Назад">' + N.icon('chevronLeft', 18) + '</button>' +
+      '<span class="pop-title" style="margin-right:auto">Тема оформления</span></div>' + N.theme.pickerHtml();
+  }
+
   function openProfileMenu(anchor) {
     N.popover.open(anchor, {
       html: profileMenuHtml(), placement: 'bottom-end', className: 'profile-pop', role: 'menu', label: 'Меню профиля',
       onAction: function (action, t, e, h) {
         if (action === 'profile') { h.close(); N.toast.info('Профиль — раздел появится после подключения бэкенда', 'user'); }
+        else if (action === 'theme-menu') h.setContent(themeMenuHtml());
+        else if (action === 'theme') {
+          N.theme.set(t.dataset.themeId);
+          h.setContent(themeMenuHtml());
+        }
+        else if (action === 'theme-back') h.setContent(profileMenuHtml());
         else if (action === 'demo-toggle') {
           app.updateUi({ demoIncoming: !app.ui.demoIncoming });
           h.setContent(profileMenuHtml());
