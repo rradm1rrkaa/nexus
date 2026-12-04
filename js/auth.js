@@ -27,8 +27,9 @@
     initLoginPage: function () {
       if (auth.getSession()) { location.replace('app.html'); return; }
       var form = N.$('#loginForm'), login = N.$('#login'), pass = N.$('#password'), err = N.$('#loginError'), demo = N.$('#demoList');
-      // живой логотип: человек бесконечно поднимается по ступеням
-      if (N.climber) N.climber.mount(N.$('#loginLogo')); else N.$('#loginLogo').innerHTML = N.logo(110, true);
+      N.$('#loginLogo').innerHTML = N.logo(72, true);
+      // левая половина экрана: человек бесконечно поднимается, ступени появляются по ходу
+      if (N.climber && N.$('#loginHero')) N.climber.mountPanel(N.$('#loginHero'));
       var lt = N.$('#loginTheme');
       if (lt) {
         lt.innerHTML = N.theme.toggleHtml();

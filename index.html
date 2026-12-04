@@ -14,7 +14,15 @@
 </head>
 <body class="login-page">
   <span id="loginTheme" class="login-theme"></span>
-  <main class="login">
+  <main class="login login--split">
+    <aside class="login-hero" aria-label="STEP Nexus">
+      <div class="login-hero__scene" id="loginHero"></div>
+      <div class="login-hero__text">
+        <p class="login-hero__brand">STEP <b>Nexus</b></p>
+        <p class="login-hero__tag">Шаг за шагом — к каждому студенту и родителю. WhatsApp, Telegram и внутренний чат в одном окне.</p>
+      </div>
+    </aside>
+    <section class="login-side">
     <div class="login-card">
       <div class="login-card__brand">
         <span id="loginLogo" class="login-card__logo"></span>
@@ -42,6 +50,7 @@
         <p class="demo-access__hint">Клик по карточке заполнит поля и выполнит вход</p>
       </div>
     </div>
+    </section>
   </main>
 
   <script src="js/ns.js"></script>

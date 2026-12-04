@@ -567,3 +567,23 @@ body.login-page{min-height:100vh;display:grid;place-items:center;background:var(
 .login-theme .icon-btn{background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);width:42px;height:42px}
 /* живой логотип на экране входа */
 .login-card__logo svg{display:block;width:132px;height:auto;margin:0 auto;border-radius:0 0 14px 14px}
+
+/* ---------- экран входа на две половины: слева восхождение, справа форма ---------- */
+body.login-page:has(.login--split){padding:0;background:var(--bg)}
+.login--split{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);place-items:stretch}
+.login-hero{position:relative;overflow:hidden;background:linear-gradient(160deg,#4A55F5 0%,#3D48F2 45%,#3139D6 100%);color:#fff;min-height:100%}
+.login-hero__scene{position:absolute;inset:0}
+.login-hero__scene svg{display:block;width:100%;height:100%}
+.login-hero__text{position:absolute;left:clamp(24px,5vw,64px);top:clamp(24px,6vh,64px);right:24px;max-width:440px}
+.login-hero__brand{font-size:clamp(28px,3.2vw,44px);font-weight:300;letter-spacing:-.02em;margin:0 0 10px;line-height:1.05}
+.login-hero__brand b{font-weight:700}
+.login-hero__tag{font-size:clamp(14px,1.2vw,17px);line-height:1.5;opacity:.86;margin:0}
+.login-side{display:grid;place-items:center;padding:32px 24px;background:var(--chat-veil),url("../assets/img/bg.svg") center/cover no-repeat,var(--grad-app)}
+.login--split .login-theme{right:16px}
+@media (max-width:899px){
+  .login--split{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .login-hero{height:min(30vh,240px)}
+  .login-hero__text{display:none}
+  .login--split .login-card__logo{display:none}
+  .login-side{padding:20px 16px 28px}
+}

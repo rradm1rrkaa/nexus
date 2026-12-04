@@ -40,13 +40,14 @@
   }
 
   /** Поза в момент t: всё в координатах плашки. */
-  function pose(t) {
+  function pose(t, hx) {
+    var HXc = hx == null ? HX : hx;
     var n = Math.floor(t), p = t - n;
-    var camX = t * PITCH + FOOT_X + HIP_AHEAD - HX, camY = -t * RISE - HIP_UP - HY;
+    var camX = t * PITCH + FOOT_X + HIP_AHEAD - HXc, camY = -t * RISE - HIP_UP - HY;
     function sx(x) { return x - camX; }
     function sy(y) { return y - camY; }
     var bob = -1.6 * Math.sin(2 * Math.PI * p);
-    var hip = [HX, HY + bob];
+    var hip = [HXc, HY + bob];
     // опорная нога стоит на ступени n+1, переносимая идёт со ступени n на n+2
     var stance = [sx((n + 1) * PITCH + FOOT_X), sy(-(n + 1) * RISE - ANKLE)];
     var e = smooth(p);
@@ -78,13 +79,14 @@
   }
 
   /** Внутренности плашки (без обёртки <svg>). */
-  function scene(t) {
-    var P = pose(t), out = '';
+  function scene(t, o) {
+    o = o || {};
+    var vw = o.vw || VW, P = pose(t, o.hx), out = '';
     // ступени: от двух позади до пяти впереди
-    for (var i = P.n - 2; i <= P.n + 6; i++) {
+    for (var i = P.n - 12; i <= P.n + 16; i++) {
       var x0 = P.sx(i * PITCH), top = P.sy(-i * RISE);
-      if (x0 > VW + 10 || x0 + BAR < -10) continue;
-      var aIn = clamp((VW - 4 - x0) / 40, 0, 1);          // появление справа
+      if (x0 > vw + 10 || x0 + BAR < -10) continue;
+      var aIn = clamp((vw - 4 - x0) / 40, 0, 1);          // появление справа
       var aOut = clamp((x0 + BAR - 4) / 40, 0, 1);       // уход влево
       var a = Math.min(aIn, aOut), rise = (1 - aIn) * 34;
       if (a <= 0.01) continue;
@@ -136,7 +138,36 @@
     return { stop: function () { stopped = true; root.cancelAnimationFrame(raf); } };
   }
 
-  var api = { svg: svg, scene: scene, mount: mount, W: W, H: H };
+  /** Большая панель (половина экрана входа): сцена без плашки, ширина подстраивается под контейнер.
+      o: { stepMs, k } — k: масштаб человека (больше — крупнее). */
+  function mountPanel(el, o) {
+    o = o || {};
+    var k = o.k || 1.05, stepMs = o.stepMs || 700, g = null, vb = { w: W, h: H }, opt = {};
+    function layout() {
+      var w = el.clientWidth || 600, h = el.clientHeight || 800;
+      vb.h = H; vb.w = Math.round(H * w / h);
+      opt = { vw: vb.w / k, hx: (vb.w / k) * (w < 700 ? 0.32 : 0.34) };
+      el.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vb.w + ' ' + vb.h + '" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">' +
+        '<g transform="translate(0 ' + (H * 0.62 - 105 * k).toFixed(1) + ') scale(' + k + ')" data-scene="1"></g></svg>';
+      g = el.querySelector('[data-scene]');
+    }
+    layout();
+    var reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !root.requestAnimationFrame) { g.innerHTML = scene(0.35, opt); return { stop: function () {} }; }
+    var t0 = null, raf = 0, stopped = false;
+    function frame(ts) {
+      if (stopped) return;
+      if (t0 === null) t0 = ts - 0.35 * stepMs;
+      g.innerHTML = scene(((ts - t0) / stepMs) % 1000, opt);
+      raf = root.requestAnimationFrame(frame);
+    }
+    raf = root.requestAnimationFrame(frame);
+    var rt = 0;
+    root.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(layout, 120); });
+    return { stop: function () { stopped = true; root.cancelAnimationFrame(raf); } };
+  }
+
+  var api = { svg: svg, scene: scene, mount: mount, mountPanel: mountPanel, W: W, H: H };
   if (root.Nexus) root.Nexus.climber = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
