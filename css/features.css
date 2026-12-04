@@ -423,13 +423,15 @@ textarea.input{min-height:96px;padding-top:10px;padding-bottom:10px;resize:verti
 .join-state__icon.is-wait{background:var(--surface-2);color:var(--blue-600);box-shadow:none}
 
 /* ---------- растягиваемый список чатов ---------- */
-.side-resizer{position:absolute;top:0;bottom:0;right:-5px;width:10px;z-index:6;cursor:col-resize;touch-action:none}
-.side-resizer::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;background:transparent;transition:background .15s}
-.side-resizer:hover::after,.side-resizer:focus-visible::after,.side-resizer.is-drag::after{background:var(--blue-600)}
-.side-resizer:focus-visible{outline:none}
+.col-resizer{position:absolute;top:0;bottom:0;width:10px;z-index:6;cursor:col-resize;touch-action:none}
+.col-resizer--right{right:-5px}
+.col-resizer--left{left:-5px}
+.col-resizer::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;background:transparent;transition:background .15s}
+.col-resizer:hover::after,.col-resizer:focus-visible::after,.col-resizer.is-drag::after{background:var(--blue-600)}
+.col-resizer:focus-visible{outline:none}
 body.is-resizing{cursor:col-resize;user-select:none}
 body.is-resizing iframe,body.is-resizing video{pointer-events:none}
-@media (max-width:899px){.side-resizer{display:none}}
+@media (max-width:899px){.col-resizer{display:none}}
 
 /* ---------- закрытый диалог: ввод недоступен ---------- */
 .composer__inner{position:relative}
@@ -485,3 +487,14 @@ body.is-resizing iframe,body.is-resizing video{pointer-events:none}
 .wa-linked .demo-card__role{display:inline-flex;align-items:center;gap:5px}
 .wa-linked .demo-card__role .ic{color:var(--wa)}
 .login-form[hidden]+.wa-linked{display:none}
+
+/* Композер в узкой ленте (широкие боковые колонки): прячем подписи, чтобы поле ввода оставалось удобным */
+.composer{container-type:inline-size}
+@container (max-width:680px){
+  .send-btn__label{display:none}
+  .send-btn{padding:0 12px}
+  .composer__row{gap:6px}
+}
+@container (max-width:520px){
+  .via-btn__label{display:none}
+}

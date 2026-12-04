@@ -279,56 +279,75 @@
   }
 
 
-  /* ---------- растягиваемый список чатов ----------
-     Тянуть правый край списка мышью/пальцем, стрелки ←/→ (Shift — шаг 40 px), Home/End, двойной клик — по умолчанию.
-     Ширина хранится в localStorage (nexus:sideW) и применяется через CSS-переменную --side-w. */
-  var SIDE_KEY = 'nexus:sideW', SIDE_MIN = 260;
-  function sideMax() { return Math.max(SIDE_MIN, Math.min(640, window.innerWidth - 520)); }
-  function setSideW(w, save) {
-    var el = N.$('#app'), r = N.$('.side-resizer');
-    if (w == null) { el.style.removeProperty('--side-w'); try { localStorage.removeItem(SIDE_KEY); } catch (e) { /* ignore */ } }
-    else {
-      w = Math.round(Math.max(SIDE_MIN, Math.min(sideMax(), w)));
-      el.style.setProperty('--side-w', w + 'px');
-      if (save) try { localStorage.setItem(SIDE_KEY, String(w)); } catch (e) { /* ignore */ }
-    }
-    if (r) { var cur = N.$('.sidebar').getBoundingClientRect().width; r.setAttribute('aria-valuenow', String(Math.round(cur))); r.setAttribute('aria-valuemax', String(sideMax())); }
-  }
-  function initSideResizer() {
-    var side = N.$('.sidebar'); if (!side || N.$('.side-resizer', side)) return;
+  /* ---------- растягиваемые колонки: список чатов и профиль контакта ----------
+     Тянуть край мышью/пальцем, стрелки ←/→ (Shift — шаг 40 px), Home/End, двойной клик — ширина по умолчанию.
+     Ширина хранится в localStorage и применяется через CSS-переменную на #app. */
+  function makeResizer(o) {
+    var host = N.$(o.host); if (!host || N.$('.col-resizer', host)) return;
+    var app_ = N.$('#app');
     var h = document.createElement('div');
-    h.className = 'side-resizer'; h.tabIndex = 0;
+    h.className = 'col-resizer col-resizer--' + o.edge + ' ' + (o.cls || ''); h.tabIndex = 0;
     h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical');
-    h.setAttribute('aria-label', 'Ширина списка чатов'); h.setAttribute('aria-valuemin', String(SIDE_MIN));
+    h.setAttribute('aria-label', o.label); h.setAttribute('aria-valuemin', String(o.min));
     h.title = 'Потяните, чтобы изменить ширину. Двойной клик — по умолчанию';
-    side.appendChild(h);
-    var saved = null; try { saved = Number(localStorage.getItem(SIDE_KEY)) || null; } catch (e) { saved = null; }
-    if (saved) setSideW(saved, false); else setSideW(null);
+    host.appendChild(h);
+    // содержимое колонки перерисовывается через innerHTML — возвращаем ручку на место
+    if (window.MutationObserver) new MutationObserver(function () { if (h.parentNode !== host) host.appendChild(h); }).observe(host, { childList: true });
+    var sign = o.edge === 'right' ? 1 : -1;   // левый край: тянем влево — колонка шире
+    function width() { return host.getBoundingClientRect().width; }
+    function set(w, save) {
+      if (w == null) { app_.style.removeProperty(o.cssVar); try { localStorage.removeItem(o.key); } catch (e) { /* ignore */ } }
+      else {
+        w = Math.round(Math.max(o.min, Math.min(o.max(), w)));
+        app_.style.setProperty(o.cssVar, w + 'px');
+        if (save) try { localStorage.setItem(o.key, String(w)); } catch (e) { /* ignore */ }
+      }
+      h.setAttribute('aria-valuenow', String(Math.round(width()))); h.setAttribute('aria-valuemax', String(o.max()));
+    }
+    var saved = null; try { saved = Number(localStorage.getItem(o.key)) || null; } catch (e) { saved = null; }
+    if (saved) set(saved, false); else set(null);
     var startX = 0, startW = 0;
-    function move(e) { setSideW(startW + (e.clientX - startX), false); }
+    function move(e) { set(startW + sign * (e.clientX - startX), false); }
     function up() {
       h.classList.remove('is-drag'); document.body.classList.remove('is-resizing');
       document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
-      setSideW(side.getBoundingClientRect().width, true);
+      set(width(), true);
     }
     h.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return;
       e.preventDefault();
-      startX = e.clientX; startW = side.getBoundingClientRect().width;
+      startX = e.clientX; startW = width();
       h.classList.add('is-drag'); document.body.classList.add('is-resizing');
       document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
     });
-    h.addEventListener('dblclick', function () { setSideW(null); });
+    h.addEventListener('dblclick', function () { set(null); });
     h.addEventListener('keydown', function (e) {
-      var w = side.getBoundingClientRect().width, step = e.shiftKey ? 40 : 10;
-      if (e.key === 'ArrowLeft') setSideW(w - step, true);
-      else if (e.key === 'ArrowRight') setSideW(w + step, true);
-      else if (e.key === 'Home') setSideW(SIDE_MIN, true);
-      else if (e.key === 'End') setSideW(sideMax(), true);
+      var w = width(), step = e.shiftKey ? 40 : 10;
+      if (e.key === 'ArrowLeft') set(w - sign * step, true);
+      else if (e.key === 'ArrowRight') set(w + sign * step, true);
+      else if (e.key === 'Home') set(o.min, true);
+      else if (e.key === 'End') set(o.max(), true);
       else return;
       e.preventDefault();
     });
-    window.addEventListener('resize', function () { var v = N.$('#app').style.getPropertyValue('--side-w'); if (v) setSideW(parseFloat(v), false); });
+    window.addEventListener('resize', function () { var v = app_.style.getPropertyValue(o.cssVar); if (v) set(parseFloat(v), false); });
+  }
+
+  function initResizers() {
+    var CHAT_MIN = 520;   // лента сообщений не уже этого
+    function sideW() { var s = N.$('.sidebar'); return s ? s.getBoundingClientRect().width : 0; }
+    function panelDocked() { return window.innerWidth >= 1280; }
+    function panelW() { var p = N.$('.contact-panel'); return panelDocked() && app.panelOpen && p ? p.getBoundingClientRect().width : 0; }
+    makeResizer({
+      host: '.sidebar', edge: 'right', key: 'nexus:sideW', cssVar: '--side-w', min: 260, cls: 'side-resizer',
+      label: 'Ширина списка чатов',
+      max: function () { return Math.max(260, Math.min(640, window.innerWidth - CHAT_MIN - 100 - panelW())); }
+    });
+    makeResizer({
+      host: '.contact-panel', edge: 'left', key: 'nexus:panelW', cssVar: '--panel-w', min: 280,
+      label: 'Ширина профиля контакта',
+      max: function () { return panelDocked() ? Math.max(280, Math.min(560, window.innerWidth - sideW() - CHAT_MIN)) : Math.max(280, Math.min(560, window.innerWidth - 80)); }
+    });
   }
 
   app.init = function () {
@@ -367,7 +386,7 @@
       N.store.subscribe('reset', function () { location.reload(); });
       N.demo.start();
       document.body.classList.add('is-ready');
-      initSideResizer();
+      initResizers();
       // вход по номеру WhatsApp: настоящая отправка и приём через сервер
       if (app.account.wa && N.waBridge) {
         N.waBridge.start(app.account);

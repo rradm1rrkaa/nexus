@@ -66,6 +66,7 @@
       '</div>';
     el = N.$('#composer', slot);
     ta = N.$('#composerInput', slot);
+    if (placeholderRO) { placeholderRO.disconnect(); placeholderRO.observe(ta); }
     fileInput = N.$('#composerFile', slot);
     ta.value = d.draft || '';
     autosize();
@@ -143,9 +144,16 @@
     b.innerHTML = N.icon(N.channels.icon(state.via), 16) + '<span class="via-btn__label">' + (state.via === 'nexus' ? 'Nexus' : N.channels.title(state.via)) + '</span>' + N.icon('chevronDown', 12);
     b.setAttribute('aria-label', 'Канал ответа: ' + N.channels.title(state.via));
     b.hidden = state.mode === 'note';
-    // на узком экране канал и так виден на кнопке слева — подсказка короткая
-    if (ta && state.mode !== 'note') ta.placeholder = window.innerWidth <= 640 ? 'Сообщение' : state.via === 'nexus' ? 'Сообщение внутри Nexus' : 'Сообщение в ' + N.channels.title(state.via);
+    fitPlaceholder();
   }
+  /** Канал и так виден на кнопке слева: если поле узкое (телефон, широкие боковые колонки), подсказка короткая. */
+  function fitPlaceholder() {
+    if (!ta || state.mode === 'note') return;
+    var full = state.via === 'nexus' ? 'Сообщение внутри Nexus' : 'Сообщение в ' + N.channels.title(state.via);
+    var w = ta.clientWidth || window.innerWidth;
+    ta.placeholder = window.innerWidth <= 640 || w < 230 ? 'Сообщение' : full;
+  }
+  if (window.ResizeObserver) var placeholderRO = new ResizeObserver(function () { fitPlaceholder(); });
   function setVia(v) { state.via = v; viaByDialog[d.id] = v; renderBars(); if (ta) ta.focus(); }
   function openVia(anchor) {
     var hints = { whatsapp: d.phone ? N.fmtPhone(d.phone) : 'номер не указан', telegram: d.telegram ? '@' + d.telegram : 'через бота', nexus: 'личный кабинет, без мессенджера' };
