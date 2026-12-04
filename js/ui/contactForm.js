@@ -31,24 +31,24 @@
     var dir = N.app.directory;
     return '<form class="form-grid" id="contactForm" novalidate>' +
       '<div class="form-section">' + N.icon('user', 14) + 'Основное</div>' +
-      '<label class="field field--wide" for="cf_name"><span>ФИО</span><input class="input" id="cf_name" name="name" value="' + N.esc(c.name || '') + '" placeholder="Например: Серикбаев Арман Нурланович" autocomplete="off" autofocus></label>' +
-      '<label class="field" for="cf_phone"><span>Телефон</span><input class="input" id="cf_phone" name="phone" inputmode="tel" value="' + N.esc(c.phone ? N.fmtPhone(c.phone) : '') + '" placeholder="+7 7__ ___ __ __"></label>' +
+      '<label class="field field--wide" for="cf_name"><span>ФИО</span><input class="input" id="cf_name" name="name" maxlength="100" value="' + N.esc(c.name || '') + '" placeholder="Например: Серикбаев Арман Нурланович" autocomplete="off" autofocus></label>' +
+      '<label class="field" for="cf_phone"><span>Телефон</span><input class="input" id="cf_phone" name="phone" type="tel" inputmode="numeric" maxlength="16" autocomplete="off" value="' + N.esc(c.phone ? N.fmtPhone(c.phone) : '') + '" placeholder="+7 7__ ___ __ __"></label>' +
       '<div class="field"><span>Роль</span>' + rolePick(c.role || 'student') + '</div>' +
       '<div class="field"><span>Мессенджер для переписки</span>' + channelPick(c.channel || 'whatsapp') + '</div>' +
-      '<label class="field" for="cf_telegram" data-field="tg"' + ((c.channel || 'whatsapp') === 'telegram' ? '' : ' hidden') + '><span>Telegram <span class="field__hint">username без @</span></span><input class="input" id="cf_telegram" name="telegram" value="' + N.esc(c.telegram || '') + '" placeholder="username"></label>' +
-      '<label class="field field--wide" for="cf_child" data-field="child"' + (c.role === 'parent' ? '' : ' hidden') + '><span>ФИО ученика</span><input class="input" id="cf_child" name="childName" value="' + N.esc(c.childName || '') + '"></label>' +
+      '<label class="field" for="cf_telegram" data-field="tg"' + ((c.channel || 'whatsapp') === 'telegram' ? '' : ' hidden') + '><span>Telegram <span class="field__hint">username без @</span></span><input class="input" id="cf_telegram" name="telegram" maxlength="32" autocapitalize="none" autocomplete="off" spellcheck="false" value="' + N.esc(c.telegram || '') + '" placeholder="username"></label>' +
+      '<label class="field field--wide" for="cf_child" data-field="child"' + (c.role === 'parent' ? '' : ' hidden') + '><span>ФИО ученика</span><input class="input" id="cf_child" name="childName" maxlength="100" value="' + N.esc(c.childName || '') + '"></label>' +
 
       '<div class="form-section">' + N.icon('graduation', 14) + 'Учёба</div>' +
       '<label class="field" for="cf_track"><span>Направление</span>' + sel('track', dir.tracks.map(function (t) { return { v: t, l: t }; }), c.track || dir.tracks[1]) + '</label>' +
       '<label class="field" for="cf_course"><span>Курс</span>' + sel('course', dir.courses.map(function (x) { return { v: x, l: x + ' курс' }; }), c.course || 1) + '</label>' +
-      '<label class="field" for="cf_group"><span>Учебная группа</span><input class="input input--sm" id="cf_group" name="group" value="' + N.esc(c.group || '') + '" placeholder="Например, 252Р"></label>' +
+      '<label class="field" for="cf_group"><span>Учебная группа</span><input class="input input--sm" id="cf_group" name="group" maxlength="12" value="' + N.esc(c.group || '') + '" placeholder="Например, 252Р"></label>' +
       '<label class="field" for="cf_source"><span>Источник</span>' + sel('leadSource', dir.leadSources.map(function (x) { return { v: x, l: x }; }), c.leadSource || 'Звонок') + '</label>' +
       (isNew && groups.length ? '<div class="field field--wide"><span>Добавить в группы</span><div class="seg-pick">' + groups.map(function (g) {
         return '<label class="seg-pick__opt"><input type="checkbox" name="groupIds" value="' + g.id + '">' + N.icon('usersRound', 15) + N.esc(g.name) + '</label>';
       }).join('') + '</div></div>' : '') +
 
       '<div class="form-section">' + N.icon('shield', 14) + 'Персональные данные</div>' +
-      '<label class="field" for="cf_email"><span>E-mail</span><input class="input input--sm" id="cf_email" name="email" type="email" value="' + N.esc(c.email || '') + '" placeholder="name@mail.kz"></label>' +
+      '<label class="field" for="cf_email"><span>E-mail</span><input class="input input--sm" id="cf_email" name="email" type="email" inputmode="email" maxlength="254" autocapitalize="none" spellcheck="false" value="' + N.esc(c.email || '') + '" placeholder="name@mail.kz"></label>' +
       '<label class="field" for="cf_birth"><span>Дата рождения</span><input class="input input--sm" id="cf_birth" name="birthDate" type="date" value="' + N.esc(c.birthDate || '') + '"></label>' +
       consentBox('consentPd', c.consent ? c.consent.pd : isNew, 'Согласие на обработку персональных данных', 'Получено от контакта (устно, в мессенджере или письменно). Без него контакт создать нельзя.') +
       consentBox('consentMailing', c.consent ? c.consent.mailing : isNew, 'Согласие на рассылки', 'Без него контакт не попадёт в массовые рассылки (opt-in WhatsApp Business).') +
@@ -79,7 +79,8 @@
     else if (digits && !(digits.length === 11 || digits.length === 10)) bad = ['phone', 'Проверьте номер телефона'];
     else if (v.channel === 'telegram' && !v.telegram && !digits) bad = ['telegram', 'Для Telegram укажите username или телефон'];
     else if (v.role === 'parent' && !v.childName) bad = ['childName', 'Укажите ФИО ученика'];
-    else if (v.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)) bad = ['email', 'Проверьте e-mail'];
+    else if (v.telegram && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(v.telegram)) bad = ['telegram', 'Username Telegram: 5–32 символа, латиница, цифры и «_», начинается с буквы'];
+    else if (v.email && !/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v.email)) bad = ['email', 'Проверьте e-mail: латиница, формат name@mail.kz'];
     else if (!v.consent.pd) bad = ['consentPd', 'Без согласия на обработку персональных данных контакт сохранить нельзя'];
     if (bad) {
       err.textContent = bad[1]; err.hidden = false;
@@ -89,6 +90,16 @@
     err.hidden = true;
     if (digits.length === 10) v.phone = '7' + digits;
     return true;
+  }
+
+  /* Маски ввода: телефон — только цифры (+7 XXX XXX XX XX, не больше 11 цифр), e-mail — без пробелов и кириллицы,
+     username Telegram — латиница, цифры и «_», до 32 символов. Курсор держим в конце: поля короткие. */
+  function onMaskInput(e) {
+    var t = e.target, v = t.value, nv = v;
+    if (t.name === 'phone') nv = N.maskPhone(v);
+    else if (t.name === 'email') nv = v.replace(/[^A-Za-z0-9._%+@-]/g, '').slice(0, 254);
+    else if (t.name === 'telegram') nv = v.replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 32);
+    if (nv !== v) t.value = nv;
   }
 
   function bindToggles(e, h) {
@@ -110,7 +121,7 @@
         foot: '<span class="modal__foot-note">' + N.icon('lock', 12) + ' Данные видят только сотрудники</span>' +
           '<button type="button" class="btn btn--ghost" data-action="modal-close">Отмена</button>' +
           '<button type="button" class="btn btn--primary" data-action="save">' + N.icon('check', 16) + 'Создать и открыть чат</button>',
-        onChange: bindToggles,
+        onChange: bindToggles, onInput: onMaskInput,
         onSubmit: function (f, h) { submitNew(h, dir); },
         onAction: function (a, t, e, h) { if (a === 'save') submitNew(h, dir); }
       });
@@ -145,7 +156,7 @@
         html: formHtml(c, [], false),
         foot: '<button type="button" class="btn btn--ghost" data-action="modal-close">Отмена</button>' +
           '<button type="button" class="btn btn--primary" data-action="save">' + N.icon('check', 16) + 'Сохранить</button>',
-        onChange: bindToggles,
+        onChange: bindToggles, onInput: onMaskInput,
         onSubmit: function (f, h) { submitEdit(h, id); },
         onAction: function (a, t, e, h) { if (a === 'save') submitEdit(h, id); }
       });

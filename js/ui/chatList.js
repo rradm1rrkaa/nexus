@@ -113,7 +113,7 @@
     else if (m.type === 'file') { icon = 'file'; text = 'Файл: ' + (m.attachment && m.attachment.name); }
     else if (m.type === 'voice') { icon = 'mic'; text = 'Голосовое ' + N.fmtDuration(m.attachment.duration) + (m.transcript ? ' · ' + m.transcript : ''); }
     else if (m.type === 'video_note') { icon = 'circleVideo'; text = 'Видеосообщение ' + N.fmtDuration(m.attachment.duration); }
-    else if (m.type === 'sticker') { icon = 'sticker'; text = m.attachment && m.attachment.kind === 'audio_sticker' ? 'Аудиостикер: ' + m.attachment.name : 'Стикер'; }
+    else if (m.type === 'sticker') { icon = 'sticker'; text = 'Стикер'; }
     var who = m.senderName ? '<span class="chat-row__who">' + N.esc(N.firstName(m.senderName.split(/\s+/)[1] || m.senderName)) + ':</span>' : '';
     return { cls: '', html: ticksHtml(m) + who + (icon ? N.icon(icon, 15, 'chat-row__type') : '') + '<span class="txt">' + N.esc(text) + '</span>' };
   }

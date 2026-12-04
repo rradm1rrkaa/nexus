@@ -40,7 +40,37 @@
       '</section>';
   }
 
+  /* ---------- аккаунт, вошедший по номеру WhatsApp: настоящее подключение ---------- */
+  function liveHtml() {
+    var i = N.waBridge.info(), ok = i.state === 'open';
+    return '<section class="int-card int-card--wa int-card--wide"><header class="int-card__head"><span class="int-card__logo int-card__logo--wa">' + N.icon('whatsapp', 22) + '</span>' +
+      '<div><h3>WhatsApp · ' + N.esc(N.fmtPhone('+' + (i.phone || ''))) + '</h3><span class="int-state' + (ok ? ' is-on' : ' is-off') + '">' + N.esc(i.label) + '</span></div></header>' +
+      '<dl class="kv"><dt>Имя в WhatsApp</dt><dd>' + N.esc(i.name || '—') + '</dd><dt>Сервер</dt><dd class="ct-mono">' + N.esc(i.server || '—') + '</dd><dt>Режим</dt><dd>Связанное устройство (как WhatsApp Web)</dd></dl>' +
+      '<ul class="int-list">' +
+      '<li>' + N.icon('check', 14) + 'Сообщения из Nexus уходят собеседнику в WhatsApp с вашего номера и видны у вас в телефоне.</li>' +
+      '<li>' + N.icon('check', 14) + 'Новые сообщения из WhatsApp (текст, голосовые, кружки, стикеры, фото, файлы) появляются в Nexus. Новый номер — новый контакт.</li>' +
+      '<li>' + N.icon('check', 14) + 'Старые чаты не переносятся.</li>' +
+      '<li>' + N.icon('info', 14) + 'Группы Nexus и Telegram работают внутри Nexus, в WhatsApp не уходят.</li></ul>' +
+      '<p class="int-note">' + N.icon('info', 13) + 'Отвязать номер можно и с телефона: WhatsApp → Настройки → Связанные устройства.</p>' +
+      '</section>';
+  }
+  function openLive() {
+    var h = N.modal.open({
+      title: 'WhatsApp', icon: 'whatsapp', size: 'md', html: liveHtml(),
+      foot: '<button type="button" class="btn btn--ghost btn--danger-text" data-action="wa-unlink">' + N.icon('x', 16) + 'Отвязать номер</button><button type="button" class="btn btn--primary" data-action="modal-close">Готово</button>',
+      onClose: function () { if (unsub) unsub(); },
+      onAction: function (a) {
+        if (a !== 'wa-unlink') return;
+        N.modal.confirm({ title: 'Отвязать номер от Nexus?', danger: true, okLabel: 'Отвязать',
+          text: 'Nexus перестанет получать и отправлять сообщения WhatsApp, переписка в этом браузере удалится. На телефоне всё останется.',
+          onOk: function () { N.waBridge.unlink().then(function () { N.auth.logout(); }); } });
+      }
+    });
+    var unsub = N.store.subscribe('change', function () { if (h.isOpen()) h.setBody(liveHtml()); });
+  }
+
   function open() {
+    if (N.app && N.app.account && N.app.account.wa && N.waBridge) { openLive(); return; }
     N.api.getIntegrations().then(function (it) {
       N.modal.open({
         title: 'Интеграции', icon: 'plug', size: 'lg', html: html(it),

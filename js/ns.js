@@ -72,6 +72,19 @@
   };
 
   /* ---------- телефоны, имена, размеры ---------- */
+  /** Маска ввода телефона: только цифры, +7 XXX XXX XX XX (8… → 7…), не больше 11 цифр. */
+  N.maskPhone = function (v) {
+    var d = String(v || '').replace(/\D/g, '');
+    if (!d) return '';
+    if (d[0] === '8') d = '7' + d.slice(1); else if (d[0] !== '7') d = '7' + d;
+    d = d.slice(0, 11);
+    var out = '+7';
+    if (d.length > 1) out += ' ' + d.slice(1, 4);
+    if (d.length > 4) out += ' ' + d.slice(4, 7);
+    if (d.length > 7) out += ' ' + d.slice(7, 9);
+    if (d.length > 9) out += ' ' + d.slice(9, 11);
+    return out;
+  };
   N.fmtPhone = function (p) {
     var d = String(p || '').replace(/\D/g, '');
     if (d.length === 11) return '+' + (d[0] === '8' ? '7' : d[0]) + ' ' + d.slice(1, 4) + ' ' + d.slice(4, 7) + ' ' + d.slice(7, 9) + ' ' + d.slice(9, 11);
@@ -153,17 +166,23 @@
   'use strict';
   var KEY = 'nexus:theme';
   var LIST = [
-    { id: 'light', name: 'Nexus', hint: 'Светлая, бренд' },
-    { id: 'dark', name: 'Полночь', hint: 'Тёмная' },
-    { id: 'system', name: 'Системная', hint: 'Как в ОС' },
-    { id: 'graphite', name: 'Графит', hint: 'Монохром' },
-    { id: 'mint', name: 'Мята', hint: 'Зелёная' },
-    { id: 'sunset', name: 'Закат', hint: 'Тёплая' },
-    { id: 'sakura', name: 'Сакура', hint: 'Розовая' }
+    { id: 'light', name: 'Светлая', hint: 'Белые панели, синий STEP' },
+    { id: 'dark', name: 'Тёмная', hint: 'Графитовая, для вечера' },
+    { id: 'system', name: 'Системная', hint: 'Как в настройках устройства' },
+    { id: 'graphite', name: 'Графит', hint: 'Чёрно-белая' },
+    { id: 'paper', name: 'Бумага', hint: 'Тёплый фон, мягче для глаз' },
+    { id: 'pine', name: 'Хвоя', hint: 'Спокойная зелёная' },
+    { id: 'contrast', name: 'Контраст', hint: 'Максимальная читаемость' }
   ];
+  /* темы прошлых версий → ближайшие новые */
+  var RENAMED = { mint: 'pine', sunset: 'paper', sakura: 'light' };
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-  function get() { try { return localStorage.getItem(KEY) || 'light'; } catch (e) { return 'light'; } }
+  function get() {
+    var id; try { id = localStorage.getItem(KEY) || 'light'; } catch (e) { return 'light'; }
+    id = RENAMED[id] || id;
+    return LIST.some(function (t) { return t.id === id; }) ? id : 'light';
+  }
   function resolve(id) { return id === 'system' ? (mq && mq.matches ? 'dark' : 'light') : id; }
   function apply(id) {
     var r = resolve(id || get());
@@ -188,7 +207,16 @@
     }).join('') + '</div>';
   }
 
-  N.theme = { list: LIST, get: get, set: set, apply: apply, pickerHtml: pickerHtml,
+  function isDark() { var r = resolve(get()); return r === 'dark'; }
+  /** Быстрый переключатель «светлая ↔ тёмная» (кнопка в шапке и на экране входа). */
+  function toggle() { set(isDark() ? 'light' : 'dark'); }
+  /** Кнопка-переключатель; обработчик вешает вызывающий код (data-action="theme-toggle"). */
+  function toggleHtml(cls) {
+    var d = isDark();
+    return '<button type="button" class="icon-btn theme-toggle' + (cls ? ' ' + cls : '') + '" data-action="theme-toggle" aria-pressed="' + d + '" aria-label="' + (d ? 'Светлая тема' : 'Тёмная тема') + '" data-tip="' + (d ? 'Светлая тема' : 'Тёмная тема') + '">' + N.icon(d ? 'sun' : 'moon', 20) + '</button>';
+  }
+
+  N.theme = { list: LIST, get: get, set: set, apply: apply, pickerHtml: pickerHtml, isDark: isDark, toggle: toggle, toggleHtml: toggleHtml,
     name: function (id) { var t = LIST.find(function (x) { return x.id === id; }); return t ? t.name : id; } };
 })(window.Nexus);
 

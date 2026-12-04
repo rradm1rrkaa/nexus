@@ -10,7 +10,7 @@
     { id: 'study', l: 'Учёба и работа', list: '📚 📖 📝 ✏️ 🖊️ 📎 📌 📍 📅 📆 🗓️ ⏰ ⏳ ⌛ 🕐 🎓 🏫 🏆 🥇 🎯 💡 🔔 📣 📢 💻 🖥️ 📱 ☎️ 📞 📧 ✉️ 📄 📃 📑 🗂️ 📁 🧾 💳 💰 🧮 🔬 🎨 🎬 🎤 🎧' },
     { id: 'symbols', l: 'Символы', list: '✅ ☑️ ✔️ ❌ ❎ ⚠️ ❗ ❓ ‼️ ⁉️ 🔥 ⭐ 🌟 ✨ ⚡ 🎉 🎊 🎁 🎈 🚀 ➡️ ⬅️ ⬆️ ⬇️ 🔄 🆗 🆕 🆓 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪' }
   ];
-  var tab = 'emoji', stab = 'packs', h = null, ctx = null, fileImport = null, fileCreate = null, fileAudio = null;
+  var tab = 'emoji', stab = 'packs', h = null, ctx = null, fileImport = null, fileCreate = null;
 
   function recentEmoji() { try { return JSON.parse(localStorage.getItem('nexus:emojiRecent') || '[]'); } catch (e) { return []; } }
   function pushEmoji(e) {
@@ -35,48 +35,19 @@
   }
 
   function stickersHtml(data) {
-    var subs = [['recent', 'Недавние'], ['fav', 'Избранные'], ['mine', 'Мои'], ['packs', 'Наборы'], ['audio', 'Аудио']];
+    var subs = [['recent', 'Недавние'], ['fav', 'Избранные'], ['mine', 'Мои'], ['packs', 'Наборы']];
     var head = '<div class="pk-subtabs">' + subs.map(function (s) {
       return '<button type="button" class="chip" data-action="pk-stab" data-s="' + s[0] + '" aria-pressed="' + (stab === s[0]) + '">' + s[1] + '</button>';
-    }).join('') + '</div>';
+    }).join('') + '</div><div class="pk-tools"><button type="button" class="btn btn--primary btn--sm" data-action="pk-create">' + N.icon('plus', 14) + 'Создать стикер</button>' +
+      '<button type="button" class="btn btn--soft btn--sm" data-action="pk-import">' + N.icon('upload', 14) + 'Импорт .webp/.png</button></div>';
     var body = '';
     var grid = function (items, empty) { return items.length ? '<div class="pk-grid">' + items.map(function (s) { return stkBtn(s, data.favIds); }).join('') + '</div>' : '<div class="pk-empty">' + empty + '</div>'; };
     if (stab === 'recent') body = grid(data.recent, 'Здесь появятся стикеры, которые вы отправляли');
     if (stab === 'fav') body = grid(data.favorites, 'Нажмите звёздочку или ПКМ на стикере, чтобы добавить в избранное');
     if (stab === 'mine') body = grid(data.mine, 'Создайте стикер из фото или импортируйте файлы стикеров WhatsApp (.webp)');
     if (stab === 'packs') body = data.packs.map(function (p) { return '<div class="pk-sec">' + N.esc(p.name) + ' <span>' + p.items.length + '</span></div>' + grid(p.items, ''); }).join('');
-    if (stab === 'audio') {
-      body = '<div class="pk-tools"><button type="button" class="btn btn--primary btn--sm" data-action="pk-audio-import">' + N.icon('upload', 14) + 'Импорт своего аудио</button></div>' +
-        '<div class="pk-audio-grid">' + data.audioStickers.map(audioStickerBtn).join('') + '</div>';
-    } else {
-      body = '<div class="pk-tools"><button type="button" class="btn btn--primary btn--sm" data-action="pk-create">' + N.icon('plus', 14) + 'Создать стикер</button>' +
-        '<button type="button" class="btn btn--soft btn--sm" data-action="pk-import">' + N.icon('upload', 14) + 'Импорт .webp/.png</button></div>' + body;
-    }
     return head + body;
   }
-
-  function audioStickerBtn(s) {
-    var unavailable = !N.audioStickers.isPlayable(s);
-    var playing = N.audioStickers.isPlaying(s.id);
-    return '<div class="pk-audio' + (unavailable ? ' is-placeholder' : '') + '">' +
-      '<button type="button" class="pk-audio__send" data-action="pk-audio-sticker" data-id="' + N.esc(s.id) + '"' + (unavailable ? ' disabled' : '') + ' aria-label="' +
-      N.esc(unavailable ? 'Этот аудиостикер нельзя отправить без доступного аудиофайла' : 'Отправить аудиостикер «' + s.name + '»') + '">' +
-      (s.cover ? '<img class="pk-audio__cover" src="' + N.esc(s.cover) + '" alt="" width="140" height="140">' : '<span class="pk-audio__cover pk-audio__cover--missing" aria-hidden="true"></span>') + '</button>' +
-      '<button type="button" class="pk-audio__play" data-action="pk-audio-preview" data-id="' + N.esc(s.id) + '"' + (unavailable ? ' disabled' : '') +
-      ' aria-label="' + N.esc(unavailable ? 'Воспроизведение недоступно для этого источника' : (playing ? 'Остановить' : 'Воспроизвести') + ' аудиостикер') + '">' + N.icon(playing ? 'pause' : 'volume', 17) + '</button>' +
-      '</div>';
-  }
-
-  function paintAudioControls() {
-    if (!h || !h.isOpen()) return;
-    N.$$('[data-action="pk-audio-preview"]', h.el).forEach(function (button) {
-      var playing = N.audioStickers.isPlaying(button.dataset.id);
-      button.innerHTML = N.icon(playing ? 'pause' : 'volume', 17);
-      button.setAttribute('aria-label', (playing ? 'Остановить' : 'Прослушать') + ' аудиостикер');
-      button.classList.toggle('is-playing', playing);
-    });
-  }
-  N.audioStickers.subscribe(paintAudioControls);
 
   function html(data) {
     return '<div class="pk"><div class="pk-tabs seg" role="tablist">' +
@@ -116,26 +87,10 @@
           else if (a === 'pk-sticker') {
             findSticker(t.dataset.id).then(function (s) { if (!s) return; h.close(); N.api.pushRecentSticker(s.id); if (ctx.onSticker) ctx.onSticker(s); });
           }
-          else if (a === 'pk-audio-sticker') {
-            N.api.getStickers().then(function (data) {
-              var sticker = data.audioStickers.find(function (item) { return item.id === t.dataset.id; });
-              if (!sticker || sticker.placeholder) return;
-              h.close(); if (ctx.onAudioSticker) ctx.onAudioSticker(sticker);
-            });
-          }
-          else if (a === 'pk-audio-preview') {
-            N.audioStickers.toggle(t.dataset.id).catch(function (error) {
-              N.toast.info('Не удалось воспроизвести аудио', 'volume', error.message);
-            });
-          }
-          else if (a === 'pk-audio-del') {
-            N.api.removeAudioSticker(t.dataset.id).then(refresh).catch(function (error) { N.toast.info('Не удалось удалить аудиостикер', 'x', error.message); });
-          }
           else if (a === 'pk-fav') N.api.toggleFavSticker(t.dataset.id).then(function (on) { N.toast.info(on ? 'Стикер в избранном' : 'Убран из избранного', on ? 'starFill' : 'star'); refresh(); });
           else if (a === 'pk-del') N.api.removeMySticker(t.dataset.id).then(refresh);
           else if (a === 'pk-create') { h.close(); fileCreate.click(); }
           else if (a === 'pk-import') { h.close(); fileImport.click(); }
-          else if (a === 'pk-audio-import') { h.close(); fileAudio.click(); }
         },
         onOpen: function (hh) {
           hh.el.addEventListener('contextmenu', function (e) {
@@ -171,24 +126,6 @@
     })).then(function () {
       stab = 'mine';
       N.toast.info('Импортировано стикеров: ' + ok, 'sticker', skip ? 'Пропущено: ' + skip + ' (поддерживаются .webp, .png, .jpg)' : 'Они в разделе «Мои стикеры»');
-    });
-  }
-
-  function importAudio(files) {
-    var list = Array.prototype.slice.call(files || []);
-    var valid = list.filter(function (f) { return f.size && (/^audio\//i.test(f.type) || /\.(mp3|wav|ogg|oga|m4a|aac|flac|webm)$/i.test(f.name || '')); });
-    var skipped = list.length - valid.length;
-    Promise.all(valid.map(function (file) {
-      return N.api.addAudioSticker(file).catch(function (error) {
-        N.toast.info('Не удалось добавить «' + file.name + '»', 'volume', error.message);
-        return null;
-      });
-    })).then(function (added) {
-      stab = 'audio';
-      refresh();
-      if (added.some(Boolean)) N.toast.info('Аудиостикеров добавлено: ' + added.filter(Boolean).length, 'volume');
-      else if (!valid.length) N.toast.info('Выберите аудиофайл в поддерживаемом формате', 'volume');
-      if (skipped) N.toast.info('Некоторые файлы пропущены', 'volume', 'Поддерживаются MP3, WAV, OGG, M4A, AAC, FLAC и WebM');
     });
   }
 
@@ -285,10 +222,7 @@
     fileCreate = document.createElement('input');
     fileCreate.type = 'file'; fileCreate.accept = 'image/*'; fileCreate.hidden = true;
     fileCreate.addEventListener('change', function () { if (fileCreate.files[0]) openCreator(fileCreate.files[0]); fileCreate.value = ''; });
-    fileAudio = document.createElement('input');
-    fileAudio.type = 'file'; fileAudio.multiple = true; fileAudio.accept = 'audio/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.webm'; fileAudio.hidden = true;
-    fileAudio.addEventListener('change', function () { importAudio(fileAudio.files); fileAudio.value = ''; });
-    document.body.appendChild(fileImport); document.body.appendChild(fileCreate); document.body.appendChild(fileAudio);
+    document.body.appendChild(fileImport); document.body.appendChild(fileCreate);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountInputs); else mountInputs();
 
