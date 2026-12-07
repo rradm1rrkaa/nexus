@@ -189,7 +189,7 @@
     N.$('#themeToggleSlot').addEventListener('click', function (e) {
       if (!e.target.closest('[data-action="theme-toggle"]')) return;
       N.theme.toggle(); this.innerHTML = N.theme.toggleHtml();
-      N.toast.info('Тема: ' + N.theme.name(N.theme.get()), N.theme.isDark() ? 'moon' : 'sun');
+      N.toast.info(N.theme.isDark() ? 'Тёмный режим' : 'Светлый режим', N.theme.isDark() ? 'moon' : 'sun', 'Цвет «' + N.theme.name(N.theme.get()) + '» сохраняется');
     });
     renderNav();
     N.$('#topNav').addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b) app.setView(b.dataset.view); });
@@ -202,7 +202,7 @@
       '<div class="menu-sep"></div><div class="menu" role="menu">' +
       N.ui.mi('profile', 'user', 'Профиль') +
       N.ui.mi('integrations', 'plug', 'Интеграции', { hint: 'WhatsApp Business · Telegram-бот' }) +
-      N.ui.mi('theme-menu', 'palette', 'Тема оформления', { hint: N.theme.name(N.theme.get()), chevron: true }) +
+      N.ui.mi('theme-menu', 'palette', 'Тема оформления', { hint: N.theme.label(), chevron: true }) +
       '<button type="button" class="menu-item" role="menuitemcheckbox" aria-checked="' + on + '" data-action="demo-toggle">' + N.icon('sparkles', 18) +
       '<span class="menu-item__body"><span class="menu-item__label">Демо: входящие сообщения</span><span class="menu-item__hint">Новое сообщение каждые 40–70 с</span></span>' +
       '<span class="switch' + (on ? ' is-on' : '') + '" aria-hidden="true"></span></button>' +
@@ -225,8 +225,8 @@
         if (action === 'profile') { h.close(); N.toast.info('Профиль — раздел появится после подключения бэкенда', 'user'); }
         else if (action === 'theme-menu') h.setContent(themeMenuHtml());
         else if (action === 'integrations') { h.close(); N.ui.integrations.open(); }
-        else if (action === 'theme') {
-          N.theme.set(t.dataset.themeId);
+        else if (action === 'theme' || action === 'theme-mode') {
+          if (action === 'theme') N.theme.set(t.dataset.themeId); else N.theme.setMode(t.dataset.mode);
           h.setContent(themeMenuHtml());
           var slot = N.$('#themeToggleSlot'); if (slot) slot.innerHTML = N.theme.toggleHtml();
         }

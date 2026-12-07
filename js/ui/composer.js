@@ -1,11 +1,16 @@
-/* Nexus — композер: Tools (файл, быстрые ответы, таймер, заметка для кураторов),
-   авто-рост поля, черновики, ответ с цитатой, split-кнопка «Отправить» с планировщиком. */
+/* Nexus — композер в духе Telegram: Tools (быстрые ответы, таймер, заметка), скрепка в поле, эмодзи,
+   и одна круглая кнопка справа, которая меняется по ситуации:
+   пусто — микрофон (ПКМ / удержание — переключить на кружок и обратно), есть текст — «Отправить»
+   (ПКМ / удержание — запланировать), режим заметки — «Закрепить». Черновики, ответ с цитатой. */
 (function (N) {
   'use strict';
   var slot = null, d = null, ta = null, el = null, fileInput = null;
   var state = { mode: 'text', replyTo: null, attachments: [] };
   var attachmentsByDialog = {}, viaByDialog = {};
   var lpTimer = null, lpFired = false;
+  var REC_KEY = 'nexus:recMode';
+  function recMode() { try { return localStorage.getItem(REC_KEY) === 'circle' ? 'circle' : 'voice'; } catch (e) { return 'voice'; } }
+  function setRecMode(m) { try { localStorage.setItem(REC_KEY, m); } catch (e) { /* ignore */ } updateAction(); }
   var qr = { list: [], filter: '', edit: false, adding: false, editingId: null, slash: false, active: 0, handle: null };
   var saveDraftDebounced = N.debounce(function (id, text) { N.api.saveDraft(id, text); }, 300);
 
@@ -49,17 +54,18 @@
       '   <button type="button" class="tools-btn" data-action="tools" aria-label="Инструменты" aria-haspopup="menu" aria-expanded="false" data-tip="Инструменты">' + N.icon('wrench', 20) + '</button>' +
       '   <div class="composer__field">' +
       '     <span class="composer__lock" aria-hidden="true">' + N.icon('lock', 18) + '</span>' +
+      '     <button type="button" class="icon-btn icon-btn--xs composer__attach" data-action="attach" aria-label="Прикрепить файл или фото" data-tip="Файл или фото · Ctrl+V, перетаскивание">' + N.icon('paperclip', 20) + '</button>' +
       '     <button type="button" class="via-btn" data-action="via" aria-haspopup="menu" aria-expanded="false"></button>' +
       '     <label class="sr-only" for="composerInput">Сообщение</label>' +
       '     <textarea id="composerInput" rows="1" placeholder="Сообщение"></textarea>' +
       '     <button type="button" class="icon-btn icon-btn--xs composer__emoji" data-action="picker" aria-label="Эмодзи и стикеры" aria-haspopup="dialog" data-tip="Эмодзи и стикеры" data-tip-pos="top-end">' + N.icon('smile', 20) + '</button>' +
       '   </div>' +
-      '   <button type="button" class="icon-btn composer__media" data-action="rec-voice" aria-label="Записать голосовое" data-tip="Голосовое" data-tip-pos="top-end">' + N.icon('mic', 20) + '</button>' +
-      '   <button type="button" class="icon-btn composer__media composer__media--circle" data-action="rec-circle" aria-label="Записать видеосообщение" data-tip="Кружок" data-tip-pos="top-end">' + N.icon('circleVideo', 20) + '</button>' +
-      '   <div class="send-split" id="sendSplit">' +
-      '     <button type="button" class="send-btn" data-action="send" title="Отправить · правый клик или удержание — запланировать">' + N.icon('send', 18) + '<span class="send-btn__label">Отправить</span></button>' +
-      '     <button type="button" class="send-chev" data-action="send-menu" aria-label="Варианты отправки" aria-haspopup="menu" aria-expanded="false">' + N.icon('chevronDown', 16) + '</button>' +
-      '   </div>' +
+      '   <button type="button" class="act-btn" id="actBtn" data-action="act" data-state="voice">' +
+      '     <span class="act-btn__ic" data-ic="voice">' + N.icon('mic', 22) + '</span>' +
+      '     <span class="act-btn__ic" data-ic="circle">' + N.icon('circleVideo', 22) + '</span>' +
+      '     <span class="act-btn__ic" data-ic="send">' + N.icon('send', 20) + '</span>' +
+      '     <span class="act-btn__ic" data-ic="note">' + N.icon('pin', 20) + '</span>' +
+      '   </button>' +
       '  </div>' +
       ' </div>' +
       ' <input type="file" id="composerFile" multiple hidden accept="image/*,video/*,.pdf,.doc,.docx">' +
@@ -79,15 +85,66 @@
     ta.addEventListener('paste', onPaste);
     fileInput.addEventListener('change', function () { addFiles(fileInput.files); fileInput.value = ''; });
 
-    var sendBtn = N.$('.send-btn', slot), split = N.$('#sendSplit', slot);
-    sendBtn.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0) return;
-      lpFired = false;
-      clearTimeout(lpTimer);
-      lpTimer = setTimeout(function () { lpFired = true; openSendMenu(split); }, 500);
+    // ПКМ или удержание (на сенсорном экране) на круглой кнопке — второй вариант: кружок / запланировать
+    var act = N.$('#actBtn', slot);
+    act.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || e.pointerType === 'mouse') return;
+      lpFired = false; clearTimeout(lpTimer);
+      lpTimer = setTimeout(function () { lpFired = true; openActMenu(act); }, 450);
     });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { sendBtn.addEventListener(ev, function () { clearTimeout(lpTimer); }); });
-    split.addEventListener('contextmenu', function (e) { e.preventDefault(); clearTimeout(lpTimer); openSendMenu(split); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { act.addEventListener(ev, function () { clearTimeout(lpTimer); }); });
+    act.addEventListener('contextmenu', function (e) { e.preventDefault(); clearTimeout(lpTimer); openActMenu(act); });
+    updateAction();
+  }
+
+  /** Состояние круглой кнопки: заметка → закрепить, есть текст/вложение → отправить, иначе голосовое или кружок. */
+  function actState() { return state.mode === 'note' ? 'note' : hasContent() ? 'send' : recMode(); }
+  var ACT = {
+    voice: ['Записать голосовое', 'Голосовое · правый клик — кружок'],
+    circle: ['Записать кружок', 'Кружок · правый клик — голосовое'],
+    send: ['Отправить', 'Отправить · правый клик — запланировать'],
+    note: ['Закрепить заметку', 'Закрепить заметку']
+  };
+  function updateAction() {
+    var b = slot && N.$('#actBtn', slot); if (!b) return;
+    var st = actState();
+    if (b.dataset.state === st && b.hasAttribute('aria-label')) return;
+    b.dataset.state = st;
+    b.setAttribute('aria-label', ACT[st][0]);
+    b.setAttribute('data-tip', ACT[st][1]); b.setAttribute('data-tip-pos', 'top-end');
+  }
+  function openActMenu(anchor) {
+    var st = actState();
+    if (st === 'note' || (d && d.status === 'closed')) return;
+    if (st === 'send') {
+      N.popover.open(anchor, {
+        html: '<div class="menu" role="menu">' + N.ui.mi('schedule', 'clock', 'Запланировать сообщение', { hint: 'Отправится автоматически', chevron: true }) +
+          N.ui.mi('send-now', 'send', 'Отправить сейчас') + '</div>',
+        placement: 'top-end', role: 'menu', label: 'Варианты отправки',
+        onAction: function (action, t, e, h) {
+          if (action === 'send-now') { h.close(); send(); return; }
+          if (action === 'schedule') { h.setContent(scheduleHtml()); return; }
+          var at = pickSchedule(action, t, h);
+          if (at) { h.close(); schedule(at.toISOString()); }
+        }
+      });
+      return;
+    }
+    var other = st === 'voice' ? 'circle' : 'voice';
+    N.popover.open(anchor, {
+      html: '<div class="menu" role="menu">' + (other === 'circle'
+        ? N.ui.mi('rec-switch', 'circleVideo', 'Видеосообщение (кружок)', { hint: 'Кнопка станет камерой · до 60 секунд' })
+        : N.ui.mi('rec-switch', 'mic', 'Голосовое сообщение', { hint: 'Кнопка станет микрофоном' })) + '</div>',
+      placement: 'top-end', role: 'menu', label: 'Голосовое или кружок',
+      onAction: function (action, t, e, h) { h.close(); setRecMode(other); }
+    });
+  }
+  function onAct() {
+    if (lpFired) { lpFired = false; return; }
+    var st = actState();
+    if (st === 'send' || st === 'note') send();
+    else if (st === 'voice') recordVoice();
+    else recordCircle();
   }
 
   /* ---------- полоски над полем: таймер, режим заметки, ответ, вложения ---------- */
@@ -125,6 +182,7 @@
     bars.innerHTML = html;
     paintVia();
     var cEl = slot && N.$('.composer', slot); if (cEl) cEl.classList.toggle('has-text', hasContent());
+    updateAction();
   }
 
   /* ---------- канал ответа: WhatsApp / Telegram / внутри Nexus ---------- */
@@ -211,11 +269,7 @@
     ta.placeholder = note ? 'Заметка для кураторов — клиент не увидит' : 'Сообщение';
     paintVia();
     N.$('label[for="composerInput"]', slot).textContent = note ? 'Заметка к чату' : 'Сообщение';
-    var sendBtn = N.$('.send-btn', slot);
-    sendBtn.innerHTML = N.icon(note ? 'pin' : 'send', 18) + '<span class="send-btn__label">' + (note ? 'Закрепить' : 'Отправить') + '</span>';
-    sendBtn.setAttribute('aria-label', note ? 'Закрепить заметку' : 'Отправить');
-    N.$('.send-chev', slot).hidden = note;
-    N.$$('.composer__media,.composer__emoji', slot).forEach(function (b) { b.hidden = note; });
+    N.$$('.composer__attach,.composer__emoji', slot).forEach(function (b) { b.hidden = note; });
     renderBars();
   }
 
@@ -226,6 +280,7 @@
     ta.style.overflowY = ta.scrollHeight > 142 ? 'auto' : 'hidden';
     // на телефоне, как в Telegram: без текста — микрофон, с текстом — кнопка «Отправить»
     var c = slot && N.$('.composer', slot); if (c) c.classList.toggle('has-text', hasContent());
+    updateAction();
   }
 
   /* ---------- ввод ---------- */
@@ -337,7 +392,6 @@
   function openTools(anchor) {
     var note = state.mode === 'note';
     var html = '<div class="menu menu--tools" role="menu">' +
-      N.ui.mi('attach', 'paperclip', 'Прикрепить файл', { hint: 'Фото, видео, PDF, DOCX · Ctrl+V или перетаскивание' }) +
       N.ui.mi('quick', 'zap', 'Быстрые ответы', { hint: 'Шаблоны · или / в начале поля', chevron: true }) +
       N.ui.mi('timer', 'alarm', 'Таймер ответа', { hint: d.replyTimer ? 'Сейчас: ответить до ' + N.fmtWhen(d.replyTimer.dueAt) : 'Напомнить ответить позже', chevron: true }) +
       N.ui.mi('note', 'pin', note ? 'Выйти из режима заметки' : 'Заметка к чату', { hint: 'Закрепится над лентой · клиент не увидит', check: note }) +
@@ -542,25 +596,6 @@
     return null;
   }
 
-  function openSendMenu(anchor) {
-    if (state.mode === 'note') return;
-    N.popover.open(anchor, {
-      html: '<div class="menu" role="menu">' + N.ui.mi('send-now', 'send', 'Отправить сейчас') +
-        N.ui.mi('schedule', 'clock', 'Запланировать…', { hint: 'Отправится автоматически', chevron: true }) + '</div>',
-      placement: 'top-end', role: 'menu', label: 'Варианты отправки',
-      onAction: function (action, t, e, h) {
-        if (action === 'send-now') { h.close(); send(); return; }
-        if (action === 'schedule') {
-          if (!hasContent()) { h.close(); N.toast.info('Сначала напишите сообщение', 'info'); ta.focus(); return; }
-          h.setContent(scheduleHtml());
-          return;
-        }
-        var at = pickSchedule(action, t, h);
-        if (at) { h.close(); schedule(at.toISOString()); }
-      }
-    });
-  }
-
   /** Используется лентой: «Изменить» у запланированного сообщения. */
   function openSchedulePicker(anchor, cb) {
     N.popover.open(anchor, {
@@ -580,16 +615,12 @@
       case 'reopen-dialog':
         N.api.reopenDialog(d.id).then(function () { N.toast.info('Диалог снова открыт', 'rotateCcw'); var t = N.$('#composerInput'); if (t) t.focus(); });
         break;
-      case 'send':
-        if (lpFired) { lpFired = false; return; }
-        send(); break;
-      case 'send-menu': openSendMenu(N.$('#sendSplit', slot)); break;
+      case 'act': onAct(); break;
+      case 'attach': fileInput.click(); break;
       case 'tools': openTools(a); break;
       case 'via': openVia(a); break;
       case 'via-reset': setVia(d.channel); break;
       case 'picker': openPicker(a); break;
-      case 'rec-voice': recordVoice(); break;
-      case 'rec-circle': recordCircle(); break;
       case 'timer-clear': N.api.setTimer(d.id, null).then(function () { N.toast.info('Таймер снят', 'alarm'); }); break;
       case 'note-off': setMode('text'); ta.focus(); break;
       case 'reply-clear': state.replyTo = null; renderBars(); ta.focus(); break;

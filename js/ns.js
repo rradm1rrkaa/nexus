@@ -182,67 +182,79 @@
   };
 })();
 
-/* Nexus — темы интерфейса. Применяются как можно раньше (ns.js грузится первым), чтобы не было вспышки. */
+/* Nexus — темы интерфейса. Два независимых выбора:
+   режим (светлая / тёмная / системная) — солнце и луна в шапке, это «восприятие»;
+   цвет (палитра элементов: синий STEP, графит, бумага, хвоя, фисташка, лагуна, лаванда) — работает в обоих режимах.
+   <html data-theme="dark"> — тёмный режим, <html data-accent="…"> — палитра (у синего STEP атрибута нет).
+   Применяются как можно раньше (ns.js грузится первым), чтобы не было вспышки. */
 (function (N) {
   'use strict';
-  var KEY = 'nexus:theme';
+  var KEY = 'nexus:theme', MODE_KEY = 'nexus:mode';
   var LIST = [
-    { id: 'light', name: 'Светлая', hint: 'Белые панели, синий STEP' },
-    { id: 'dark', name: 'Тёмная', hint: 'Выбор легенд', legend: true },
-    { id: 'system', name: 'Системная', hint: 'Как в настройках устройства' },
+    { id: 'blue', name: 'STEP', hint: 'Фирменный синий' },
     { id: 'graphite', name: 'Графит', hint: 'Чёрно-белая' },
-    { id: 'paper', name: 'Бумага', hint: 'Тёплый фон, мягче для глаз' },
+    { id: 'paper', name: 'Бумага', hint: 'Тёплая, кирпичный акцент' },
     { id: 'pine', name: 'Хвоя', hint: 'Спокойная зелёная' },
     { id: 'pistachio', name: 'Фисташка', hint: 'Свежая зелёная' },
     { id: 'aqua', name: 'Лагуна', hint: 'Бирюзовая' },
-    { id: 'lavender', name: 'Лаванда', hint: 'Мягкая фиолетовая' },
-    { id: 'contrast', name: 'Контраст', hint: 'Максимальная читаемость' }
+    { id: 'lavender', name: 'Лаванда', hint: 'Мягкая фиолетовая' }
   ];
-  /* темы прошлых версий → ближайшие новые */
-  var RENAMED = { mint: 'pine', sunset: 'paper', sakura: 'light' };
+  var MODES = [
+    { id: 'light', name: 'Светлая', icon: 'sun' },
+    { id: 'dark', name: 'Тёмная', icon: 'moon', hint: 'Выбор легенд', legend: true },
+    { id: 'system', name: 'Как в системе', icon: 'refresh' }
+  ];
+  /* значения прошлых версий → палитра и режим */
+  var OLD = { light: ['blue'], dark: ['blue', 'dark'], system: ['blue', 'system'], contrast: ['blue'], mint: ['pine'], sunset: ['paper'], sakura: ['blue'] };
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-  function get() {
-    var id; try { id = localStorage.getItem(KEY) || 'light'; } catch (e) { return 'light'; }
-    id = RENAMED[id] || id;
-    return LIST.some(function (t) { return t.id === id; }) ? id : 'light';
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  (function migrate() {
+    var t = read(KEY);
+    if (t && OLD[t]) { write(KEY, OLD[t][0]); if (OLD[t][1] && !read(MODE_KEY)) write(MODE_KEY, OLD[t][1]); }
+  })();
+
+  function get() { var id = read(KEY) || 'blue'; return LIST.some(function (t) { return t.id === id; }) ? id : 'blue'; }
+  function mode() { var m = read(MODE_KEY) || 'light'; return m === 'dark' || m === 'system' ? m : 'light'; }
+  function isDark() { var m = mode(); return m === 'dark' || (m === 'system' && !!(mq && mq.matches)); }
+  function apply() {
+    var r = document.documentElement, a = get();
+    if (isDark()) r.setAttribute('data-theme', 'dark'); else r.removeAttribute('data-theme');
+    if (a === 'blue') r.removeAttribute('data-accent'); else r.setAttribute('data-accent', a);
   }
-  function resolve(id) { return id === 'system' ? (mq && mq.matches ? 'dark' : 'light') : id; }
-  function apply(id) {
-    var r = resolve(id || get());
-    if (r === 'light') document.documentElement.removeAttribute('data-theme');
-    else document.documentElement.setAttribute('data-theme', r);
-  }
-  function set(id) {
-    if (!LIST.some(function (t) { return t.id === id; })) return;
-    try { localStorage.setItem(KEY, id); } catch (e) { /* ignore */ }
-    apply(id);
-  }
-  if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (get() === 'system') apply('system'); });
+  function set(id) { if (!LIST.some(function (t) { return t.id === id; })) return; write(KEY, id); apply(); }
+  function setMode(m) { if (!MODES.some(function (x) { return x.id === m; })) return; write(MODE_KEY, m); apply(); }
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (mode() === 'system') apply(); });
   apply();
 
-  /** HTML сетки выбора темы для поповера; клик → data-action="theme" data-theme-id. */
+  /** Поповер выбора: режим (с «легендарной» тёмной) и сетка палитр-мини-чатов. Клики: data-action="theme-mode" / "theme". */
   function pickerHtml() {
-    var cur = get();
-    return '<div class="theme-grid" role="radiogroup" aria-label="Тема оформления">' + LIST.map(function (t) {
-      return '<button type="button" class="theme-card' + (t.legend ? ' theme-card--legend' : '') + '" role="radio" aria-checked="' + (t.id === cur) + '" data-action="theme" data-theme-id="' + t.id + '" title="' + N.esc(t.hint) + '">' +
-        '<span class="theme-card__swatch sw-' + t.id + '"><i></i><i></i><span class="theme-card__tick">' + N.icon('check', 12) + '</span></span>' +
-        (t.legend ? '<span class="theme-card__crown" aria-hidden="true">' + N.icon('crown', 14) + '</span>' : '') +
-        '<span class="theme-card__name">' + N.esc(t.name) + '</span>' + (t.legend ? '<span class="theme-card__hint">' + N.esc(t.hint) + '</span>' : '') + '</button>';
-    }).join('') + '</div>';
+    var cur = get(), m = mode();
+    return '<div class="mode-pick" role="radiogroup" aria-label="Режим">' + MODES.map(function (x) {
+      return '<button type="button" class="mode-pick__opt' + (x.legend ? ' mode-pick__opt--legend' : '') + '" role="radio" aria-checked="' + (x.id === m) + '" data-action="theme-mode" data-mode="' + x.id + '"' + (x.hint ? ' title="' + x.hint + '"' : '') + '>' +
+        N.icon(x.icon, 16) + '<span>' + x.name + '</span>' + (x.legend ? '<span class="mode-pick__crown" aria-hidden="true">' + N.icon('crown', 11) + '</span>' : '') + '</button>';
+    }).join('') + '</div>' +
+      (m === 'dark' ? '<p class="mode-pick__legend">' + N.icon('crown', 12) + 'Выбор легенд</p>' : '') +
+      '<div class="theme-sub">Цвет элементов</div>' +
+      '<div class="theme-grid" role="radiogroup" aria-label="Цвет элементов">' + LIST.map(function (t) {
+        return '<button type="button" class="theme-card" role="radio" aria-checked="' + (t.id === cur) + '" data-action="theme" data-theme-id="' + t.id + '" title="' + N.esc(t.hint) + '">' +
+          '<span class="theme-card__swatch sw-' + t.id + '"><i></i><i></i><span class="theme-card__tick">' + N.icon('check', 12) + '</span></span>' +
+          '<span class="theme-card__name">' + N.esc(t.name) + '</span></button>';
+      }).join('') + '</div>';
   }
 
-  function isDark() { var r = resolve(get()); return r === 'dark'; }
-  /** Быстрый переключатель «светлая ↔ тёмная» (кнопка в шапке и на экране входа). */
-  function toggle() { set(isDark() ? 'light' : 'dark'); }
-  /** Кнопка-переключатель; обработчик вешает вызывающий код (data-action="theme-toggle"). */
+  /** Солнце/луна: переключает только режим, палитра остаётся. */
+  function toggle() { setMode(isDark() ? 'light' : 'dark'); }
   function toggleHtml(cls) {
     var d = isDark();
-    return '<button type="button" class="icon-btn theme-toggle' + (cls ? ' ' + cls : '') + '" data-action="theme-toggle" aria-pressed="' + d + '" aria-label="' + (d ? 'Светлая тема' : 'Тёмная тема') + '" data-tip="' + (d ? 'Светлая тема' : 'Тёмная тема') + '">' + N.icon(d ? 'sun' : 'moon', 20) + '</button>';
+    return '<button type="button" class="icon-btn theme-toggle' + (cls ? ' ' + cls : '') + '" data-action="theme-toggle" aria-pressed="' + d + '" aria-label="' + (d ? 'Светлый режим' : 'Тёмный режим') + '" data-tip="' + (d ? 'Светлый режим' : 'Тёмный режим') + '">' + N.icon(d ? 'sun' : 'moon', 20) + '</button>';
   }
+  function name(id) { var t = LIST.find(function (x) { return x.id === id; }); return t ? t.name : id; }
+  function label() { var m = MODES.find(function (x) { return x.id === mode(); }); return name(get()) + ' · ' + m.name.toLowerCase(); }
 
-  N.theme = { list: LIST, get: get, set: set, apply: apply, pickerHtml: pickerHtml, isDark: isDark, toggle: toggle, toggleHtml: toggleHtml,
-    name: function (id) { var t = LIST.find(function (x) { return x.id === id; }); return t ? t.name : id; } };
+  N.theme = { list: LIST, modes: MODES, get: get, set: set, mode: mode, setMode: setMode, apply: apply, pickerHtml: pickerHtml, isDark: isDark,
+    toggle: toggle, toggleHtml: toggleHtml, name: name, label: label };
 })(window.Nexus);
 
 /* Nexus — каналы доставки: WhatsApp, Telegram и «внутри Nexus» (личный кабинет, без мессенджера). */

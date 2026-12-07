@@ -1,11 +1,12 @@
 /* ==========================================================================
    Nexus — темы интерфейса. Каждая тема переопределяет только токены из tokens.css.
    Без градиентов: сплошной фон, один акцент на тему, нейтральные серые.
-   Тема задаётся атрибутом <html data-theme="…">, выбор хранится в localStorage (nexus:theme).
-   «Системная» выбирает light/dark по prefers-color-scheme (см. Nexus.theme в ns.js).
+   Режим и цвет независимы (см. Nexus.theme в ns.js):
+   <html data-theme="dark"> — тёмный режим (базовые токены ниже), <html data-accent="…"> — палитра элементов.
+   У каждой палитры светлый вариант (:root[data-accent]:not([data-theme=dark])) и тёмный ([data-theme=dark][data-accent]).
    ========================================================================== */
 
-/* ---------- Тёмная: графитовая, без синевы в фоне ---------- */
+/* ---------- Тёмный режим: графитовая база, палитра STEP ---------- */
 [data-theme="dark"]{
   color-scheme:dark;
   --bg:#111214; --surface:#18191C; --surface-2:#212226; --surface-3:#2A2C31; --border:#2C2E33;
@@ -27,7 +28,7 @@
 }
 
 /* ---------- Графит: чёрно-белая ---------- */
-[data-theme="graphite"]{
+:root[data-accent="graphite"]:not([data-theme="dark"]){
   --bg:#F4F4F2; --surface:#FFFFFF; --surface-2:#EFEFEC; --surface-3:#E4E4E0; --border:#DEDED9;
   --text:#111111; --text-2:#4D4D4A; --text-3:#6B6B67;
   --blue-600:#111111; --blue-700:#000000; --indigo-500:#2B2B2B; --violet-500:#555552; --violet-400:#8A8A86; --sky-300:#BDBDB8;
@@ -42,7 +43,7 @@
 }
 
 /* ---------- Бумага: тёплый кремовый фон, кирпичный акцент ---------- */
-[data-theme="paper"]{
+:root[data-accent="paper"]:not([data-theme="dark"]){
   --bg:#F5F1E8; --surface:#FFFDF8; --surface-2:#F1ECE0; --surface-3:#E7E0D0; --border:#E4DCCB;
   --text:#2A2520; --text-2:#62574B; --text-3:#766A5E;
   --blue-600:#B0472A; --blue-700:#943A21; --indigo-500:#B0472A; --violet-500:#7A5A3A; --violet-400:#D9B7A6; --sky-300:#EBD3C6;
@@ -59,7 +60,7 @@
 }
 
 /* ---------- Хвоя: спокойная зелёная ---------- */
-[data-theme="pine"]{
+:root[data-accent="pine"]:not([data-theme="dark"]){
   --bg:#F2F5F3; --surface:#FFFFFF; --surface-2:#EAF0EC; --surface-3:#DCE5DF; --border:#DCE5DF;
   --text:#14201A; --text-2:#4B5C53; --text-3:#64746B;
   --blue-600:#1D7A52; --blue-700:#155F3F; --indigo-500:#1D7A52; --violet-500:#4F6E8A; --violet-400:#9CC4AF; --sky-300:#C6DDD0;
@@ -73,28 +74,10 @@
   --av-0:#1D7A52; --av-1:#B85A45; --av-2:#3F6E8A; --av-3:#A06A26; --av-4:#5A6E3A; --av-5:#7A5A8A;
 }
 
-/* ---------- Контраст: максимальная читаемость ---------- */
-[data-theme="contrast"]{
-  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F0F0F0; --surface-3:#DADADA; --border:#767676;
-  --text:#000000; --text-2:#1F1F1F; --text-3:#3D3D3D;
-  --blue-600:#0033CC; --blue-700:#00228A; --indigo-500:#0033CC; --violet-500:#5A1E8C; --violet-400:#0033CC; --sky-300:#99ADEB;
-  --grad-brand:#0033CC; --grad-brand-hover:#00228A; --grad-text:#0033CC;
-  --grad-soft:#E3E9FF; --grad-app:#FFFFFF; --chat-bg:#F5F5F5;
-  --bubble-in:#FFFFFF; --bubble-out:#0033CC;
-  --success:#006B3C; --danger:#B00020;
-  --note-bg:#FFF3B0; --note-border:#000000;
-  --shadow-sm:none; --shadow-md:0 0 0 1px #000; --shadow-lg:0 0 0 2px #000;
-  --focus:0 0 0 3px #000;
-  --mark-bg:#FFE600; --highlight:rgba(0,51,204,.25); --tooltip-bg:#000;
-  --glass:#FFFFFF; --glass-pill:#FFFFFF; --glass-border:#000000;
-  --av-0:#0033CC; --av-1:#A3261A; --av-2:#006B3C; --av-3:#7A4A00; --av-4:#005A7A; --av-5:#5A1E8C;
-}
-[data-theme="contrast"]{--chat-pattern:none;--service-bg:#000}
-[data-theme="contrast"] .bubble{border:1px solid #000}
 
 /* ---------- Фисташка: свежая зелёная (палитра Pistachio) ----------
    #1B3B1A #2E5D2C #5B8F43 #8FCF6A #C7E9A5 #F3FBE6. Как в Telegram: светлые исходящие пузыри с тёмным текстом. */
-[data-theme="pistachio"]{
+:root[data-accent="pistachio"]:not([data-theme="dark"]){
   --bg:#F3FBE6; --surface:#FFFFFF; --surface-2:#EDF6E1; --surface-3:#DDEDC9; --border:#D9E9C4;
   --text:#1B3B1A; --text-2:#3A5935; --text-3:#556F4C;
   --blue-600:#2E5D2C; --blue-700:#1B3B1A; --indigo-500:#2E5D2C; --violet-500:#5B8F43; --violet-400:#8FCF6A; --sky-300:#C7E9A5;
@@ -112,7 +95,7 @@
 
 /* ---------- Лагуна: бирюзовая (палитра Tropical Aqua) ----------
    #004D4D #007E7A #00B3A6 #34DCC7 #A6F4EA #E8FFFB */
-[data-theme="aqua"]{
+:root[data-accent="aqua"]:not([data-theme="dark"]){
   --bg:#EEFBF9; --surface:#FFFFFF; --surface-2:#E3F6F3; --surface-3:#CBEDE8; --border:#CFEAE6;
   --text:#062F2F; --text-2:#2B5352; --text-3:#4A6E6C;
   --blue-600:#007E7A; --blue-700:#004D4D; --indigo-500:#007E7A; --violet-500:#00897F; --violet-400:#34DCC7; --sky-300:#A6F4EA;
@@ -130,7 +113,7 @@
 
 /* ---------- Лаванда: мягкая фиолетовая (палитра Lavender) ----------
    #4B2E83 #6C44D9 #9671F6 #BCA6FF #DDD0FF #F5F2FF */
-[data-theme="lavender"]{
+:root[data-accent="lavender"]:not([data-theme="dark"]){
   --bg:#F5F2FF; --surface:#FFFFFF; --surface-2:#EFEAFE; --surface-3:#E2D9FC; --border:#E3DBFA;
   --text:#21163F; --text-2:#4A3F6B; --text-3:#685D87;
   --blue-600:#6C44D9; --blue-700:#4B2E83; --indigo-500:#6C44D9; --violet-500:#9671F6; --violet-400:#BCA6FF; --sky-300:#DDD0FF;
@@ -161,28 +144,105 @@
 .theme-card__name{font-size:12px;font-weight:600;color:var(--text)}
 .theme-card[aria-checked="true"] .theme-card__name{color:var(--blue-600)}
 .theme-card__hint{font-size:10.5px;color:var(--text-3);line-height:1.2;margin-top:-4px}
-.sw-light{--sw-bg:#ECEEF1;--sw-in:#FFFFFF;--sw-out:#3D48F2}
-.sw-dark{--sw-bg:#0E0F11;--sw-in:#2A2C31;--sw-out:#4C57E6}
-.sw-dark.theme-card__swatch{background:url(../assets/img/chat-pattern-dark.svg) 0 0/110px 110px repeat,var(--sw-bg)}
-.sw-system.theme-card__swatch{background:linear-gradient(90deg,#ECEEF1 50%,#0E0F11 50%)}
-.sw-system{--sw-in:#9A9DA5;--sw-out:#3D48F2}
+.sw-blue{--sw-bg:#ECEEF1;--sw-in:#FFFFFF;--sw-out:#3D48F2}
 .sw-graphite{--sw-bg:#EBEBE8;--sw-in:#FFFFFF;--sw-out:#1C1C1C}
 .sw-paper{--sw-bg:#EFE9DC;--sw-in:#FFFDF8;--sw-out:#B0472A}
 .sw-pine{--sw-bg:#E9EEEA;--sw-in:#FFFFFF;--sw-out:#1D7A52}
 .sw-pistachio{--sw-bg:#DDEFC6;--sw-in:#FFFFFF;--sw-out:#8FCF6A}
 .sw-aqua{--sw-bg:#D2F1EC;--sw-in:#FFFFFF;--sw-out:#34DCC7}
 .sw-lavender{--sw-bg:#E9E2FD;--sw-in:#FFFFFF;--sw-out:#BCA6FF}
-.sw-contrast{--sw-bg:#FFFFFF;--sw-in:#FFFFFF;--sw-out:#0033CC}
-.sw-contrast.theme-card__swatch{background:#fff;box-shadow:inset 0 0 0 1px #000}
-.sw-contrast i:nth-child(1){box-shadow:inset 0 0 0 1px #000}
 
-/* «Тёмная» в выборе темы — выбор легенд: золотая рамка и коронка */
-.theme-card--legend .theme-card__swatch{box-shadow:0 0 0 2px #D4AF37}
-.theme-card--legend:hover .theme-card__swatch{box-shadow:0 0 0 2px #C29B22,var(--shadow-md)}
-.theme-card--legend[aria-checked="true"] .theme-card__swatch{box-shadow:0 0 0 2px var(--surface),0 0 0 4px #D4AF37}
-.theme-card--legend[aria-checked="true"] .theme-card__name{color:#B08A1A}
-.theme-card--legend .theme-card__tick{background:#D4AF37;color:#2A2000}
-.theme-card--legend .theme-card__hint{color:#8A6A10}
-[data-theme="dark"] .theme-card--legend .theme-card__hint{color:#E2C15A}
-.theme-card__crown{position:absolute;top:-9px;right:-7px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#D4AF37;color:#2A2000;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-.theme-card__crown .ic{fill:currentColor;stroke:currentColor}
+/* ==========================================================================
+   Тёмные варианты палитр: база тёмного режима + свой акцент, тонированные фон, обои и исходящие пузыри
+   ========================================================================== */
+[data-theme="dark"][data-accent="graphite"]{
+  --blue-600:#E6E6E3; --blue-700:#FFFFFF; --indigo-500:#CFCFCB; --violet-500:#B5B5B0; --violet-400:#6B6B67; --sky-300:#3A3A38;
+  --grad-brand:#E6E6E3; --grad-brand-hover:#FFFFFF; --grad-text:#E6E6E3; --on-brand:#111111; --on-brand-muted:rgba(0,0,0,.65); --on-brand-soft:rgba(0,0,0,.12);
+  --grad-soft:#2A2A2C; --chat-bg:#0F0F10;
+  --bubble-out:#34343A; --bubble-out-fg:#F2F2F0; --bubble-out-muted:#B9B9B5; --bubble-out-soft:rgba(255,255,255,.12);
+  --focus:0 0 0 3px rgba(230,230,227,.3); --highlight:rgba(230,230,227,.18); --read-tick:#FFFFFF;
+  --av-0:#5A5A60; --av-1:#6E6E68; --av-2:#4E4E54; --av-3:#76766F; --av-4:#5F5F5A; --av-5:#83837C;
+}
+[data-theme="dark"][data-accent="paper"]{
+  --bg:#13110F; --surface:#1B1815; --surface-2:#24201C; --surface-3:#2E2924; --border:#352E27;
+  --text:#F2ECE4; --text-2:#C2B6A8; --text-3:#9C8F80;
+  --blue-600:#F0936F; --blue-700:#F7A889; --indigo-500:#F0936F; --violet-500:#D8A97E; --violet-400:#7A4A35; --sky-300:#4A2E22;
+  --grad-brand:#B9532F; --grad-brand-hover:#C9603A; --grad-text:#F0936F;
+  --grad-soft:#36241B; --chat-bg:#100E0C;
+  --bubble-in:#24201C; --bubble-out:#7A3A22; --bubble-out-fg:#FFF4EC; --bubble-out-muted:#E7B9A2; --bubble-out-soft:rgba(255,255,255,.14);
+  --focus:0 0 0 3px rgba(240,147,111,.35); --highlight:rgba(240,147,111,.25); --read-tick:#FFD9C7;
+  --glass:#1B1815; --glass-pill:rgba(36,32,28,.92); --glass-border:#352E27; --drop-bg:rgba(36,32,28,.95);
+  --av-0:#B9532F; --av-1:#6E8A55; --av-2:#4F7E9A; --av-3:#B07A36; --av-4:#8A6A9A; --av-5:#9A6A5A;
+}
+[data-theme="dark"][data-accent="pine"]{
+  --bg:#0F1311; --surface:#161B18; --surface-2:#1E2420; --surface-3:#272F2A; --border:#2C3530;
+  --text:#E9F1EC; --text-2:#AEBFB5; --text-3:#87998E;
+  --blue-600:#4CC38A; --blue-700:#6BD3A0; --indigo-500:#4CC38A; --violet-500:#7FB3C9; --violet-400:#2F6B4F; --sky-300:#1F4434;
+  --grad-brand:#1F7F55; --grad-brand-hover:#258E61; --grad-text:#4CC38A;
+  --grad-soft:#173327; --chat-bg:#0C110E;
+  --bubble-in:#1E2420; --bubble-out:#1F6B49; --bubble-out-fg:#EFFFF6; --bubble-out-muted:#B9E6CF; --bubble-out-soft:rgba(255,255,255,.14);
+  --success:#4CC38A; --focus:0 0 0 3px rgba(76,195,138,.32); --highlight:rgba(76,195,138,.22); --read-tick:#C9F5DD;
+  --glass:#161B18; --glass-pill:rgba(30,36,32,.92); --glass-border:#2C3530; --drop-bg:rgba(30,36,32,.95);
+  --av-0:#1F7F55; --av-1:#B8624D; --av-2:#4F7E9A; --av-3:#A87632; --av-4:#6A8A45; --av-5:#8A6A9A;
+}
+[data-theme="dark"][data-accent="pistachio"]{
+  --bg:#0F150D; --surface:#151D13; --surface-2:#1D271A; --surface-3:#263323; --border:#2C3A28;
+  --text:#EEF7E6; --text-2:#B4C7A8; --text-3:#8FA584;
+  --blue-600:#8FCF6A; --blue-700:#A8DC88; --indigo-500:#8FCF6A; --violet-500:#C7E9A5; --violet-400:#5B8F43; --sky-300:#2E5D2C;
+  --grad-brand:#467F32; --grad-brand-hover:#528E3B; --grad-text:#8FCF6A;
+  --grad-soft:#1F3A1C; --chat-bg:#0B110A;
+  --bubble-in:#1D271A; --bubble-out:#2E5D2C; --bubble-out-fg:#F3FBE6; --bubble-out-muted:#B5D69B; --bubble-out-soft:rgba(255,255,255,.12);
+  --success:#8FCF6A; --focus:0 0 0 3px rgba(143,207,106,.32); --highlight:rgba(143,207,106,.22); --read-tick:#C7E9A5;
+  --glass:#151D13; --glass-pill:rgba(29,39,26,.92); --glass-border:#2C3A28; --drop-bg:rgba(29,39,26,.95);
+  --service-bg:rgba(199,233,165,.12);
+  --av-0:#467F32; --av-1:#B8624D; --av-2:#4F7E9A; --av-3:#A87632; --av-4:#5B8F43; --av-5:#8A6A9A;
+}
+[data-theme="dark"][data-accent="aqua"]{
+  --bg:#0B1414; --surface:#111C1C; --surface-2:#182626; --surface-3:#213131; --border:#263838;
+  --text:#E8FFFB; --text-2:#A8CFCB; --text-3:#82A9A5;
+  --blue-600:#34DCC7; --blue-700:#6FE8D8; --indigo-500:#34DCC7; --violet-500:#A6F4EA; --violet-400:#00807A; --sky-300:#004D4D;
+  --grad-brand:#007E7A; --grad-brand-hover:#008E89; --grad-text:#34DCC7;
+  --grad-soft:#0F3433; --chat-bg:#081010;
+  --bubble-in:#182626; --bubble-out:#005A58; --bubble-out-fg:#E8FFFB; --bubble-out-muted:#9FDCD4; --bubble-out-soft:rgba(255,255,255,.12);
+  --success:#34DCC7; --focus:0 0 0 3px rgba(52,220,199,.3); --highlight:rgba(52,220,199,.22); --read-tick:#A6F4EA;
+  --glass:#111C1C; --glass-pill:rgba(24,38,38,.92); --glass-border:#263838; --drop-bg:rgba(24,38,38,.95);
+  --service-bg:rgba(166,244,234,.12);
+  --av-0:#00807A; --av-1:#C2604F; --av-2:#3F8F63; --av-3:#B07330; --av-4:#3A86A6; --av-5:#93608F;
+}
+[data-theme="dark"][data-accent="lavender"]{
+  --bg:#100D1A; --surface:#171324; --surface-2:#1F1A30; --surface-3:#29223D; --border:#2F2846;
+  --text:#F5F2FF; --text-2:#BDB3DA; --text-3:#958BB5;
+  --blue-600:#BCA6FF; --blue-700:#D2C3FF; --indigo-500:#BCA6FF; --violet-500:#DDD0FF; --violet-400:#6C44D9; --sky-300:#4B2E83;
+  --grad-brand:#6C44D9; --grad-brand-hover:#7B55E3; --grad-text:#BCA6FF;
+  --grad-soft:#2A1F4D; --chat-bg:#0C0A14;
+  --bubble-in:#1F1A30; --bubble-out:#4B2E83; --bubble-out-fg:#F5F2FF; --bubble-out-muted:#C9B8F5; --bubble-out-soft:rgba(255,255,255,.12);
+  --focus:0 0 0 3px rgba(188,166,255,.32); --highlight:rgba(188,166,255,.22); --read-tick:#DDD0FF;
+  --glass:#171324; --glass-pill:rgba(31,26,48,.92); --glass-border:#2F2846; --drop-bg:rgba(31,26,48,.95);
+  --service-bg:rgba(221,208,255,.12);
+  --av-0:#6C44D9; --av-1:#C2604F; --av-2:#3F8F63; --av-3:#B07330; --av-4:#3A86A6; --av-5:#A0558F;
+}
+
+/* превью палитр в тёмном режиме */
+[data-theme="dark"] .theme-card__swatch{background:url(../assets/img/chat-pattern-dark.svg) 0 0/110px 110px repeat,var(--sw-bg)}
+[data-theme="dark"] .sw-blue{--sw-bg:#0E0F11;--sw-in:#2A2C31;--sw-out:#4C57E6}
+[data-theme="dark"] .sw-graphite{--sw-bg:#0F0F10;--sw-in:#2A2C31;--sw-out:#5A5A60}
+[data-theme="dark"] .sw-paper{--sw-bg:#100E0C;--sw-in:#2E2924;--sw-out:#B9532F}
+[data-theme="dark"] .sw-pine{--sw-bg:#0C110E;--sw-in:#272F2A;--sw-out:#1F7F55}
+[data-theme="dark"] .sw-pistachio{--sw-bg:#0B110A;--sw-in:#263323;--sw-out:#467F32}
+[data-theme="dark"] .sw-aqua{--sw-bg:#081010;--sw-in:#213131;--sw-out:#007E7A}
+[data-theme="dark"] .sw-lavender{--sw-bg:#0C0A14;--sw-in:#29223D;--sw-out:#6C44D9}
+
+/* режим: светлая / тёмная (выбор легенд — золото и корона) / как в системе */
+.mode-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 10px 4px 6px}
+.mode-pick__opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px;border-radius:var(--r-md);border:1.5px solid var(--border);font-size:11.5px;font-weight:600;color:var(--text-2);background:var(--surface);transition:border-color .15s,color .15s}
+.mode-pick__opt:hover{border-color:var(--violet-400);color:var(--text)}
+.mode-pick__opt[aria-checked="true"]{border-color:var(--blue-600);color:var(--blue-600);box-shadow:var(--focus)}
+.mode-pick__opt--legend{border-color:#D4AF37}
+.mode-pick__opt--legend[aria-checked="true"]{border-color:#D4AF37;color:#B08A1A;box-shadow:0 0 0 3px rgba(212,175,55,.3)}
+[data-theme="dark"] .mode-pick__opt--legend[aria-checked="true"]{color:#E2C15A}
+.mode-pick__crown{position:absolute;top:-8px;right:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#D4AF37;color:#2A2000;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.mode-pick__crown .ic{fill:currentColor;stroke:currentColor}
+.mode-pick__legend{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:600;color:#8A6A10;margin:4px 0 0}
+[data-theme="dark"] .mode-pick__legend{color:#E2C15A}
+.mode-pick__legend .ic{fill:currentColor}
+.theme-sub{font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;padding:12px 10px 0 8px}

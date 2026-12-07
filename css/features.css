@@ -321,13 +321,24 @@ textarea.input{min-height:96px;padding-top:10px;padding-bottom:10px;resize:verti
 .via-btn--telegram .ic:first-child{color:var(--tg)}
 .via-btn--nexus{background:var(--grad-soft);color:var(--blue-600);border-color:var(--note-border)}
 .composer__emoji{margin-top:6px;flex:none}
-.composer__media{width:44px;height:44px;border-radius:50%;background:var(--surface-2);flex:none}
-.composer__media:hover{color:var(--blue-600)}
+.composer__attach{margin-top:6px;flex:none;color:var(--text-3)}
+.composer__attach:hover{color:var(--blue-600)}
+.composer.is-note .composer__attach{display:none}
+
+/* круглая кнопка как в Telegram: микрофон / камера-кружок / отправить / закрепить — иконки сменяются с анимацией */
+.act-btn{position:relative;width:44px;height:44px;border-radius:50%;flex:none;background:var(--grad-brand);color:var(--on-brand);transition:background .15s,transform .12s;user-select:none;-webkit-touch-callout:none;-webkit-user-select:none}
+.act-btn:hover{background:var(--grad-brand-hover)}
+.act-btn:active{transform:scale(.94)}
+.act-btn:focus-visible{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--blue-600)}
+.act-btn__ic{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transform:scale(.4) rotate(-30deg);transition:opacity .16s ease,transform .2s cubic-bezier(.3,1.4,.5,1)}
+.act-btn[data-state="voice"] [data-ic="voice"],.act-btn[data-state="circle"] [data-ic="circle"],
+.act-btn[data-state="send"] [data-ic="send"],.act-btn[data-state="note"] [data-ic="note"]{opacity:1;transform:none}
+.act-btn[data-state="send"] [data-ic="send"] .ic{margin-left:-2px}
+@media (prefers-reduced-motion:reduce){.act-btn__ic{transition:none}}
 .composer-bar--via{background:var(--grad-soft);color:var(--blue-600)}
 .composer.is-note .via-btn{display:none}
 .composer.is-recording .composer__row > :not(.rec-bar){visibility:hidden}
 @media (max-width:1100px){.via-btn__label{display:none}}
-@media (max-width:640px){.composer__media--circle{display:none}.composer__media{width:42px;height:42px}}
 
 .rec-bar{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 0 0 2px;background:var(--surface);z-index:2}
 .rec-bar__dot{width:10px;height:10px;border-radius:50%;background:var(--danger);animation:recPulse 1s ease-in-out infinite;flex:none}
@@ -620,3 +631,37 @@ body.is-resizing iframe,body.is-resizing video{pointer-events:none}
   .ct-actions .icon-btn{opacity:1}
   .ct-bulk{top:4px}
 }
+
+/* Панель группы в духе Telegram */
+.gp{padding:0 0 88px}
+.gp-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 18px 14px}
+.gp-hero .av-wrap{margin-bottom:12px}
+.gp-hero__name{font-weight:600;font-size:18px;line-height:1.25}
+.gp-hero__sub{margin-top:3px;color:var(--text-3);font-size:13px}
+.gp-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 14px 14px}
+.gp-act{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px 8px;border-radius:var(--r-md);background:var(--surface-2);color:var(--blue-600);font-size:11px;font-weight:500;transition:background .15s}
+.gp-act span{color:var(--text-2)}
+.gp-act:hover{background:var(--hover,var(--surface-3,var(--surface-2)));filter:brightness(.97)}
+.gp-tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:1}
+.gp-tab{position:relative;flex:1;padding:11px 4px;font-size:13px;font-weight:500;color:var(--text-3);border-radius:var(--r-sm) var(--r-sm) 0 0}
+.gp-tab:hover{color:var(--text)}
+.gp-tab.is-active{color:var(--blue-600)}
+.gp-tab.is-active::after{content:"";position:absolute;left:18%;right:18%;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--blue-600)}
+.gp-pane{padding:6px 8px}
+.gp-members,.gp-list{display:flex;flex-direction:column}
+.gp-member,.gp-row{display:flex;align-items:center;gap:12px;padding:7px 10px;border-radius:var(--r-md);text-align:left;color:inherit;text-decoration:none;min-width:0}
+.gp-member:hover,.gp-row:hover{background:var(--surface-2)}
+.gp-member__txt,.gp-row__txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.gp-member b,.gp-row b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-member small,.gp-row small{color:var(--text-3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-member__role{flex:none;font-size:11px;color:var(--text-3)}
+.gp-row__ic{flex:none;width:42px;height:42px;border-radius:var(--r-md);display:grid;place-items:center;background:var(--blue-600);color:var(--on-brand);font-size:11px;font-weight:700}
+.gp-row__ic--link{border-radius:50%;font-size:16px}
+.gp-media{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.gp-media__it{aspect-ratio:1;display:grid;place-items:center;background:var(--surface-2);color:var(--text-3);overflow:hidden;border-radius:4px}
+.gp-media__it img{width:100%;height:100%;object-fit:cover}
+.gp-media__it.is-round img{border-radius:50%;width:86%;height:86%}
+.gp-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:36px 12px;color:var(--text-3);font-size:13px;text-align:center}
+.gp-fab{position:absolute;right:18px;bottom:18px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--grad-brand);color:var(--on-brand);box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .15s}
+.gp-fab:hover{transform:scale(1.06)}
+.gp-fab:active{transform:scale(.95)}

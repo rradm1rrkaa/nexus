@@ -74,11 +74,6 @@
   .tools-btn{width:42px;height:42px;background:transparent;color:var(--text-3)}
   .composer__field{border-radius:21px;background:var(--surface);border:1px solid var(--border);min-height:42px}
   .composer__field textarea,#composerInput{font-size:16px}
-  .composer__media{background:transparent;color:var(--text-3)}
-  .send-split{display:none;width:42px;height:42px;border-radius:50%}
-  .send-chev{display:none}
-  .send-btn{padding:0;width:42px;justify-content:center}
-  .composer.has-text .send-split{display:flex}
-  .composer.has-text .composer__media{display:none}
+  .act-btn{width:42px;height:42px}
   .pin-strip{height:44px}
 }

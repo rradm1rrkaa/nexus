@@ -17,7 +17,7 @@
     root.addEventListener('submit', function (e) { e.preventDefault(); save(); });
   }
 
-  function show(dialog) { d = dialog; editing = false; render(); }
+  function show(dialog) { if (!d || d.id !== dialog.id) gTab = 'members'; d = dialog; editing = false; render(); }
   function refresh(dialog) { if (!dialog || (d && dialog.id !== d.id)) return; d = dialog; if (!editing) render(); }
   function clear() { d = null; editing = false; if (root) root.innerHTML = ''; }
 
@@ -86,21 +86,88 @@
       '<div class="cp-members" data-role="cp-members"></div></section>';
   }
 
+  /* Панель группового чата в духе Telegram: шапка с аватаром и числом участников, ряд круглых действий,
+     вкладки «Участники / Медиа / Файлы / Ссылки» и плавающая кнопка «Добавить участника». */
+  var gTab = 'members';
+  function lastSeen(id) {
+    var dl = (N.api.rawMessage(id, '') || {}).dialog;
+    var ms = dl && dl.messages ? dl.messages.filter(function (m) { return m.from === 'client' && m.status !== 'scheduled'; }) : [];
+    var at = ms.length ? ms[ms.length - 1].at : null;
+    if (!at) return 'был(а) давно';
+    var t = new Date(at), diff = (Date.now() - t) / 864e5;
+    if (diff < 1 && t.getDate() === new Date().getDate()) return 'был(а) сегодня в ' + t.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    if (diff < 2) return 'был(а) вчера';
+    return 'был(а) ' + t.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
+  }
+  function gAct(action, icon, label) {
+    return '<button type="button" class="gp-act" data-action="' + action + '">' + N.icon(icon, 20) + '<span>' + label + '</span></button>';
+  }
+  function chatItems(type) {
+    var ms = (d.messages || []).filter(function (m) { return m.status !== 'scheduled'; });
+    if (type === 'media') return ms.filter(function (m) { return m.type === 'image' || m.type === 'video_note'; });
+    if (type === 'files') return ms.filter(function (m) { return m.type === 'file'; });
+    var out = [];
+    ms.forEach(function (m) {
+      (String(m.text || '').match(/https?:\/\/[^\s<>"]+/g) || []).forEach(function (u) { out.push({ url: u, m: m }); });
+    });
+    return out;
+  }
+  function tabBody() {
+    if (gTab === 'members') return '<div class="gp-members" data-role="cp-members"><span class="cp-muted">…</span></div>';
+    var items = chatItems(gTab);
+    var empty = { media: ['image', 'Фото и кружков пока нет'], files: ['file', 'Файлов пока нет'], links: ['link', 'Ссылок пока нет'] }[gTab];
+    if (!items.length) return '<div class="gp-empty">' + N.icon(empty[0], 28) + '<span>' + empty[1] + '</span></div>';
+    if (gTab === 'media') return '<div class="gp-media">' + items.map(function (m) {
+      var a = m.attachment || {}, src = m.type === 'image' ? a.src : (a.poster || '');
+      return '<button type="button" class="gp-media__it' + (m.type === 'video_note' ? ' is-round' : '') + '" data-action="cp-seg" data-id="' + N.esc(m.id) + '">' +
+        (src ? '<img src="' + N.esc(src) + '" alt="" loading="lazy">' : N.icon(m.type === 'image' ? 'image' : 'circleVideo', 22)) + '</button>';
+    }).join('') + '</div>';
+    if (gTab === 'files') return '<div class="gp-list">' + items.map(function (m) {
+      var a = m.attachment || {}, ext = (a.name || '').split('.').pop().toUpperCase();
+      return '<button type="button" class="gp-row" data-action="cp-seg" data-id="' + N.esc(m.id) + '"><span class="gp-row__ic">' + (ext.length <= 4 ? N.esc(ext) : N.icon('file', 18)) + '</span>' +
+        '<span class="gp-row__txt"><b>' + N.esc(a.name || 'Файл') + '</b><small>' + N.esc(N.fmtSize(a.size)) + '</small></span></button>';
+    }).join('') + '</div>';
+    return '<div class="gp-list">' + items.map(function (x) {
+      var host = x.url.replace(/^https?:\/\//, '').split('/')[0];
+      return '<a class="gp-row" href="' + N.esc(x.url) + '" target="_blank" rel="noopener"><span class="gp-row__ic gp-row__ic--link">' + N.esc(host.charAt(0).toUpperCase()) + '</span>' +
+        '<span class="gp-row__txt"><b>' + N.esc(host) + '</b><small>' + N.esc(x.url) + '</small></span></a>';
+    }).join('') + '</div>';
+  }
   function renderGroupChat() {
+    var n = d.membersCount || 0;
+    var tabs = [['members', 'Участники'], ['media', 'Медиа'], ['files', 'Файлы'], ['links', 'Ссылки']];
     root.innerHTML =
-      '<div class="cp-head"><span class="cp-head__title">Группа</span><button type="button" class="icon-btn" data-action="cp-close" aria-label="Закрыть панель">' + N.icon('x', 20) + '</button></div>' +
-      '<div class="cp-body"><div class="cp-hero"><span class="av-wrap"><span class="avatar avatar--group" style="--s:72px">' + N.icon('usersRound', 34) + '</span>' + N.channels.badge(d.channel, 13) + '</span>' +
-      '<div class="cp-hero__name">' + N.esc(d.name) + '</div><span class="cp-badge">' + N.icon(N.channels.icon(d.channel), 14) + 'Групповой чат ' + N.esc(N.channels.title(d.channel)) + '</span></div>' +
-      membersSection() +
-      ' <section class="cp-section"><div class="cp-section__head"><span class="cp-section__title">Действия</span></div>' +
-      '<div class="cp-pd-actions"><button type="button" class="btn btn--soft btn--sm" data-action="cp-group-broadcast">' + N.icon('megaphone', 14) + 'Рассылка участникам</button>' +
-      '<button type="button" class="btn btn--soft btn--sm" data-action="cp-group-invite">' + N.icon('link', 14) + 'Пригласить по ссылке</button></div></section></div>';
+      '<div class="cp-head"><span class="cp-head__title">Информация о группе</span><button type="button" class="icon-btn" data-action="cp-close" aria-label="Закрыть панель">' + N.icon('x', 20) + '</button></div>' +
+      '<div class="cp-body gp">' +
+      ' <div class="gp-hero"><span class="av-wrap"><span class="avatar avatar--group" style="--s:96px">' + N.icon('usersRound', 44) + '</span>' + N.channels.badge(d.channel, 16) + '</span>' +
+      '  <div class="gp-hero__name">' + N.esc(d.name) + '</div>' +
+      '  <div class="gp-hero__sub">' + n + ' ' + N.plural(n, 'участник', 'участника', 'участников') + ' · ' + N.esc(N.channels.title(d.channel)) + '</div></div>' +
+      ' <div class="gp-acts">' + gAct('cp-group-broadcast', 'megaphone', 'Рассылка') + gAct('cp-group-invite', 'link', 'Пригласить') +
+          gAct('cp-group-edit', 'edit', 'Изменить') + gAct('cp-group-more', 'more', 'Ещё') + '</div>' +
+      ' <div class="gp-tabs" role="tablist">' + tabs.map(function (t) {
+          return '<button type="button" role="tab" class="gp-tab' + (gTab === t[0] ? ' is-active' : '') + '" aria-selected="' + (gTab === t[0]) + '" data-action="cp-gtab" data-tab="' + t[0] + '">' + t[1] + '</button>';
+        }).join('') + '</div>' +
+      ' <div class="gp-pane">' + tabBody() + '</div>' +
+      '</div>' +
+      '<button type="button" class="gp-fab" data-action="cp-group-add" aria-label="Добавить участников" data-tip="Добавить участников" data-tip-pos="left">' + N.icon('userPlus', 22) + '</button>';
+    if (gTab !== 'members') return;
     N.api.groupMembers(d.groupId).then(function (ms) {
       var el = N.$('[data-role="cp-members"]', root); if (!el) return;
       el.innerHTML = ms.map(function (m) {
-        return '<button type="button" class="cp-member" data-action="cp-open" data-id="' + m.id + '">' + N.avatar(m.name, 30) + '<span><b>' + N.esc(m.name) + '</b><small>' +
-          (m.role === 'parent' ? 'Родитель' : 'Студент') + (m.group ? ' · ' + N.esc(m.group) : '') + '</small></span></button>';
-      }).join('') || '<span class="cp-muted">Нет участников</span>';
+        return '<button type="button" class="gp-member" data-action="cp-open" data-id="' + m.id + '">' + N.avatar(m.name, 40) +
+          '<span class="gp-member__txt"><b>' + N.esc(m.name) + '</b><small>' + lastSeen(m.id) + ' · ' + (m.role === 'parent' ? 'родитель' : 'студент') + '</small></span></button>';
+      }).join('') || '<div class="gp-empty">' + N.icon('userPlus', 28) + '<span>В группе пока никого нет</span><button type="button" class="btn btn--soft btn--sm" data-action="cp-group-invite">' + N.icon('link', 14) + 'Пригласить по ссылке</button></div>';
+    });
+  }
+  function groupMoreMenu(anchor) {
+    N.popover.open(anchor, {
+      html: '<div class="menu" role="menu">' + N.ui.mi('gm-groups', 'usersRound', 'Открыть в «Группах»') + N.ui.mi('gm-copy', 'copy', 'Скопировать название') + '</div>',
+      placement: 'bottom-end', role: 'menu', label: 'Ещё',
+      onAction: function (action, t, e, h) {
+        h.close();
+        if (action === 'gm-groups') N.app.setView('groups');
+        else N.copyText(d.name).then(function () { N.toast.info('Название скопировано', 'copy'); });
+      }
     });
   }
 
@@ -213,6 +280,9 @@
         });
         break;
       case 'cp-group-edit': N.ui.groups.openEditor(d.groupId); break;
+      case 'cp-gtab': gTab = a.dataset.tab; render(); break;
+      case 'cp-group-more': groupMoreMenu(a); break;
+      case 'cp-group-add': N.ui.groups.openEditor(d.groupId); break;
       case 'cp-group-broadcast': N.app.setView('broadcasts', { groupIds: [d.groupId] }); break;
       case 'cp-group-invite': N.ui.invites.open(d.groupId); break;
       case 'cp-open': N.app.openDialog(a.dataset.id); break;
