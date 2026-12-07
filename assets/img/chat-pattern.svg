@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" fill="none" stroke="#000" stroke-opacity=".07" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- узор ленты чата в духе Telegram: учёба и переписка. Цвет и прозрачность задаёт тема (см. chat-pattern-dark.svg) -->
+  <path d="M30 26h34a8 8 0 0 1 8 8v14a8 8 0 0 1-8 8H46l-10 8v-8h-6a8 8 0 0 1-8-8V34a8 8 0 0 1 8-8z"/>
+  <path d="M40 38h22M40 46h14"/>
+  <path d="M150 22l5 11 12 1.5-9 8 2.5 12L150 49l-10.5 5.5 2.5-12-9-8 12-1.5z"/>
+  <path d="M244 52l46-20-16 44-9-15z M261 61l29-29"/>
+  <circle cx="106" cy="116" r="11"/>
+  <path d="M206 130c-11-8-17-13-17-20a8.5 8.5 0 0 1 17-3 8.5 8.5 0 0 1 17 3c0 7-6 12-17 20z"/>
+  <path d="M20 160l28-13 28 13-28 13z M33 166v13c9 6 21 6 30 0v-13 M76 160v16"/>
+  <path d="M262 196l30-30 9 9-30 30h-9z M286 172l9 9"/>
+  <circle cx="152" cy="214" r="14"/>
+  <path d="M146 210h.01M158 210h.01M146 219c3.5 3.5 8.5 3.5 12 0"/>
+  <path d="M34 262l9 9 18-20"/>
+  <path d="M220 246h18a6 6 0 0 1 6 6v30h-18a6 6 0 0 0-6 6z M244 252a6 6 0 0 1 6-6h18v36h-18a6 6 0 0 0-6 6"/>
+  <path d="M100 278h24a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6h-12l-8 6v-6h-4a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6z"/>
+  <path d="M296 104v14M289 111h14"/>
+  <path d="M70 96v10M65 101h10"/>
+  <circle cx="190" cy="80" r="2.5"/><circle cx="250" cy="120" r="2.5"/><circle cx="60" cy="210" r="2.5"/><circle cx="190" cy="280" r="2.5"/><circle cx="300" cy="250" r="2.5"/>
+</svg>

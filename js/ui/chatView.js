@@ -22,8 +22,8 @@
     d = null;
     if (N.ui.composer) N.ui.composer.unmount();
     if (N.ui.pinnedNotes) N.ui.pinnedNotes.unmount();
-    root.innerHTML = '<div class="empty-state empty-state--main">' + N.illustrations.bubbles +
-      '<h3>Выберите диалог слева</h3><p>Здесь появится переписка с клиентом, комментарии кураторов и инструменты ответа.</p></div>';
+    root.innerHTML = '<div class="chat-pick"><span class="chat-pick__pill">Выберите, кому хотели бы написать</span>' +
+      '<span class="chat-pick__keys"><kbd>Ctrl</kbd> + <kbd>K</kbd> — поиск по чатам</span></div>';
   }
 
   function open(id, opts) {

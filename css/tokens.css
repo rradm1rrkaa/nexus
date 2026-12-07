@@ -64,8 +64,8 @@
   --highlight:rgba(61,72,242,.2);
   --tooltip-bg:#17181C;
   --logo-glow:none;
-  --chat-veil:none;
-  --chat-dots:none;
+  --chat-pattern:url(../assets/img/chat-pattern.svg);   /* узор ленты, как обои в Telegram */
+  --service-bg:rgba(24,26,32,.5);   /* полупрозрачные «служебные» плашки поверх обоев */
 
   /* аватары: сплошные приглушённые цвета разных оттенков, индекс детерминирован по имени */
   --av-0:#4F5DC9;

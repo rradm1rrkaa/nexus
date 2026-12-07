@@ -6,49 +6,84 @@
   var root = null, filter = 'all';
   var KIND = { students: { l: 'Студенты', i: 'graduation' }, parents: { l: 'Родители', i: 'users' }, mixed: { l: 'Смешанная', i: 'usersRound' }, news: { l: 'Канал новостей', i: 'megaphone' } };
 
-  function kindPill(k) { var x = KIND[k] || KIND.mixed; return '<span class="kind-pill kind-pill--' + k + '">' + N.icon(x.i, 13) + x.l + '</span>'; }
 
-  function card(g) {
-    var n = g.memberIds.length;
-    var actions = g.auto
-      ? '<button type="button" class="btn btn--soft btn--sm" data-action="g-broadcast" data-id="' + g.id + '">' + N.icon('megaphone', 15) + 'Рассылка</button>' +
-        '<button type="button" class="btn btn--ghost btn--sm" data-action="g-save" data-id="' + g.id + '">' + N.icon('plus', 15) + 'Сделать группой</button>'
-      : '<button type="button" class="btn btn--soft btn--sm" data-action="g-broadcast" data-id="' + g.id + '">' + N.icon('megaphone', 15) + 'Рассылка</button>' +
-        (g.chatDialogId ? '<button type="button" class="btn btn--soft btn--sm" data-action="g-chat" data-id="' + g.chatDialogId + '">' + N.icon('chat', 15) + 'Чат</button>'
-          : '<button type="button" class="btn btn--ghost btn--sm" data-action="g-mkchat" data-id="' + g.id + '">' + N.icon(N.channels.icon(g.channel), 15) + 'Создать чат</button>') +
-        '<button type="button" class="btn btn--ghost btn--sm" data-action="g-invite" data-id="' + g.id + '">' + N.icon('link', 15) + 'Пригласить' + ((g.requests || []).length ? ' <span class="count-badge">' + g.requests.length + '</span>' : '') + '</button>' +
-        '<button type="button" class="icon-btn icon-btn--xs" data-action="g-menu" data-id="' + g.id + '" aria-label="Действия с группой" aria-haspopup="menu">' + N.icon('more', 18) + '</button>';
-    return '<article class="g-card' + (g.auto ? ' g-card--auto' : '') + '">' +
-      '<div class="g-card__top"><span class="av-wrap"><span class="avatar avatar--group" style="--s:42px">' + N.icon(KIND[g.kind] ? KIND[g.kind].i : 'usersRound', 20) + '</span>' +
-      (g.auto ? '' : N.channels.badge(g.channel, 10)) + '</span>' +
-      '<div class="g-card__title"><button type="button" class="g-card__name" data-action="' + (g.auto ? 'g-view' : 'g-edit') + '" data-id="' + g.id + '">' + N.esc(g.name) + '</button>' +
-      '<div class="g-card__meta">' + kindPill(g.kind) + '<span>' + n + ' ' + N.plural(n, 'участник', 'участника', 'участников') + '</span>' +
-      (g.auto ? '<span class="g-card__auto">' + N.icon('refresh', 12) + 'обновляется сама</span>' : (g.chatDialogId ? '<span class="g-card__chat">' + N.icon(N.channels.icon(g.channel), 12) + 'чат ' + N.channels.title(g.channel) + '</span>' : '')) +
-      '</div></div></div>' +
-      '<div class="g-card__avatars">' + g.memberIds.slice(0, 6).map(function (id) { return N.avatar(N.api.contactName(id), 26); }).join('') +
-      (n > 6 ? '<span class="g-card__more">+' + (n - 6) + '</span>' : '') + (n ? '' : '<span class="g-card__empty">Пока без участников — пригласите, когда всё будет готово</span>') + '</div>' +
-      '<div class="g-card__actions">' + actions + '</div></article>';
+  function plural(n) { return n + ' ' + N.plural(n, 'участник', 'участника', 'участников'); }
+  function icoBtn(action, id, icon, label, extra) {
+    return '<button type="button" class="icon-btn icon-btn--sm" data-action="' + action + '" data-id="' + id + '" aria-label="' + label + '" data-tip="' + label + '">' + N.icon(icon, 18) + (extra || '') + '</button>';
+  }
+  function avatars(ids, max) {
+    var n = ids.length;
+    return ids.slice(0, max).map(function (id) { return N.avatar(N.api.contactName(id), 28); }).join('') + (n > max ? '<span class="g-card__more">+' + (n - max) + '</span>' : '');
   }
 
+  /** Своя группа: имя и тип, участники, одна главная кнопка (чат) и ряд иконок. Клик по карточке — в чат или в настройки. */
+  function card(g) {
+    var n = g.memberIds.length, x = KIND[g.kind] || KIND.mixed, req = (g.requests || []).length;
+    var main = g.chatDialogId
+      ? '<button type="button" class="btn btn--primary btn--sm g-card__main" data-action="g-chat" data-id="' + g.chatDialogId + '">' + N.icon('chat', 15) + 'Открыть чат</button>'
+      : '<button type="button" class="btn btn--soft btn--sm g-card__main" data-action="g-mkchat" data-id="' + g.id + '">' + N.icon(N.channels.icon(g.channel), 15) + 'Создать чат ' + N.channels.title(g.channel) + '</button>';
+    return '<article class="g-card g-card--kind-' + g.kind + '" data-action="g-open" data-id="' + g.id + '" tabindex="-1">' +
+      '<div class="g-card__top"><span class="av-wrap"><span class="avatar avatar--group g-card__ic" style="--s:44px">' + N.icon(x.i, 21) + '</span>' + N.channels.badge(g.channel, 11) + '</span>' +
+      '<div class="g-card__title"><button type="button" class="g-card__name" data-action="g-open" data-id="' + g.id + '">' + N.esc(g.name) + '</button>' +
+      '<div class="g-card__meta"><span>' + x.l + '</span><span>' + (n ? plural(n) : 'без участников') + '</span>' +
+      (g.chatDialogId ? '<span class="g-card__chat">' + N.icon(N.channels.icon(g.channel), 12) + 'чат</span>' : '') + '</div></div>' +
+      '<button type="button" class="icon-btn icon-btn--xs g-card__more-btn" data-action="g-menu" data-id="' + g.id + '" aria-label="Действия с группой" aria-haspopup="menu">' + N.icon('more', 18) + '</button></div>' +
+      (n ? '<div class="g-card__avatars">' + avatars(g.memberIds, 7) + '</div>'
+        : '<button type="button" class="g-card__invite" data-action="g-invite" data-id="' + g.id + '">' + N.icon('userPlus', 16) + '<span><b>Пригласить участников</b><small>Ссылка-приглашение или выбор из контактов</small></span></button>') +
+      (req ? '<button type="button" class="g-card__req" data-action="g-invite" data-id="' + g.id + '">' + N.icon('clock', 14) + 'Заявки на вступление: ' + req + '</button>' : '') +
+      '<div class="g-card__actions">' + main + '<span class="g-card__tools">' +
+      icoBtn('g-broadcast', g.id, 'megaphone', 'Рассылка участникам') +
+      icoBtn('g-invite', g.id, 'link', 'Пригласить по ссылке') +
+      icoBtn('g-edit', g.id, 'edit', 'Изменить и участники') + '</span></div></article>';
+  }
+
+  /** Автогруппа — компактная строка: открыть состав, рассылка, сохранить как свою. */
+  function autoRow(g) {
+    var x = KIND[g.kind] || KIND.mixed, n = g.memberIds.length;
+    return '<div class="g-auto" data-action="g-view" data-id="' + g.id + '">' +
+      '<span class="avatar avatar--group" style="--s:34px">' + N.icon(x.i, 17) + '</span>' +
+      '<span class="g-auto__name"><b>' + N.esc(g.name) + '</b><small>' + plural(n) + '</small></span>' +
+      '<span class="g-auto__avatars">' + avatars(g.memberIds, 5) + '</span>' +
+      '<button type="button" class="btn btn--ghost btn--sm" data-action="g-broadcast" data-id="' + g.id + '">' + N.icon('megaphone', 15) + '<span>Рассылка</span></button>' +
+      '<button type="button" class="btn btn--ghost btn--sm" data-action="g-save" data-id="' + g.id + '">' + N.icon('plus', 15) + '<span>Сделать группой</span></button></div>';
+  }
+
+  var q = '', autoOpen = true;
   function render(el) {
     root = el || root; if (!root) return;
     N.api.listGroups(N.app.ui.direction).then(function (r) {
-      var auto = r.auto.filter(function (g) { return filter === 'all' || g.kind === filter; });
-      var managed = r.managed.filter(function (g) { return filter === 'all' || g.kind === filter; });
+      var ql = q.trim().toLowerCase();
+      var ok = function (g) { return (filter === 'all' || g.kind === filter) && (!ql || g.name.toLowerCase().indexOf(ql) !== -1); };
+      var auto = r.auto.filter(ok), managed = r.managed.filter(ok);
+      var counts = { all: r.managed.length };
+      r.managed.forEach(function (g) { counts[g.kind] = (counts[g.kind] || 0) + 1; });
       root.innerHTML = '<div class="module">' +
         '<header class="module__head"><div><h1 class="module__title">' + N.icon('usersRound', 22) + 'Группы</h1>' +
-        '<p class="module__sub">Группы по студентам и по родителям для рассылок и групповых чатов WhatsApp и Telegram</p></div>' +
+        '<p class="module__sub">Групповые чаты, каналы и списки для рассылок · ' + N.esc(N.app.dirTitle(N.app.ui.direction)) + '</p></div>' +
         '<button type="button" class="btn btn--primary" data-action="g-new">' + N.icon('plus', 16) + 'Создать группу</button></header>' +
-        '<div class="module__toolbar"><div class="seg" role="tablist" aria-label="Тип групп">' +
+        '<div class="module__toolbar"><div class="pop-search g-search">' + N.icon('search', 16) + '<input type="text" class="pop-search__input" data-role="g-q" placeholder="Найти группу" value="' + N.esc(q) + '"></div>' +
+        '<div class="seg" role="tablist" aria-label="Тип групп">' +
         [['all', 'Все'], ['students', 'Студенты'], ['parents', 'Родители'], ['mixed', 'Смешанные'], ['news', 'Каналы']].map(function (t) {
-          return '<button type="button" class="seg__btn" role="tab" aria-selected="' + (filter === t[0]) + '" data-action="g-filter" data-f="' + t[0] + '">' + t[1] + '</button>';
+          return '<button type="button" class="seg__btn" role="tab" aria-selected="' + (filter === t[0]) + '" data-action="g-filter" data-f="' + t[0] + '">' + t[1] +
+            (counts[t[0]] ? ' <span class="ct-roles__n">' + counts[t[0]] + '</span>' : '') + '</button>';
         }).join('') + '</div></div>' +
         '<section class="module__section"><h2 class="module__h2">Мои группы <span>' + managed.length + '</span></h2>' +
-        (managed.length ? '<div class="g-grid">' + managed.map(card).join('') + '</div>'
-          : '<div class="module__empty">Своих групп этого типа пока нет. <button type="button" class="link-btn" data-action="g-new">Создать</button></div>') + '</section>' +
-        '<section class="module__section"><h2 class="module__h2">Автогруппы <span>' + auto.length + '</span></h2>' +
-        '<p class="module__hint">' + N.icon('info', 13) + 'Собираются из карточек контактов по роли и учебной группе. Новый студент 251D сам попадёт в «Студенты 251D».</p>' +
-        '<div class="g-grid">' + auto.map(card).join('') + '</div></section></div>';
+        '<div class="g-grid">' + managed.map(card).join('') +
+        '<button type="button" class="g-new-card" data-action="g-new">' + N.icon('plus', 22) + '<b>Новая группа или канал</b><small>Можно создать пустой и пригласить людей позже</small></button></div></section>' +
+        (auto.length ? '<section class="module__section"><button type="button" class="module__h2 g-auto-head" data-action="g-auto-toggle" aria-expanded="' + autoOpen + '">' +
+        N.icon(autoOpen ? 'chevronDown' : 'chevronRight', 16) + 'Автогруппы <span>' + auto.length + '</span><small>собираются сами из карточек контактов по роли и учебной группе</small></button>' +
+        (autoOpen ? '<div class="g-auto-list">' + auto.map(autoRow).join('') + '</div>' : '') + '</section>' : '') +
+        (!managed.length && !auto.length && ql ? '<div class="module__empty">По запросу «' + N.esc(q) + '» групп нет.</div>' : '') + '</div>';
+      var inp = N.$('[data-role="g-q"]', root);
+      if (inp && q) { inp.focus(); inp.setSelectionRange(q.length, q.length); }
+    });
+  }
+  var renderSoon = N.debounce(function () { render(); }, 120);
+
+  function openGroup(id) {
+    N.api.getGroup(id).then(function (g) {
+      if (!g) return;
+      if (g.chatDialogId) N.app.openDialog(g.chatDialogId); else openEditor(id);
     });
   }
 
@@ -57,11 +92,13 @@
     var id = a.dataset.id;
     switch (a.dataset.action) {
       case 'g-filter': filter = a.dataset.f; render(); break;
+      case 'g-auto-toggle': autoOpen = !autoOpen; render(); break;
       case 'g-new': openEditor(null); break;
+      case 'g-open': openGroup(id); break;
       case 'g-edit': openEditor(id); break;
       case 'g-view': openEditor(null, id); break;
       case 'g-save': openEditor(null, id); break;
-      case 'g-chat': N.app.setView('chats'); N.app.openDialog(id); break;
+      case 'g-chat': N.app.openDialog(id); break;
       case 'g-mkchat':
         N.api.createGroupChat(id).then(function (g) { N.toast.info('Групповой чат создан в ' + N.channels.title(g.channel), N.channels.icon(g.channel), 'Нажмите, чтобы перейти в чат', function () { N.app.openDialog(g.chatDialogId); }); render(); });
         break;
@@ -200,7 +237,10 @@
   }
 
   N.ui.groups = {
-    mount: function (el) { root = el; root.addEventListener('click', onClick); },
+    mount: function (el) {
+      root = el; root.addEventListener('click', onClick);
+      root.addEventListener('input', function (e) { if (e.target.dataset.role === 'g-q' && N.app.view === 'groups') { q = e.target.value; renderSoon(); } });
+    },
     render: render, openEditor: openEditor
   };
 })(window.Nexus);

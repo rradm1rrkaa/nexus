@@ -193,6 +193,9 @@
     { id: 'graphite', name: 'Графит', hint: 'Чёрно-белая' },
     { id: 'paper', name: 'Бумага', hint: 'Тёплый фон, мягче для глаз' },
     { id: 'pine', name: 'Хвоя', hint: 'Спокойная зелёная' },
+    { id: 'pistachio', name: 'Фисташка', hint: 'Свежая зелёная' },
+    { id: 'aqua', name: 'Лагуна', hint: 'Бирюзовая' },
+    { id: 'lavender', name: 'Лаванда', hint: 'Мягкая фиолетовая' },
     { id: 'contrast', name: 'Контраст', hint: 'Максимальная читаемость' }
   ];
   /* темы прошлых версий → ближайшие новые */
@@ -222,10 +225,10 @@
   function pickerHtml() {
     var cur = get();
     return '<div class="theme-grid" role="radiogroup" aria-label="Тема оформления">' + LIST.map(function (t) {
-      return '<button type="button" class="theme-card' + (t.legend ? ' theme-card--legend' : '') + '" role="radio" aria-checked="' + (t.id === cur) + '" data-action="theme" data-theme-id="' + t.id + '">' +
-        '<span class="theme-card__swatch sw-' + t.id + '"><i></i><i></i></span>' +
+      return '<button type="button" class="theme-card' + (t.legend ? ' theme-card--legend' : '') + '" role="radio" aria-checked="' + (t.id === cur) + '" data-action="theme" data-theme-id="' + t.id + '" title="' + N.esc(t.hint) + '">' +
+        '<span class="theme-card__swatch sw-' + t.id + '"><i></i><i></i><span class="theme-card__tick">' + N.icon('check', 12) + '</span></span>' +
         (t.legend ? '<span class="theme-card__crown" aria-hidden="true">' + N.icon('crown', 14) + '</span>' : '') +
-        '<span class="theme-card__name">' + N.esc(t.name) + '</span><span class="theme-card__hint">' + N.esc(t.hint) + '</span></button>';
+        '<span class="theme-card__name">' + N.esc(t.name) + '</span>' + (t.legend ? '<span class="theme-card__hint">' + N.esc(t.hint) + '</span>' : '') + '</button>';
     }).join('') + '</div>';
   }
 

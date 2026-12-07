@@ -23,6 +23,7 @@
   --overlay:rgba(0,0,0,.6); --drop-bg:rgba(33,34,38,.95); --highlight:rgba(120,128,244,.3);
   --tooltip-bg:#000000;
   --av-0:#5B66D6; --av-1:#C2604F; --av-2:#3F8F63; --av-3:#B07330; --av-4:#3A86A6; --av-5:#93608F;
+  --chat-pattern:url(../assets/img/chat-pattern-dark.svg); --service-bg:rgba(255,255,255,.1);
 }
 
 /* ---------- Графит: чёрно-белая ---------- */
@@ -88,32 +89,99 @@
   --glass:#FFFFFF; --glass-pill:#FFFFFF; --glass-border:#000000;
   --av-0:#0033CC; --av-1:#A3261A; --av-2:#006B3C; --av-3:#7A4A00; --av-4:#005A7A; --av-5:#5A1E8C;
 }
+[data-theme="contrast"]{--chat-pattern:none;--service-bg:#000}
 [data-theme="contrast"] .bubble{border:1px solid #000}
 
-/* превью тем в меню выбора: мини-чат — фон, входящий и исходящий пузырь */
-.theme-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 8px;padding:12px 10px 6px 6px}
-.theme-card{display:flex;flex-direction:column;gap:6px;padding:8px;border:1.5px solid var(--border);border-radius:var(--r-md);text-align:left;background:var(--surface);transition:border-color .15s}
-.theme-card:hover{border-color:var(--violet-400)}
-.theme-card[aria-checked="true"]{border-color:var(--blue-600);box-shadow:var(--focus)}
-.theme-card__swatch{height:44px;border-radius:var(--r-sm);display:flex;flex-direction:column;justify-content:center;gap:4px;padding:6px 8px;border:1px solid rgba(0,0,0,.08);background:var(--sw-bg)}
-.theme-card__swatch i{display:block;height:9px;border-radius:5px}
-.theme-card__swatch i:nth-child(1){width:55%;background:var(--sw-in)}
-.theme-card__swatch i:nth-child(2){width:42%;margin-left:auto;background:var(--sw-out)}
-.theme-card__name{font-size:12px;font-weight:600}
-.theme-card__hint{font-size:10.5px;color:var(--text-3);line-height:1.3}
+/* ---------- Фисташка: свежая зелёная (палитра Pistachio) ----------
+   #1B3B1A #2E5D2C #5B8F43 #8FCF6A #C7E9A5 #F3FBE6. Как в Telegram: светлые исходящие пузыри с тёмным текстом. */
+[data-theme="pistachio"]{
+  --bg:#F3FBE6; --surface:#FFFFFF; --surface-2:#EDF6E1; --surface-3:#DDEDC9; --border:#D9E9C4;
+  --text:#1B3B1A; --text-2:#3A5935; --text-3:#556F4C;
+  --blue-600:#2E5D2C; --blue-700:#1B3B1A; --indigo-500:#2E5D2C; --violet-500:#5B8F43; --violet-400:#8FCF6A; --sky-300:#C7E9A5;
+  --grad-brand:#2E5D2C; --grad-brand-hover:#1B3B1A; --grad-text:#2E5D2C;
+  --grad-soft:#E3F3CF; --grad-app:#F3FBE6; --chat-bg:#DDEFC6;
+  --bubble-in:#FFFFFF; --bubble-out:#C7E9A5; --bubble-out-fg:#1B3B1A; --bubble-out-muted:#4C6E40; --bubble-out-soft:rgba(46,93,44,.12);
+  --success:#2E7D32; --note-bg:#FFF8D6; --note-border:#D9BE4A;
+  --shadow-sm:0 1px 2px rgba(27,59,26,.06); --shadow-md:0 6px 20px rgba(27,59,26,.09); --shadow-lg:0 16px 40px rgba(27,59,26,.15);
+  --focus:0 0 0 3px rgba(91,143,67,.3);
+  --read-tick:#2E5D2C; --mark-bg:#F5E27A; --highlight:rgba(91,143,67,.25); --tooltip-bg:#1B3B1A;
+  --glass:#FFFFFF; --glass-pill:rgba(255,255,255,.9); --glass-border:#D9E9C4; --drop-bg:rgba(237,246,225,.95);
+  --service-bg:rgba(27,59,26,.55);
+  --av-0:#2E5D2C; --av-1:#B85A45; --av-2:#3F7A8A; --av-3:#A06A26; --av-4:#5B8F43; --av-5:#7A5A8A;
+}
+
+/* ---------- Лагуна: бирюзовая (палитра Tropical Aqua) ----------
+   #004D4D #007E7A #00B3A6 #34DCC7 #A6F4EA #E8FFFB */
+[data-theme="aqua"]{
+  --bg:#EEFBF9; --surface:#FFFFFF; --surface-2:#E3F6F3; --surface-3:#CBEDE8; --border:#CFEAE6;
+  --text:#062F2F; --text-2:#2B5352; --text-3:#4A6E6C;
+  --blue-600:#007E7A; --blue-700:#004D4D; --indigo-500:#007E7A; --violet-500:#00897F; --violet-400:#34DCC7; --sky-300:#A6F4EA;
+  --grad-brand:#007E7A; --grad-brand-hover:#004D4D; --grad-text:#007E7A;
+  --grad-soft:#DAF7F2; --grad-app:#EEFBF9; --chat-bg:#D2F1EC;
+  --bubble-in:#FFFFFF; --bubble-out:#A6F4EA; --bubble-out-fg:#003B3B; --bubble-out-muted:#2B6461; --bubble-out-soft:rgba(0,77,77,.1);
+  --success:#00796B; --note-bg:#FFF8D6; --note-border:#D9BE4A;
+  --shadow-sm:0 1px 2px rgba(0,60,60,.06); --shadow-md:0 6px 20px rgba(0,60,60,.09); --shadow-lg:0 16px 40px rgba(0,60,60,.15);
+  --focus:0 0 0 3px rgba(0,179,166,.3);
+  --read-tick:#007E7A; --mark-bg:#F5E27A; --highlight:rgba(0,179,166,.25); --tooltip-bg:#004D4D;
+  --glass:#FFFFFF; --glass-pill:rgba(255,255,255,.9); --glass-border:#CFEAE6; --drop-bg:rgba(227,246,243,.95);
+  --service-bg:rgba(0,61,61,.55);
+  --av-0:#007E7A; --av-1:#C2604F; --av-2:#3F7F4F; --av-3:#B07330; --av-4:#3A6FA6; --av-5:#8E5A8C;
+}
+
+/* ---------- Лаванда: мягкая фиолетовая (палитра Lavender) ----------
+   #4B2E83 #6C44D9 #9671F6 #BCA6FF #DDD0FF #F5F2FF */
+[data-theme="lavender"]{
+  --bg:#F5F2FF; --surface:#FFFFFF; --surface-2:#EFEAFE; --surface-3:#E2D9FC; --border:#E3DBFA;
+  --text:#21163F; --text-2:#4A3F6B; --text-3:#685D87;
+  --blue-600:#6C44D9; --blue-700:#4B2E83; --indigo-500:#6C44D9; --violet-500:#9671F6; --violet-400:#BCA6FF; --sky-300:#DDD0FF;
+  --grad-brand:#6C44D9; --grad-brand-hover:#5A35C2; --grad-text:#6C44D9;
+  --grad-soft:#ECE5FF; --grad-app:#F5F2FF; --chat-bg:#E9E2FD;
+  --bubble-in:#FFFFFF; --bubble-out:#DDD0FF; --bubble-out-fg:#2A1B5C; --bubble-out-muted:#5C4C8E; --bubble-out-soft:rgba(75,46,131,.1);
+  --note-bg:#FFF8D6; --note-border:#D9BE4A;
+  --shadow-sm:0 1px 2px rgba(45,25,100,.06); --shadow-md:0 6px 20px rgba(45,25,100,.09); --shadow-lg:0 16px 40px rgba(45,25,100,.15);
+  --focus:0 0 0 3px rgba(150,113,246,.32);
+  --read-tick:#6C44D9; --mark-bg:#F5E27A; --highlight:rgba(150,113,246,.25); --tooltip-bg:#2A1B5C;
+  --glass:#FFFFFF; --glass-pill:rgba(255,255,255,.9); --glass-border:#E3DBFA; --drop-bg:rgba(239,234,254,.95);
+  --service-bg:rgba(43,26,92,.55);
+  --av-0:#6C44D9; --av-1:#C2604F; --av-2:#3F8A5C; --av-3:#B07330; --av-4:#33809F; --av-5:#9A4F8C;
+}
+
+/* выбор темы как в Telegram: карточка — мини-чат на обоях темы (входящий и исходящий пузырь), подпись снизу */
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px;padding:12px 10px 6px 6px}
+.theme-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;text-align:center;background:none;border:0;border-radius:var(--r-md)}
+.theme-card__swatch{position:relative;width:100%;height:68px;border-radius:12px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:8px;
+  background:url(../assets/img/chat-pattern.svg) 0 0/110px 110px repeat,var(--sw-bg);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);transition:box-shadow .15s,transform .15s}
+.theme-card__swatch i{display:block;height:13px;border-radius:7px 7px 7px 2px}
+.theme-card__swatch i:nth-child(1){width:62%;background:var(--sw-in);box-shadow:0 1px 1px rgba(0,0,0,.06)}
+.theme-card__swatch i:nth-child(2){width:50%;margin-left:auto;background:var(--sw-out);border-radius:7px 7px 2px 7px}
+.theme-card:hover .theme-card__swatch{transform:translateY(-1px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),var(--shadow-md)}
+.theme-card[aria-checked="true"] .theme-card__swatch{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--blue-600)}
+.theme-card__tick{position:absolute;right:6px;bottom:6px;width:18px;height:18px;border-radius:50%;display:none;place-items:center;background:var(--blue-600);color:var(--on-brand)}
+.theme-card[aria-checked="true"] .theme-card__tick{display:grid}
+.theme-card__name{font-size:12px;font-weight:600;color:var(--text)}
+.theme-card[aria-checked="true"] .theme-card__name{color:var(--blue-600)}
+.theme-card__hint{font-size:10.5px;color:var(--text-3);line-height:1.2;margin-top:-4px}
 .sw-light{--sw-bg:#ECEEF1;--sw-in:#FFFFFF;--sw-out:#3D48F2}
-.sw-dark{--sw-bg:#0E0F11;--sw-in:#212226;--sw-out:#4C57E6}
-.sw-system{--sw-bg:linear-gradient(90deg,#ECEEF1 50%,#0E0F11 50%);--sw-in:#9A9DA5;--sw-out:#3D48F2}
+.sw-dark{--sw-bg:#0E0F11;--sw-in:#2A2C31;--sw-out:#4C57E6}
+.sw-dark.theme-card__swatch{background:url(../assets/img/chat-pattern-dark.svg) 0 0/110px 110px repeat,var(--sw-bg)}
+.sw-system.theme-card__swatch{background:linear-gradient(90deg,#ECEEF1 50%,#0E0F11 50%)}
+.sw-system{--sw-in:#9A9DA5;--sw-out:#3D48F2}
 .sw-graphite{--sw-bg:#EBEBE8;--sw-in:#FFFFFF;--sw-out:#1C1C1C}
 .sw-paper{--sw-bg:#EFE9DC;--sw-in:#FFFDF8;--sw-out:#B0472A}
 .sw-pine{--sw-bg:#E9EEEA;--sw-in:#FFFFFF;--sw-out:#1D7A52}
+.sw-pistachio{--sw-bg:#DDEFC6;--sw-in:#FFFFFF;--sw-out:#8FCF6A}
+.sw-aqua{--sw-bg:#D2F1EC;--sw-in:#FFFFFF;--sw-out:#34DCC7}
+.sw-lavender{--sw-bg:#E9E2FD;--sw-in:#FFFFFF;--sw-out:#BCA6FF}
 .sw-contrast{--sw-bg:#FFFFFF;--sw-in:#FFFFFF;--sw-out:#0033CC}
+.sw-contrast.theme-card__swatch{background:#fff;box-shadow:inset 0 0 0 1px #000}
 .sw-contrast i:nth-child(1){box-shadow:inset 0 0 0 1px #000}
 
 /* «Тёмная» в выборе темы — выбор легенд: золотая рамка и коронка */
-.theme-card--legend{position:relative;border-color:#D4AF37;box-shadow:inset 0 0 0 1px rgba(212,175,55,.35)}
-.theme-card--legend:hover{border-color:#C29B22}
-.theme-card--legend[aria-checked="true"]{border-color:#D4AF37;box-shadow:0 0 0 3px rgba(212,175,55,.3)}
+.theme-card--legend .theme-card__swatch{box-shadow:0 0 0 2px #D4AF37}
+.theme-card--legend:hover .theme-card__swatch{box-shadow:0 0 0 2px #C29B22,var(--shadow-md)}
+.theme-card--legend[aria-checked="true"] .theme-card__swatch{box-shadow:0 0 0 2px var(--surface),0 0 0 4px #D4AF37}
+.theme-card--legend[aria-checked="true"] .theme-card__name{color:#B08A1A}
+.theme-card--legend .theme-card__tick{background:#D4AF37;color:#2A2000}
 .theme-card--legend .theme-card__hint{color:#8A6A10}
 [data-theme="dark"] .theme-card--legend .theme-card__hint{color:#E2C15A}
 .theme-card__crown{position:absolute;top:-9px;right:-7px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#D4AF37;color:#2A2000;box-shadow:0 1px 3px rgba(0,0,0,.25)}
