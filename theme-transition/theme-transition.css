@@ -1,0 +1,119 @@
+/* ==========================================================================
+   Nexus — Плавная анимация переключения светлой и тёмной темы.
+   Полностью изолированный модуль в папке theme-transition/.
+   ========================================================================== */
+
+/* ---------- View Transitions API: чистая круговая волна от кнопки темы ---------- */
+html.tt-vt::view-transition-group(root) {
+  animation-duration: 0.54s;
+}
+
+html.tt-vt::view-transition-old(root),
+html.tt-vt::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.tt-vt::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.tt-vt::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* ---------- Fallback для браузеров без View Transitions API ---------- */
+html.tt-fallback,
+html.tt-fallback *,
+html.tt-fallback *::before,
+html.tt-fallback *::after {
+  transition:
+    background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    fill 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    stroke 0.36s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* ---------- Мягкое световое кольцо на границе волны ---------- */
+.tt-wave {
+  position: fixed;
+  left: var(--tt-x, 50vw);
+  top: var(--tt-y, 28px);
+  width: calc(var(--tt-r, 1200px) * 2);
+  height: calc(var(--tt-r, 1200px) * 2);
+  margin-left: calc(var(--tt-r, 1200px) * -1);
+  margin-top: calc(var(--tt-r, 1200px) * -1);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2147483646;
+  transform: scale(0);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: tt-wave-expand 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tt-wave--dark {
+  background: radial-gradient(
+    circle,
+    transparent 62%,
+    rgba(99, 102, 241, 0.16) 86%,
+    rgba(139, 92, 246, 0.34) 97%,
+    transparent 100%
+  );
+  box-shadow: inset 0 0 36px rgba(139, 92, 246, 0.22);
+}
+
+.tt-wave--light {
+  background: radial-gradient(
+    circle,
+    transparent 62%,
+    rgba(251, 191, 36, 0.16) 86%,
+    rgba(245, 158, 11, 0.3) 97%,
+    transparent 100%
+  );
+  box-shadow: inset 0 0 36px rgba(251, 191, 36, 0.2);
+}
+
+@keyframes tt-wave-expand {
+  0% {
+    transform: scale(0.01);
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.04);
+    opacity: 0;
+  }
+}
+
+/* ---------- Плавный поворот иконки солнца / луны ---------- */
+.theme-toggle.tt-icon-spin svg {
+  animation: tt-icon-morph 0.48s cubic-bezier(0.2, 0.9, 0.25, 1.15);
+}
+
+@keyframes tt-icon-morph {
+  0% {
+    transform: rotate(-110deg) scale(0.55);
+    opacity: 0.35;
+  }
+  65% {
+    transform: rotate(12deg) scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+/* Уважение настройки уменьшения движения */
+@media (prefers-reduced-motion: reduce) {
+  .tt-wave,
+  .theme-toggle.tt-icon-spin svg {
+    animation: none !important;
+  }
+}

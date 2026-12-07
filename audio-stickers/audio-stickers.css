@@ -690,6 +690,483 @@
   font-size: 8.5px;
 }
 
+/* ---------- Панель создания в разделе «Аудиостикеры» ---------- */
+.ast-picker-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ast-create-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ast-create-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/* Кнопка удаления пользовательского аудиостикера в пикере */
+.ast-del {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 6;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  background: rgba(14, 17, 26, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.14s ease, background 0.16s ease, transform 0.16s ease;
+}
+
+.ast-card--picker:hover .ast-del,
+.ast-del:focus-visible {
+  opacity: 1;
+}
+
+.ast-del:hover {
+  background: var(--danger, #D2394E);
+  border-color: transparent;
+  transform: scale(1.08);
+}
+
+.ast-del svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+}
+
+@media (hover: none) {
+  .ast-del {
+    opacity: 1;
+  }
+}
+
+/* ---------- Модальное окно создания аудиостикера ---------- */
+.ast-cr {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ast-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ast-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.ast-step__num {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10.5px;
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+.ast-step.is-active {
+  background: var(--grad-soft);
+  color: var(--blue-600);
+  border-color: var(--violet-400);
+}
+
+.ast-step.is-active .ast-step__num {
+  background: var(--blue-600);
+  color: #ffffff;
+}
+
+.ast-step.is-done {
+  color: var(--text-2);
+}
+
+.ast-step.is-done .ast-step__num {
+  background: var(--success, #1F8A5F);
+  color: #ffffff;
+}
+
+/* Шаг 1: загрузка аудио */
+.ast-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 30px 18px;
+  border-radius: var(--r-lg, 16px);
+  border: 1.5px dashed var(--border);
+  background: var(--surface-2);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.16s ease;
+}
+
+.ast-drop:hover,
+.ast-drop.is-drag {
+  border-color: var(--blue-600);
+  background: var(--grad-soft);
+}
+
+.ast-drop__ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--blue-600);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.ast-drop__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ast-drop__sub {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.ast-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 36px 16px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+/* Шаг 2: обрезка аудио */
+.ast-file-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: var(--r-md, 12px);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.ast-file-bar__info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ast-file-bar__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ast-file-bar__meta {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.ast-presets {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ast-presets__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.ast-presets__group {
+  display: flex;
+  gap: 6px;
+}
+
+.ast-trim-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--r-lg, 16px);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.ast-wave {
+  position: relative;
+  height: 76px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.ast-wave__bars {
+  position: absolute;
+  inset: 8px 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.ast-wave__bars i {
+  flex: 1;
+  height: var(--h, 30%);
+  min-height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background 0.12s ease;
+}
+
+.ast-wave__bars i.is-in {
+  background: var(--blue-600);
+}
+
+.ast-wave__bars i.is-played {
+  background: var(--violet-500, #6E56CF);
+}
+
+.ast-wave__mask {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(16, 18, 28, 0.14);
+  pointer-events: none;
+}
+
+.ast-wave__mask--l {
+  left: 0;
+}
+
+.ast-wave__mask--r {
+  right: 0;
+}
+
+.ast-wave__win {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 2px solid var(--blue-600);
+  border-radius: 8px;
+  background: rgba(61, 72, 242, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  cursor: grab;
+  box-sizing: border-box;
+}
+
+.ast-wave__win:active {
+  cursor: grabbing;
+}
+
+.ast-wave__win::before,
+.ast-wave__win::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 3px;
+  background: var(--blue-600);
+}
+
+.ast-wave__win::before {
+  left: 3px;
+}
+
+.ast-wave__win::after {
+  right: 3px;
+}
+
+.ast-wave__head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--danger, #D2394E);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.ast-wave__head.is-on {
+  opacity: 1;
+}
+
+.ast-trim-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ast-trim-play {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--blue-600);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.ast-trim-play:hover {
+  background: var(--blue-700);
+  transform: scale(1.05);
+}
+
+.ast-trim-play:active {
+  transform: scale(0.95);
+}
+
+.ast-trim-play svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.ast-trim-range {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ast-trim-range input[type="range"] {
+  width: 100%;
+  accent-color: var(--blue-600);
+  cursor: pointer;
+}
+
+.ast-trim-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.ast-trim-times b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Шаг 3: обложка (необязательно) + живое превью */
+.ast-cover-step {
+  display: grid;
+  grid-template-columns: 184px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.ast-cover-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--r-lg, 16px);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.ast-cover-preview__hint {
+  font-size: 11px;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.ast-cover-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ast-cover-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ast-moods {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.ast-mood {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ast-mood:hover {
+  transform: scale(1.08);
+}
+
+.ast-mood.is-on {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+@media (max-width: 560px) {
+  .ast-cover-step {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Уважение настройки уменьшения движения */
 @media (prefers-reduced-motion: reduce) {
   .ast-card.is-playing .ast-vinyl {

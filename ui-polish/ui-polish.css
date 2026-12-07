@@ -1,0 +1,352 @@
+/* ==========================================================================
+   Nexus — Точечные улучшения интерфейса (изолированный модуль в ui-polish/).
+   1. Плавные перетаскиваемые бегунки для #dirSeg (Колледж / Академия / Отдел продаж)
+      и #topNav (Диалоги / Контакты / Группы / Рассылки).
+   2. Скрытие кнопки «Информация о контакте» справа в шапке чата (просмотр
+      остаётся по клику на сам контакт — аватар или имя).
+   3. Скрытие трёх точек при наведении на строку диалога (остаётся ПКМ).
+   4. Красивая плавная анимация открытия и закрытия панели информации о контакте.
+   ========================================================================== */
+
+/* ---------- 1. Плавные перетаскиваемые бегунки (#dirSeg и #topNav) ---------- */
+#dirSeg.seg,
+#topNav.topnav {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#dirSeg.seg .seg__btn,
+#topNav.topnav .topnav__btn {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  box-shadow: none !important;
+  cursor: grab;
+  transition: color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#dirSeg.seg.is-dragging,
+#dirSeg.seg.is-dragging .seg__btn,
+#topNav.topnav.is-dragging,
+#topNav.topnav.is-dragging .topnav__btn {
+  cursor: grabbing;
+}
+
+#dirSeg.seg.is-dragging .seg__btn[aria-selected="true"],
+#topNav.topnav.is-dragging .topnav__btn[aria-current="page"] {
+  color: var(--text-2);
+}
+
+#dirSeg.seg.is-dragging .seg__btn.is-drag-target,
+#topNav.topnav.is-dragging .topnav__btn.is-drag-target {
+  color: var(--blue-600);
+  font-weight: 600;
+}
+
+.up-seg-pill {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: calc(100% - 6px);
+  z-index: 0;
+  border-radius: var(--r-pill, 999px);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+  will-change: transform, width;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease;
+}
+
+.up-seg-pill.is-instant {
+  transition: none !important;
+}
+
+.is-dragging > .up-seg-pill {
+  box-shadow: var(--shadow-md);
+  transition:
+    width 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.16s ease;
+}
+
+@media (max-width: 640px) {
+  #topNav.topnav .up-seg-pill {
+    border-radius: var(--r-md, 12px);
+    background: var(--surface-2);
+    box-shadow: none;
+  }
+}
+
+/* ---------- 2. Убрать кнопку «Информация о контакте» справа в шапке чата ---------- */
+.chat-head__actions [data-action="toggle-panel"] {
+  display: none !important;
+}
+
+/* ---------- 3. Убрать три точки при наведении на контакт в списке (остаётся ПКМ) ---------- */
+.chat-row__more {
+  display: none !important;
+}
+
+.chat-row:hover .chat-row__badges,
+.chat-row:focus-within .chat-row__badges {
+  visibility: visible !important;
+}
+
+/* ---------- 4. Красивая анимация панели «Информация о контакте» ---------- */
+/* Десктоп (>= 1280px): плавное раскрытие острова справа с мягким скейлом и затуханием */
+@media (min-width: 1280px) {
+  .contact-panel {
+    display: flex !important;
+    width: 0;
+    margin-left: calc(var(--island-gap, 8px) * -1);
+    opacity: 0;
+    transform: translateX(26px) scale(0.96);
+    transform-origin: right center;
+    visibility: hidden;
+    pointer-events: none;
+    overflow: hidden;
+    will-change: width, transform, opacity;
+    transition:
+      width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+      margin-left 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.28s ease,
+      visibility 0s linear 0.38s;
+  }
+
+  .app.panel-open .contact-panel {
+    width: var(--panel-w, 300px);
+    margin-left: 0;
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      margin-left 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.3s ease 0.04s,
+      visibility 0s linear 0s;
+  }
+
+  /* При ручном перетаскивании ширины колонки анимация не мешает */
+  body.is-resizing .contact-panel {
+    transition: none !important;
+  }
+}
+
+/* Планшет и мобильный (< 1280px): мягкий выезд drawer + плавное размытие фона */
+@media (max-width: 1279px) {
+  .contact-panel {
+    opacity: 0;
+    transform: translateX(104%) scale(0.97);
+    transition:
+      transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.28s ease,
+      visibility 0.4s;
+  }
+
+  .app.panel-open .contact-panel {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+
+  .panel-backdrop {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    background: var(--overlay);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    z-index: 35;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.32s ease;
+  }
+
+  .app.panel-open .panel-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 899px) {
+  .panel-backdrop {
+    display: none !important;
+  }
+}
+
+/* Каскадная анимация содержимого панели контакта при открытии */
+.contact-panel.cp-anim-in .cp-head {
+  animation: up-cp-slide-down 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.contact-panel.cp-anim-in .cp-hero,
+.contact-panel.cp-anim-in .gp-hero {
+  animation: up-cp-hero-in 0.44s cubic-bezier(0.2, 0.9, 0.25, 1.06) 0.05s both;
+}
+
+.contact-panel.cp-anim-in .cp-hero .av-wrap,
+.contact-panel.cp-anim-in .gp-hero .av-wrap {
+  animation: up-cp-avatar-pop 0.5s cubic-bezier(0.18, 0.92, 0.26, 1.16) 0.08s both;
+}
+
+.contact-panel.cp-anim-in .cp-section,
+.contact-panel.cp-anim-in .gp-acts,
+.contact-panel.cp-anim-in .gp-tabs,
+.contact-panel.cp-anim-in .gp-pane {
+  animation: up-cp-item-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.contact-panel.cp-anim-in .cp-body > :nth-child(2) { animation-delay: 0.08s; }
+.contact-panel.cp-anim-in .cp-body > :nth-child(3) { animation-delay: 0.13s; }
+.contact-panel.cp-anim-in .cp-body > :nth-child(4) { animation-delay: 0.18s; }
+.contact-panel.cp-anim-in .cp-body > :nth-child(5) { animation-delay: 0.22s; }
+.contact-panel.cp-anim-in .cp-body > :nth-child(6) { animation-delay: 0.26s; }
+.contact-panel.cp-anim-in .cp-body > :nth-child(7) { animation-delay: 0.3s; }
+.contact-panel.cp-anim-in .cp-body > :nth-child(8) { animation-delay: 0.34s; }
+
+.contact-panel.cp-anim-in .gp-fab {
+  animation: up-cp-avatar-pop 0.46s cubic-bezier(0.18, 0.92, 0.26, 1.18) 0.22s both;
+}
+
+@keyframes up-cp-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes up-cp-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes up-cp-avatar-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes up-cp-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- 5. Анимированный пузырь «печатает…» (три точки) в ленте чата ---------- */
+.up-typing-msg {
+  pointer-events: none;
+  transform-origin: left bottom;
+  animation: up-typing-in 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+}
+
+.up-typing-msg.is-leaving {
+  animation: up-typing-out 0.16s ease forwards;
+}
+
+.up-typing-bubble {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px !important;
+  min-width: 58px;
+  min-height: 36px;
+  border-radius: var(--r-lg, 16px);
+  border-bottom-left-radius: 6px;
+}
+
+.up-typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 12px;
+}
+
+.up-typing-dots i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue-600, #3D48F2);
+  opacity: 0.35;
+  will-change: transform, opacity;
+  animation: up-typing-bounce 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.up-typing-dots i:nth-child(1) { animation-delay: 0s; }
+.up-typing-dots i:nth-child(2) { animation-delay: 0.18s; }
+.up-typing-dots i:nth-child(3) { animation-delay: 0.36s; }
+
+@keyframes up-typing-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes up-typing-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.9);
+  }
+}
+
+@keyframes up-typing-bounce {
+  0%, 60%, 100% {
+    transform: translateY(0) scale(0.88);
+    opacity: 0.35;
+  }
+  30% {
+    transform: translateY(-5px) scale(1.12);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .up-seg-pill,
+  .contact-panel,
+  .panel-backdrop {
+    transition: none !important;
+  }
+  .contact-panel.cp-anim-in *,
+  .up-typing-msg,
+  .up-typing-dots i {
+    animation: none !important;
+  }
+  .up-typing-dots i {
+    opacity: 0.7;
+  }
+}
