@@ -12,15 +12,16 @@
   // ступени: шаг по горизонтали, подъём, ширина столбца (пропорции фирменного логотипа)
   var PITCH = 47, RISE = 17, BAR = 41;
   // человек
-  var THIGH = 30, SHIN = 30, TORSO = 37, NECK = 5, HEAD = 9.5, UARM = 19, FARM = 17, ANKLE = 4;
+  var THIGH = 39, SHIN = 39, TORSO = 42, NECK = 5, HEAD = 10, UARM = 21, FARM = 19, ANKLE = 4;
   var FOOT_X = 13;              // где на ступени стоит стопа (от левого края столбца)
-  var HIP_AHEAD = 0.4 * PITCH;  // бедро впереди задней стопы в начале шага
-  var HIP_UP = 55;              // бедро над линией ступеней
-  var HX = 66, HY = 100;        // положение бедра (в координатах сцены до масштаба; камера едет вместе с человеком)
+  var HIP_BACK = 0.34 * PITCH;  // в начале шага бедро позади новой опорной стопы
+  var HIP0 = 52;                // и выше неё на столько (колено согнуто, задняя нога ещё дотягивается)
+  var PUSH = 9;                 // толчок: бедро приподнимается, пока опорная нога выпрямляется
+  var HX = 66, HY = 100;        // положение бедра на плашке (камера едет вместе с человеком)
   var K = 1.32;                 // масштаб сцены на плашке
   var VW = W / K;               // видимая ширина сцены
   var LIFT = 14;                // насколько поднимается стопа при переносе
-  var LEAN = 0.22;              // наклон корпуса вперёд, рад
+  var LEAN = 0.1;               // наклон корпуса вперёд, рад (на логотипе человек идёт почти прямо)
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function smooth(p) { return p * p * (3 - 2 * p); }
@@ -33,25 +34,19 @@
     return [hx + THIGH * Math.cos(base - al), hy + THIGH * Math.sin(base - al)];
   }
 
-  function foot(ax, ay, rot) {
-    var c = Math.cos(rot), s = Math.sin(rot);
-    function p(x, y) { return f(ax + x * c - y * s) + ' ' + f(ay + x * s + y * c); }
-    return 'M' + p(-3.5, -2) + 'L' + p(7, -1.5) + 'Q' + p(15, -0.5) + ' ' + p(15, 3.6) + 'L' + p(-4.5, 3.6) + 'Q' + p(-5.5, 1) + ' ' + p(-3.5, -2) + 'Z';
-  }
-
   /** Поза в момент t: всё в координатах плашки. */
   function pose(t, hx) {
     var HXc = hx == null ? HX : hx;
     var n = Math.floor(t), p = t - n;
-    var camX = t * PITCH + FOOT_X + HIP_AHEAD - HXc, camY = -t * RISE - HIP_UP - HY;
+    var camX = t * PITCH + FOOT_X + PITCH - HIP_BACK - HXc, camY = -(t + 1) * RISE - ANKLE - HIP0 - HY;
     function sx(x) { return x - camX; }
     function sy(y) { return y - camY; }
-    var bob = -1.6 * Math.sin(2 * Math.PI * p);
+    var bob = -PUSH * Math.sin(Math.PI * p);
     var hip = [HXc, HY + bob];
     // опорная нога стоит на ступени n+1, переносимая идёт со ступени n на n+2
     var stance = [sx((n + 1) * PITCH + FOOT_X), sy(-(n + 1) * RISE - ANKLE)];
     var e = smooth(p);
-    var ex = Math.sin(Math.PI * p / 2);   // стопа сразу выносится вперёд-вверх и мягко встаёт на ступень
+    var ex = smooth(p);                   // стопа сначала отрывается сзади, потом выносится и мягко встаёт на ступень
     var swing = [sx(n * PITCH + FOOT_X + 2 * PITCH * ex), sy(-n * RISE - ANKLE - 2 * RISE * ex - LIFT * Math.sin(Math.PI * p))];
     var swingRot = -0.35 * Math.sin(Math.PI * p) + (p < 0.25 ? 0.25 * (1 - p / 0.25) * Math.sin(Math.PI * p * 4) : 0);
     // ногу «A» несём на чётных шагах — так ноги чередуются
@@ -60,22 +55,76 @@
     var legB = even ? { a: stance, rot: 0 } : { a: swing, rot: swingRot };
     var sh = [hip[0] + Math.sin(LEAN) * TORSO, hip[1] - Math.cos(LEAN) * TORSO];
     var head = [sh[0] + Math.sin(LEAN) * (NECK + HEAD) + 1.5, sh[1] - Math.cos(LEAN) * (NECK + HEAD)];
-    var sw = 0.55 * Math.cos(Math.PI * t);   // рука A вперёд, когда нога A сзади
+    var sw = 0.42 * Math.cos(Math.PI * t);   // рука A вперёд, когда нога A сзади
     function arm(th) {
-      var el = [sh[0] + UARM * Math.sin(th), sh[1] + UARM * Math.cos(th)], ph = th + 0.55 + 0.35 * Math.max(0, th);
+      var el = [sh[0] + UARM * Math.sin(th), sh[1] + UARM * Math.cos(th)], ph = th + 0.5 + 0.3 * Math.max(0, th);
       return { el: el, hand: [el[0] + FARM * Math.sin(ph), el[1] + FARM * Math.cos(ph)] };
     }
     return { hip: hip, sh: sh, head: head, legA: legA, legB: legB, armA: arm(sw), armB: arm(-sw), sx: sx, sy: sy, n: n };
   }
 
+  /* ---------- силуэт как на логотипе: пиджак, брюки, туфли, голова в профиль ----------
+     Конечности — «капсулы» с сужением (два круга и касательные между ними), всё залито одним цветом,
+     поэтому суставы сливаются в цельный силуэт без контуров. */
+  function capsule(a, b, ra, rb) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+    var th = Math.atan2(dy, dx), ph = Math.acos(clamp((ra - rb) / d, -1, 1));
+    function pt(c, r, ang) { return f(c[0] + r * Math.cos(ang)) + ' ' + f(c[1] + r * Math.sin(ang)); }
+    return '<path d="M' + pt(a, ra, th + ph) + 'L' + pt(b, rb, th + ph) + 'L' + pt(b, rb, th - ph) + 'L' + pt(a, ra, th - ph) + 'Z"/>' +
+      circ(a, ra) + circ(b, rb);
+  }
+  function circ(c, r) { return '<circle cx="' + f(c[0]) + '" cy="' + f(c[1]) + '" r="' + f(r) + '"/>'; }
+  function el(d) { return '<path d="' + d + '"/>'; }
+  /** Точки в системе корпуса: x — вперёд, y — вверх от бедра (отрицательные), с наклоном LEAN. */
+  function local(hip) {
+    var c = Math.cos(LEAN), sn = Math.sin(LEAN);
+    return function (x, y) { return f(hip[0] + x * c - y * sn) + ' ' + f(hip[1] + x * sn + y * c); };
+  }
+
+  /** Туфля: каблук, подошва, носок. */
+  function shoe(ax, ay, rot) {
+    var c = Math.cos(rot), s = Math.sin(rot);
+    function p(x, y) { return f(ax + x * c - y * s) + ' ' + f(ay + x * s + y * c); }
+    return 'M' + p(-4.6, -3.2) + 'C' + p(-1, -4.6) + ' ' + p(4, -3.4) + ' ' + p(7.5, -2.4) +
+      'C' + p(12.5, -1.4) + ' ' + p(15.8, 0.6) + ' ' + p(15.6, 2.6) + 'L' + p(15.2, 3.9) + 'L' + p(-1.5, 3.9) +
+      'L' + p(-2, 2.6) + 'L' + p(-4.8, 3.9) + 'C' + p(-5.9, 2) + ' ' + p(-5.8, -1.2) + ' ' + p(-4.6, -3.2) + 'Z';
+  }
   function leg(hip, L, col) {
     var k = knee(hip[0], hip[1], L.a[0], L.a[1]);
-    return '<path d="M' + f(hip[0]) + ' ' + f(hip[1]) + 'L' + f(k[0]) + ' ' + f(k[1]) + '" stroke="' + col + '" stroke-width="12" stroke-linecap="round"/>' +
-      '<path d="M' + f(k[0]) + ' ' + f(k[1]) + 'L' + f(L.a[0]) + ' ' + f(L.a[1]) + '" stroke="' + col + '" stroke-width="9.5" stroke-linecap="round"/>' +
-      '<path d="' + foot(L.a[0], L.a[1], L.rot) + '" fill="' + col + '"/>';
+    // брюки: широкое бедро, к низу чуть уже; низ штанины прикрывает щиколотку
+    var hem = [L.a[0] - 0.6, L.a[1] - 1.2];
+    return '<g fill="' + col + '">' + capsule(hip, k, 8.6, 6.4) + capsule(k, hem, 6.4, 5) + el(shoe(L.a[0], L.a[1], L.rot)) + '</g>';
   }
   function arm(sh, A, col) {
-    return '<path d="M' + f(sh[0]) + ' ' + f(sh[1]) + 'L' + f(A.el[0]) + ' ' + f(A.el[1]) + 'L' + f(A.hand[0]) + ' ' + f(A.hand[1]) + '" stroke="' + col + '" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+    var dx = A.hand[0] - A.el[0], dy = A.hand[1] - A.el[1], d = Math.sqrt(dx * dx + dy * dy) || 1;
+    var cuff = [A.el[0] + dx * 0.86, A.el[1] + dy * 0.86];
+    var fist = [A.hand[0] + dx / d * 1.6, A.hand[1] + dy / d * 1.6];
+    // рукав пиджака, манжета, кулак
+    return '<g fill="' + col + '">' + capsule(sh, A.el, 5.8, 4.7) + capsule(A.el, cuff, 4.7, 4) + capsule(cuff, fist, 3.1, 3.5) + '</g>';
+  }
+  /** Пиджак (корпус), шея и голова в профиль. Нарисовано для корпуса длиной 37 и растянуто под TORSO. */
+  function body(hip, col) {
+    var L = local(hip), S = TORSO / 37, D = TORSO - 37;
+    function P(x, y) { return L(x, y < -40 ? y - D : y * S); }   // голова и шея — сдвиг, пиджак — растяжение
+    var jacket = 'M' + P(-8.4, 5.5) +
+      'C' + P(-9.8, -6) + ' ' + P(-9.6, -22) + ' ' + P(-8.8, -31) +       // спина
+      'C' + P(-8.4, -35.5) + ' ' + P(-5.6, -38.4) + ' ' + P(-1.5, -38.8) + // плечо и воротник
+      'L' + P(4.8, -38.4) +
+      'C' + P(8.4, -35.6) + ' ' + P(9.8, -30) + ' ' + P(9.6, -24) +         // грудь
+      'C' + P(9.4, -14) + ' ' + P(9, -4) + ' ' + P(9.8, 5.8) +              // перед пиджака
+      'L' + P(0.5, 7.4) + 'L' + P(-8.4, 5.5) + 'Z';
+    var neck = 'M' + P(-1.8, -37.6) + 'L' + P(-2.6, -40.4) + 'L' + P(-2.4, -48) + 'L' + P(4.6, -48) + 'L' + P(4.6, -40.4) + 'L' + P(5.4, -37.6) + 'Z';
+    // голова: затылок, макушка, лоб, надбровье, нос, губы, подбородок, линия челюсти
+    var head = 'M' + P(-2.6, -45.6) +
+      'C' + P(-6.2, -47.6) + ' ' + P(-7.2, -54.6) + ' ' + P(-5.4, -58.8) +
+      'C' + P(-3.4, -63.2) + ' ' + P(3.8, -64.4) + ' ' + P(7, -60.6) +
+      'C' + P(8.3, -59) + ' ' + P(8.6, -57) + ' ' + P(8.4, -55.6) +        // лоб
+      'L' + P(9, -54.8) + 'L' + P(8.6, -53.6) +                            // надбровье, переносица
+      'L' + P(10.7, -50.6) + 'L' + P(8.8, -49.8) +                         // нос
+      'L' + P(9.3, -48.6) + 'L' + P(8.7, -47.9) + 'L' + P(9.1, -47.2) +    // губы
+      'C' + P(9, -45.2) + ' ' + P(8, -44.2) + ' ' + P(6.2, -44.2) +        // подбородок
+      'L' + P(3, -45.4) + 'C' + P(1.6, -45.2) + ' ' + P(-0.6, -45) + ' ' + P(-2.6, -45.6) + 'Z';
+    return '<g fill="' + col + '">' + el(jacket) + el(neck) + el(head) + '</g>';
   }
 
   /** Внутренности плашки (без обёртки <svg>). */
@@ -92,16 +141,11 @@
       if (a <= 0.01) continue;
       out += '<rect x="' + f(x0) + '" y="' + f(top + rise) + '" width="' + BAR + '" height="' + f(H + 40 - top) + '" rx="1.5" fill="#fff" fill-opacity="' + f(a * 100) / 100 + '"/>';
     }
-    var far = 'rgba(255,255,255,.62)', near = '#fff';
+    // дальние рука и нога — светло-голубые (непрозрачные, чтобы не просвечивать на белых ступенях)
+    var far = '#C7CCFB', near = '#fff';
     var h = P.hip, s = P.sh;
     out += arm(s, P.armB, far) + leg(h, P.legB, far);
-    // корпус: трапеция от плеч к бедру
-    var nx = Math.cos(LEAN), ny = Math.sin(LEAN);
-    out += '<path d="M' + f(s[0] - 8.5 * nx) + ' ' + f(s[1] - 8.5 * ny) + 'L' + f(s[0] + 8 * nx) + ' ' + f(s[1] + 8 * ny) +
-      'L' + f(h[0] + 7.5 * nx) + ' ' + f(h[1] + 7.5 * ny) + 'L' + f(h[0] - 7 * nx) + ' ' + f(h[1] - 7 * ny) + 'Z" fill="' + near + '" stroke="' + near + '" stroke-width="4" stroke-linejoin="round"/>';
-    out += '<path d="M' + f(s[0]) + ' ' + f(s[1]) + 'L' + f(P.head[0] - 1) + ' ' + f(P.head[1] + 4) + '" stroke="' + near + '" stroke-width="7" stroke-linecap="round"/>';
-    out += '<circle cx="' + f(P.head[0]) + '" cy="' + f(P.head[1]) + '" r="' + HEAD + '" fill="' + near + '"/>';
-    out += leg(h, P.legA, near) + arm(s, P.armA, near);
+    out += leg(h, P.legA, near) + body(h, near) + arm(s, P.armA, near);
     return out;
   }
 
