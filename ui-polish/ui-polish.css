@@ -335,6 +335,11 @@
   }
 }
 
+/* ---------- 6. Скрыть кнопку выбора канала в поле ввода (перенесена в ПКМ отправки) ---------- */
+.composer .via-btn {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .up-seg-pill,
   .contact-panel,

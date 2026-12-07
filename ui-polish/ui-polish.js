@@ -397,6 +397,64 @@
     }
   }
 
+  /* ---------- Перенос выбора канала («Куда отправить ответ») в ПКМ кнопки отправки ---------- */
+  function initSendViaMenu() {
+    if (!N.popover || typeof N.popover.open !== 'function' || N.popover._upViaPatched) return;
+    N.popover._upViaPatched = true;
+
+    var origPopoverOpen = N.popover.open;
+    var capturingVia = false;
+    var capturedVia = null;
+
+    function captureViaOptions() {
+      var viaBtn = document.querySelector('#composer .via-btn');
+      if (!viaBtn || viaBtn.disabled) return null;
+      capturedVia = null;
+      capturingVia = true;
+      try {
+        viaBtn.click();
+      } finally {
+        capturingVia = false;
+      }
+      var res = capturedVia;
+      capturedVia = null;
+      return res;
+    }
+
+    N.popover.open = function (anchor, opts) {
+      // Перехватываем внутренний вызов openVia(viaBtn), чтобы взять точную разметку и обработчик setVia
+      if (capturingVia && opts && opts.label === 'Канал ответа') {
+        capturedVia = { html: opts.html || '', onAction: opts.onAction };
+        return null;
+      }
+
+      var isActMenu = opts && (opts.label === 'Варианты отправки' || opts.label === 'Голосовое или кружок') &&
+        anchor && anchor.id === 'actBtn';
+
+      if (!isActMenu) {
+        return origPopoverOpen.call(N.popover, anchor, opts);
+      }
+
+      var via = captureViaOptions();
+      if (!via || !via.html) {
+        return origPopoverOpen.call(N.popover, anchor, opts);
+      }
+
+      var origOnAction = opts.onAction;
+      var mergedOpts = Object.assign({}, opts, {
+        html: (opts.html || '') + '<div class="menu-sep"></div>' + via.html,
+        onAction: function (action, t, e, handle) {
+          if (action === 'pick-via' && via.onAction) {
+            return via.onAction(action, t, e, handle);
+          }
+          if (origOnAction) return origOnAction(action, t, e, handle);
+        }
+      });
+
+      return origPopoverOpen.call(N.popover, anchor, mergedOpts);
+    };
+  }
+
   function init() {
     var topbar = document.getElementById('topbar');
     if (topbar) {
@@ -408,6 +466,7 @@
     }
     watchContactPanel();
     initTypingBubble();
+    initSendViaMenu();
   }
 
   if (document.getElementById('topbar')) {
