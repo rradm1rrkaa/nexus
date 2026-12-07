@@ -188,7 +188,7 @@
   var KEY = 'nexus:theme';
   var LIST = [
     { id: 'light', name: 'Светлая', hint: 'Белые панели, синий STEP' },
-    { id: 'dark', name: 'Тёмная', hint: 'Графитовая, для вечера' },
+    { id: 'dark', name: 'Тёмная', hint: 'Чёрная с золотом · выбор легенд' },
     { id: 'system', name: 'Системная', hint: 'Как в настройках устройства' },
     { id: 'graphite', name: 'Графит', hint: 'Чёрно-белая' },
     { id: 'paper', name: 'Бумага', hint: 'Тёплый фон, мягче для глаз' },
