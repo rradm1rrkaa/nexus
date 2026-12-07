@@ -124,6 +124,7 @@
     }
     bars.innerHTML = html;
     paintVia();
+    var cEl = slot && N.$('.composer', slot); if (cEl) cEl.classList.toggle('has-text', hasContent());
   }
 
   /* ---------- канал ответа: WhatsApp / Telegram / внутри Nexus ---------- */
@@ -223,6 +224,8 @@
     ta.style.height = 'auto';
     ta.style.height = Math.min(ta.scrollHeight, 142) + 'px';
     ta.style.overflowY = ta.scrollHeight > 142 ? 'auto' : 'hidden';
+    // на телефоне, как в Telegram: без текста — микрофон, с текстом — кнопка «Отправить»
+    var c = slot && N.$('.composer', slot); if (c) c.classList.toggle('has-text', hasContent());
   }
 
   /* ---------- ввод ---------- */
