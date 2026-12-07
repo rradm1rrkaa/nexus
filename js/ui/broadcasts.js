@@ -10,7 +10,8 @@
 
   function fresh(pre) {
     pre = pre || {};
-    return { seg: pre.groupIds ? 'groups' : 'all', q: '', picked: {}, pickedGroups: (pre.groupIds || []).reduce(function (o, id) { o[id] = true; return o; }, {}),
+    return { seg: pre.groupIds ? 'groups' : 'all', q: '', f: N.ui.peopleFilter.empty(),
+      picked: (pre.contactIds || []).reduce(function (o, id) { o[id] = true; return o; }, {}), pickedGroups: (pre.groupIds || []).reduce(function (o, id) { o[id] = true; return o; }, {}),
       channel: 'auto', templateId: '', text: pre.text || '', attachments: [], when: 'now', at: N.toLocalInput(Date.now() + 3600000), resolved: null };
   }
 
@@ -46,12 +47,19 @@
       if (st.seg === 'students' && c.role !== 'student') return false;
       if (st.seg === 'parents' && c.role !== 'parent') return false;
       if (st.seg === 'awaiting' && !c.awaiting) return false;
+      if (!N.ui.peopleFilter.match(c, st.f)) return false;
       return !ql || c.name.toLowerCase().indexOf(ql) !== -1 || (c.group || '').toLowerCase().indexOf(ql) !== -1 || (c.childName || '').toLowerCase().indexOf(ql) !== -1;
     });
   }
   function visibleGroups() {
     var ql = st.q.trim().toLowerCase();
-    return groups.managed.concat(groups.auto).filter(function (g) { return !ql || g.name.toLowerCase().indexOf(ql) !== -1; });
+    var on = N.ui.peopleFilter.count(st.f) > 0, byId = {};
+    if (on) contacts.forEach(function (c) { byId[c.id] = c; });
+    return groups.managed.concat(groups.auto).filter(function (g) {
+      if (ql && g.name.toLowerCase().indexOf(ql) === -1) return false;
+      // с фильтром показываем группы, где есть хотя бы один подходящий участник
+      return !on || g.memberIds.some(function (id) { return byId[id] && N.ui.peopleFilter.match(byId[id], st.f); });
+    });
   }
 
   function recipientsHtml() {
@@ -71,7 +79,7 @@
       return '<label class="pick-row' + (on ? ' is-on' : '') + '"><input type="checkbox" data-cid="' + c.id + '"' + (on ? ' checked' : '') + '><span class="check-row__box">' + N.icon('check', 14) + '</span>' +
         '<span class="av-wrap">' + N.avatar(c.name, 32) + N.channels.badge(c.channel, 10) + '</span>' +
         '<span class="pick-row__body"><span class="pick-row__name">' + N.highlight(c.name, st.q) + '</span><span class="pick-row__sub">' +
-        (c.role === 'parent' ? 'Родитель' : 'Студент') + (c.group ? ' · ' + N.esc(c.group) : '') + '</span></span></label>';
+        (c.role === 'parent' ? 'Родитель' + (c.childName ? ' · ' + N.esc(c.childName) : '') : 'Студент') + (c.group ? ' · ' + N.esc(c.group) : '') + (c.course ? ' · ' + c.course + ' курс' : '') + '</span></span></label>';
     }).join('') || '<div class="pick-empty">Нет контактов по выбранному фильтру</div>';
   }
 
@@ -146,7 +154,9 @@
         '<div class="b-grid">' +
         '<div class="b-card b-card--rcpt"><h2 class="b-card__title">' + N.icon('users', 16) + 'Получатели <span class="b-card__count" data-role="b-count"></span></h2>' + segTabs() +
         '<div class="b-rcpt-tools"><div class="pop-search">' + N.icon('search', 16) + '<input type="text" class="pop-search__input" data-role="b-q" placeholder="Поиск по ФИО, группе, ученику" value="' + N.esc(st.q) + '"></div>' +
+        N.ui.peopleFilter.button(st.f).replace('class="filters-btn', 'data-role="b-fbtn" class="filters-btn') +
         '<button type="button" class="btn btn--ghost btn--sm" data-action="b-all">Выбрать видимых</button><button type="button" class="btn btn--ghost btn--sm" data-action="b-clear">Очистить</button></div>' +
+        '<div class="filter-chips b-fchips" data-role="b-fchips">' + N.ui.peopleFilter.chips(st.f) + '</div>' +
         '<div class="pick-list b-list" data-role="b-list">' + recipientsHtml() + '</div></div>' +
         composeHtml() + '</div>' +
         '<section class="module__section"><h2 class="module__h2">История рассылок <span>' + history.length + '</span></h2><div data-role="b-history">' + historyHtml() + '</div></section></div>';
@@ -160,6 +170,13 @@
   }
 
   function paintList() { var l = root && N.$('[data-role="b-list"]', root); if (l) l.innerHTML = recipientsHtml(); }
+  function paintFilter() {
+    if (!root) return;
+    var b = N.$('[data-role="b-fbtn"]', root), c = N.$('[data-role="b-fchips"]', root);
+    if (b) b.outerHTML = N.ui.peopleFilter.button(st.f).replace('class="filters-btn', 'data-role="b-fbtn" class="filters-btn');
+    if (c) c.innerHTML = N.ui.peopleFilter.chips(st.f);
+    paintList();
+  }
   function paintSummary() {
     if (!root) return;
     var r = st.resolved || { recipients: [], skipped: [] }, n = r.recipients.length;
@@ -206,8 +223,9 @@
         N.api.createBroadcast({ direction: N.app.ui.direction, text: st.text, templateId: st.templateId, channel: st.channel, attachments: N.clone(st.attachments),
           contactIds: pickedIds(), groupIds: pickedGroupIds(), scheduledAt: at ? at.toISOString() : null }).then(function (b) {
           h.close();
-          N.toast.show({ icon: 'megaphone', title: at ? 'Рассылка запланирована' : 'Рассылка запущена', text: (at ? N.fmtWhen(at.toISOString()) + ' · ' : '') + b.recipientIds.length + ' ' + N.plural(b.recipientIds.length, 'получатель', 'получателя', 'получателей') });
-          st = fresh(); openHist[b.id] = false;
+          N.toast.show({ icon: 'megaphone', title: at ? 'Рассылка запланирована' : 'Рассылка запущена', text: (at ? N.fmtWhen(at.toISOString()) + ' · ' : '') + b.recipientIds.length + ' ' + N.plural(b.recipientIds.length, 'получатель', 'получателя', 'получателей'),
+            onClick: function () { N.app.setView('broadcasts'); openHist[b.id] = true; showHist(b.id); } });
+          st = fresh(); openHist[b.id] = true;
           render();
         });
       }
@@ -217,6 +235,7 @@
   /* ---------- события ---------- */
   function onClick(e) {
     var a = e.target.closest('[data-action]'); if (!a || !root || !root.contains(a) || !st) return;
+    if (N.ui.peopleFilter.handle(a, st.f, contacts, { onChange: paintFilter })) return;
     var act = a.dataset.action; if (act.indexOf('b-') !== 0) return;
     switch (act) {
       case 'b-seg': st.seg = a.dataset.seg; N.$$('[data-action="b-seg"]', root).forEach(function (b) { b.setAttribute('aria-selected', String(b === a)); }); paintList(); break;
@@ -239,6 +258,16 @@
         break;
       case 'b-open': N.app.setView('chats'); N.app.openDialog(a.dataset.id); break;
     }
+  }
+
+  /** Прокрутить к рассылке в истории (из уведомления). */
+  function showHist(id) {
+    setTimeout(function () {
+      var el = root && N.$('[data-action="b-toggle"][data-id="' + id + '"]', root);
+      var card = el && el.closest('.b-hist'); if (!card) return;
+      card.scrollIntoView({ behavior: N.prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+      card.classList.add('is-flash'); setTimeout(function () { card.classList.remove('is-flash'); }, 1600);
+    }, 250);
   }
 
   function insertVar(v) {

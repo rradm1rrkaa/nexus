@@ -170,7 +170,7 @@
     if (digits.length === 11 && digits[0] === '8') digits = '7' + digits.slice(1);
     v.phone = digits ? '+' + digits : '';
     delete v.groupIds;
-    N.api.updateContact(id, v).then(function () { h.close(); N.toast.info('Данные контакта сохранены', 'check'); });
+    N.api.updateContact(id, v).then(function () { h.close(); N.toast.info('Данные контакта сохранены', 'check', v.name || '', function () { N.app.openDialog(id); }); });
   }
 
   /** Экспорт всех данных контакта файлом (право субъекта на доступ к своим данным). */

@@ -178,7 +178,7 @@
           h.close();
           if (a === 'new') { N.ui.groups.openEditor(null); return; }
           var g = r.managed.find(function (x) { return x.id === t.dataset.id; }); if (!g) return;
-          N.api.updateGroup(g.id, { memberIds: g.memberIds.concat([d.id]) }).then(function () { N.toast.info('Добавлен в «' + g.name + '»', 'usersRound'); paintGroups(); });
+          N.api.updateGroup(g.id, { memberIds: g.memberIds.concat([d.id]) }).then(function () { N.toast.info('Добавлен в «' + g.name + '»', 'usersRound', 'Нажмите, чтобы открыть группу', function () { N.app.setView('groups'); N.ui.groups.openEditor(g.id); }); paintGroups(); });
         }
       });
     });

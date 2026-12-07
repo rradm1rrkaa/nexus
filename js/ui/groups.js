@@ -63,7 +63,7 @@
       case 'g-save': openEditor(null, id); break;
       case 'g-chat': N.app.setView('chats'); N.app.openDialog(id); break;
       case 'g-mkchat':
-        N.api.createGroupChat(id).then(function (g) { N.toast.info('Групповой чат создан в ' + N.channels.title(g.channel), N.channels.icon(g.channel)); render(); });
+        N.api.createGroupChat(id).then(function (g) { N.toast.info('Групповой чат создан в ' + N.channels.title(g.channel), N.channels.icon(g.channel), 'Нажмите, чтобы перейти в чат', function () { N.app.openDialog(g.chatDialogId); }); render(); });
         break;
       case 'g-broadcast': N.app.setView('broadcasts', { groupIds: [id] }); break;
       case 'g-menu': groupMenu(a, id); break;
@@ -92,7 +92,8 @@
 
   /* ---------- редактор группы ---------- */
   /** openEditor(groupId) — изменить; openEditor(null, autoId) — создать на основе автогруппы; openEditor(null) — новая. */
-  function openEditor(groupId, fromAutoId) {
+  function openEditor(groupId, fromAutoId, pre) {
+    pre = pre || {};
     var dir = N.app.ui.direction;
     Promise.all([N.api.listContacts(dir), groupId ? N.api.getGroup(groupId) : fromAutoId ? N.api.getGroup(fromAutoId) : Promise.resolve(null)]).then(function (r) {
       var contacts = r[0], src = r[1];
@@ -101,6 +102,7 @@
         picked: {}, q: '', role: 'all', academic: '', createChat: !groupId
       };
       if (src) src.memberIds.forEach(function (id) { st.picked[id] = true; });
+      (pre.memberIds || []).forEach(function (id) { st.picked[id] = true; });
       var academics = contacts.map(function (c) { return c.group; }).filter(function (g, i, a) { return g && a.indexOf(g) === i; }).sort();
 
       function chatText() {
@@ -180,13 +182,16 @@
             p.then(function (g) {
               h.close();
               var news = g.kind === 'news', what = news ? 'Канал' : 'Группа', end = news ? '' : 'а';
+              // клик по уведомлению — сразу туда, где группу настраивают: в её чат, а без чата — в редактор
+              var go = g.chatDialogId ? function () { N.app.openDialog(g.chatDialogId); } : function () { N.app.setView('groups'); openEditor(g.id); };
+              var where = g.chatDialogId ? 'открыть чат' : 'открыть группу';
               if (!groupId && !ids.length) {
-                N.toast.info(what + ' подготовлен' + end + ' без участников', 'usersRound', 'Наполните ' + (g.chatDialogId ? 'чат' : 'группу') + ', а когда всё будет готово — добавьте людей или отправьте ссылку-приглашение');
+                N.toast.info(what + ' подготовлен' + end + ' без участников', 'usersRound', 'Наполните ' + (g.chatDialogId ? 'чат' : 'группу') + ', а когда всё будет готово — добавьте людей или отправьте ссылку-приглашение', go);
               } else {
-                N.toast.info(what + (groupId ? ' сохранен' : ' создан') + end, 'usersRound', g.name + ' · ' + ids.length + ' ' + N.plural(ids.length, 'участник', 'участника', 'участников'));
+                N.toast.info(what + (groupId ? ' сохранен' : ' создан') + end, 'usersRound', g.name + ' · ' + ids.length + ' ' + N.plural(ids.length, 'участник', 'участника', 'участников') + ' · нажмите, чтобы ' + where, go);
               }
               if (N.app.view === 'groups') render();
-              if (!groupId && g.chatDialogId && !ids.length) { N.app.setView('chats'); N.app.openDialog(g.chatDialogId); }
+              if (!groupId && g.chatDialogId) N.app.openDialog(g.chatDialogId);
             });
           }
         }

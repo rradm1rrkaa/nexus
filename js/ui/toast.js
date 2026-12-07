@@ -39,6 +39,7 @@
       (o.text ? '<div class="toast__text">' + N.esc(o.text) + '</div>' : '') +
       (o.actionLabel ? '<button type="button" class="btn btn--sm btn--soft toast__action" data-toast="action">' + N.esc(o.actionLabel) + '</button>' : '') +
       '</div>' +
+      (o.onClick && !o.actionLabel ? '<span class="toast__go" aria-hidden="true">' + N.icon('chevronRight', 16) + '</span>' : '') +
       '<button type="button" class="icon-btn toast__close" data-toast="close" aria-label="Закрыть уведомление">' + N.icon('x', 16) + '</button>';
 
     var remaining = o.duration || DURATION, started;
@@ -62,6 +63,7 @@
 
   N.toast = {
     show: show,
-    info: function (title, icon, text) { return show({ title: title, text: text, icon: icon || 'check' }); }
+    /** info(title, icon, text, onClick) — onClick: клик по уведомлению ведёт к делу (чат, группа…). */
+    info: function (title, icon, text, onClick) { return show({ title: title, text: text, icon: icon || 'check', onClick: onClick }); }
   };
 })(window.Nexus);

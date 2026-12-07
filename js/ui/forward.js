@@ -47,7 +47,7 @@
           var ids = Object.keys(picked).filter(function (k) { return picked[k]; });
           N.api.forwardMessage(fromId, msgId, ids).then(function (n) {
             h.close();
-            N.toast.info('Переслано: ' + n + ' ' + N.plural(n, 'диалог', 'диалога', 'диалогов'), 'forward');
+            N.toast.info('Переслано: ' + n + ' ' + N.plural(n, 'диалог', 'диалога', 'диалогов'), 'forward', ids.length === 1 ? 'Нажмите, чтобы открыть чат' : '', ids.length === 1 ? function () { N.app.openDialog(ids[0]); } : null);
           });
         }
       });

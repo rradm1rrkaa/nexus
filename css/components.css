@@ -174,7 +174,9 @@ button.qr__item:hover,.qr__item.is-active{background:var(--surface-2)}
 .toast__icon{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--grad-brand);color:var(--on-brand);flex:none;box-shadow:var(--shadow-brand)}
 .toast__body{flex:1;min-width:0;padding-top:1px}
 .toast__title{font-weight:600;font-size:13px;line-height:1.35}
-.toast__text{font-size:12px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast__text{font-size:12px;line-height:1.4;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.toast__go{align-self:center;color:var(--text-3);display:grid;transition:transform .15s,color .15s}
+.toast.is-clickable:hover .toast__go{color:var(--blue-600);transform:translateX(2px)}
 .toast__action{margin-top:8px}
 .toast__close{width:28px;height:28px;margin-top:-2px}
 
