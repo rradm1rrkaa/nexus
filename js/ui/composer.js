@@ -338,9 +338,6 @@
     var note = state.mode === 'note';
     var html = '<div class="menu menu--tools" role="menu">' +
       N.ui.mi('attach', 'paperclip', 'Прикрепить файл', { hint: 'Фото, видео, PDF, DOCX · Ctrl+V или перетаскивание' }) +
-      N.ui.mi('voice', 'mic', 'Голосовое сообщение', { hint: 'С расшифровкой во время записи' }) +
-      N.ui.mi('circle', 'circleVideo', 'Видеосообщение (кружок)', { hint: 'До 60 секунд' }) +
-      N.ui.mi('stickers', 'sticker', 'Стикеры', { hint: 'Наборы, свои, импорт WhatsApp' }) +
       N.ui.mi('quick', 'zap', 'Быстрые ответы', { hint: 'Шаблоны · или / в начале поля', chevron: true }) +
       N.ui.mi('timer', 'alarm', 'Таймер ответа', { hint: d.replyTimer ? 'Сейчас: ответить до ' + N.fmtWhen(d.replyTimer.dueAt) : 'Напомнить ответить позже', chevron: true }) +
       N.ui.mi('note', 'pin', note ? 'Выйти из режима заметки' : 'Заметка к чату', { hint: 'Закрепится над лентой · клиент не увидит', check: note }) +
