@@ -27,7 +27,7 @@
     initLoginPage: function () {
       if (auth.getSession()) { location.replace('app.html'); return; }
       var form = N.$('#loginForm'), login = N.$('#login'), pass = N.$('#password'), err = N.$('#loginError'), demo = N.$('#demoList');
-      N.$('#loginLogo').innerHTML = '<img class="login-card__img" src="assets/img/step-nexus-logo.png" width="108" height="124" alt="STEP Nexus">';
+      N.$('#loginLogo').innerHTML = '<img class="login-card__img" src="assets/img/step-nexus-logo.png" width="108" height="124" alt="IT STEP Nexus">';
       // левая половина экрана: человек бесконечно поднимается, ступени появляются по ходу
       if (N.climber && N.$('#loginHero')) N.climber.mountPanel(N.$('#loginHero'));
       var lt = N.$('#loginTheme');

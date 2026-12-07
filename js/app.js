@@ -51,7 +51,7 @@
 
   /** Счётчик непрочитанного — в заголовке вкладки браузера. */
   app.setRailBadge = function (n) {
-    document.title = (n ? '(' + n + ') ' : '') + 'STEP Nexus · ' + app.account.name;
+    document.title = (n ? '(' + n + ') ' : '') + 'IT STEP Nexus · ' + app.account.name;
   };
 
   /* ---------- навигация ---------- */
@@ -179,7 +179,7 @@
     var acc = app.account;
     N.$('#topbar').innerHTML =
       '<div class="brand"><span class="brand__mark" id="brandMark">' + N.logo(34) + '</span>' +
-      '<span class="brand__word"><span class="brand__step">STEP</span><span class="brand__name grad-text">Nexus</span></span></div>' +
+      '<span class="brand__word"><span class="brand__step">IT STEP</span><span class="brand__name grad-text">Nexus</span></span></div>' +
       '<div class="seg" id="dirSeg" role="tablist" aria-label="Направление"></div>' +
       '<nav class="topnav" id="topNav" aria-label="Разделы"></nav>' +
       '<div class="topbar__spacer"></div>' +
@@ -430,7 +430,7 @@
         session.fresh = false;
         N.auth.setSession(session);
       }
-      document.title = 'STEP Nexus · ' + app.account.name;
+      document.title = 'IT STEP Nexus · ' + app.account.name;
       renderTopbar();
       // логотип в шапке: человек идёт по ступеням (30 кадров/с достаточно для 34 px; на скрытой вкладке стоит)
       if (N.climber && N.$('#brandMark')) app.brandAnim = N.climber.mount(N.$('#brandMark'), { stepMs: 760, fps: 30 });

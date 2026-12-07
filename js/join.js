@@ -16,7 +16,7 @@
   };
 
   function brand() {
-    return '<div class="login-card__brand"><span class="login-card__logo">' + N.logo(64) + '</span><p class="login-card__sub">STEP Nexus · приглашение</p></div>';
+    return '<div class="login-card__brand"><span class="login-card__logo">' + N.logo(64) + '</span><p class="login-card__sub">IT STEP Nexus · приглашение</p></div>';
   }
   function dead(state) {
     var t = DEAD[state] || DEAD.notFound;

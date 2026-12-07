@@ -103,7 +103,7 @@
       На экране входа — анимированная версия (N.climber.mount). */
   N.logo = function (size, full) {
     size = size || 34;
-    return '<img class="logo' + (full ? ' logo--full' : '') + '" src="assets/img/logo-mark.svg" alt="' + (full ? 'STEP Nexus' : '') + '" height="' + size + '" width="' + Math.round(size * 260 / 300) + '">';
+    return '<img class="logo' + (full ? ' logo--full' : '') + '" src="assets/img/logo-mark.svg" alt="' + (full ? 'IT STEP Nexus' : '') + '" height="' + size + '" width="' + Math.round(size * 260 / 300) + '">';
   };
 
   /* Иллюстрации пустых состояний (хардкод цветов разрешён в SVG-иллюстрациях). */

@@ -155,8 +155,8 @@
   function svg(t, o) {
     o = o || {};
     var id = o.id || 'clm';
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (o.title || 'STEP Nexus') + '">' +
-      '<title>' + (o.title || 'STEP Nexus') + '</title>' +
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (o.title || 'IT STEP Nexus') + '">' +
+      '<title>' + (o.title || 'IT STEP Nexus') + '</title>' +
       '<defs><clipPath id="' + id + '-c"><path d="' + CARD + '"/></clipPath></defs>' +
       '<path d="' + CARD + '" fill="' + BLUE + '"/>' +
       '<g clip-path="url(#' + id + '-c)"><g transform="scale(' + K + ')" data-scene="1">' + scene(t) + '</g></g></svg>';
