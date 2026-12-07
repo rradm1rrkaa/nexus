@@ -7,7 +7,7 @@
   var params = new URLSearchParams(location.search);
   var account = params.get('a') || '', code = params.get('i') || '';
   var card = N.$('#joinCard');
-  var KIND = { students: 'Студенты', parents: 'Родители', mixed: 'Смешанная' };
+  var KIND = { students: 'Студенты', parents: 'Родители', mixed: 'Смешанная', news: 'Канал новостей' };
   var DEAD = {
     notFound: ['Ссылка не найдена', 'Проверьте адрес или попросите куратора прислать новую ссылку.'],
     revoked: ['Ссылка отозвана', 'Куратор отключил эту ссылку. Попросите новую.'],

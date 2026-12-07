@@ -60,7 +60,7 @@
       return gs.map(function (g) {
         var on = !!st.pickedGroups[g.id];
         return '<label class="pick-row' + (on ? ' is-on' : '') + '"><input type="checkbox" data-gid="' + g.id + '"' + (on ? ' checked' : '') + '><span class="check-row__box">' + N.icon('check', 14) + '</span>' +
-          '<span class="avatar avatar--group" style="--s:32px">' + N.icon(g.kind === 'parents' ? 'users' : g.kind === 'students' ? 'graduation' : 'usersRound', 16) + '</span>' +
+          '<span class="avatar avatar--group" style="--s:32px">' + N.icon(g.kind === 'parents' ? 'users' : g.kind === 'students' ? 'graduation' : g.kind === 'news' ? 'megaphone' : 'usersRound', 16) + '</span>' +
           '<span class="pick-row__body"><span class="pick-row__name">' + N.highlight(g.name, st.q) + '</span><span class="pick-row__sub">' + (g.auto ? 'Автогруппа' : 'Своя группа') + '</span></span>' +
           '<span class="pick-row__aside">' + g.memberIds.length + '</span></label>';
       }).join('') || '<div class="pick-empty">Групп не нашли</div>';

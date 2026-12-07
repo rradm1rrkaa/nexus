@@ -39,7 +39,7 @@
     c.lastAt = lastAt(d);
     c.timerOverdue = timerOverdue(d);
     c.hasScheduled = d.messages.some(function (m) { return m.status === 'scheduled'; });
-    if (d.kind === 'group') { var g = S().groups.find(function (x) { return x.id === d.groupId; }); c.membersCount = g ? g.memberIds.length : 0; }
+    if (d.kind === 'group') { var g = S().groups.find(function (x) { return x.id === d.groupId; }); c.membersCount = g ? g.memberIds.length : 0; c.groupKind = g ? g.kind : ''; }
     if (c.last && c.last.senderId) c.last.senderName = (findD(c.last.senderId) || {}).name || '';
     return c;
   }
@@ -196,13 +196,17 @@
   function findG(id) { return S().groups.find(function (g) { return g.id === id; }); }
 
   function createGroupChat(g) {
+    var news = g.kind === 'news', n = g.memberIds.length;
     var d = {
-      id: N.uid('g'), kind: 'group', groupId: g.id, direction: g.direction, name: 'Группа: ' + g.name.replace(/^Группа:\s*/i, ''), phone: '',
+      id: N.uid('g'), kind: 'group', groupId: g.id, direction: g.direction, name: (news ? 'Канал: ' : 'Группа: ') + g.name.replace(/^(Группа|Канал):\s*/i, ''), phone: '',
       channel: g.channel || 'whatsapp', role: 'group', track: '', course: '', group: '', leadSource: '—', firstContactAt: nowIso(), firstAcceptedBy: me(),
       ownerId: me(), status: 'open', pinned: false, unread: 0, awaitingReply: false, replyTimer: null, draft: '', notes: [], messages: [],
       consent: { pd: true, mailing: true, at: nowIso() }
     };
-    pushMessage(d, { type: 'system', from: 'system', text: 'Группа создана в ' + N.channels.title(d.channel) + ' · ' + g.memberIds.length + ' ' + N.plural(g.memberIds.length, 'участник', 'участника', 'участников'), at: nowIso() });
+    var where = (news ? 'Канал создан в ' : 'Группа создана в ') + N.channels.title(d.channel);
+    pushMessage(d, { type: 'system', from: 'system', at: nowIso(), text: n
+      ? where + ' · ' + n + ' ' + N.plural(n, 'участник', 'участника', 'участников')
+      : where + ' · пока без участников. Подготовьте ' + (news ? 'первые посты' : 'чат') + ', а потом добавьте людей или отправьте ссылку-приглашение' });
     S().dialogs.push(d);
     g.chatDialogId = d.id;
     return d;
@@ -681,7 +685,7 @@
       ['name', 'kind', 'memberIds', 'channel'].forEach(function (k) { if (k in patch) g[k] = patch[k]; });
       var chat = g.chatDialogId && findD(g.chatDialogId);
       if (chat) {
-        if (patch.name) chat.name = 'Группа: ' + g.name.replace(/^Группа:\s*/i, '');
+        if (patch.name) chat.name = (g.kind === 'news' ? 'Канал: ' : 'Группа: ') + g.name.replace(/^(Группа|Канал):\s*/i, '');
         if (patch.memberIds) pushMessage(chat, { type: 'system', from: 'system', text: 'Состав группы обновлён · ' + g.memberIds.length + ' ' + N.plural(g.memberIds.length, 'участник', 'участника', 'участников'), at: nowIso() });
       }
       commit('groups', id);

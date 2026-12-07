@@ -4,7 +4,7 @@
 (function (N) {
   'use strict';
   var root = null, filter = 'all';
-  var KIND = { students: { l: 'Студенты', i: 'graduation' }, parents: { l: 'Родители', i: 'users' }, mixed: { l: 'Смешанная', i: 'usersRound' } };
+  var KIND = { students: { l: 'Студенты', i: 'graduation' }, parents: { l: 'Родители', i: 'users' }, mixed: { l: 'Смешанная', i: 'usersRound' }, news: { l: 'Канал новостей', i: 'megaphone' } };
 
   function kindPill(k) { var x = KIND[k] || KIND.mixed; return '<span class="kind-pill kind-pill--' + k + '">' + N.icon(x.i, 13) + x.l + '</span>'; }
 
@@ -26,7 +26,7 @@
       (g.auto ? '<span class="g-card__auto">' + N.icon('refresh', 12) + 'обновляется сама</span>' : (g.chatDialogId ? '<span class="g-card__chat">' + N.icon(N.channels.icon(g.channel), 12) + 'чат ' + N.channels.title(g.channel) + '</span>' : '')) +
       '</div></div></div>' +
       '<div class="g-card__avatars">' + g.memberIds.slice(0, 6).map(function (id) { return N.avatar(N.api.contactName(id), 26); }).join('') +
-      (n > 6 ? '<span class="g-card__more">+' + (n - 6) + '</span>' : '') + (n ? '' : '<span class="g-card__empty">Нет участников</span>') + '</div>' +
+      (n > 6 ? '<span class="g-card__more">+' + (n - 6) + '</span>' : '') + (n ? '' : '<span class="g-card__empty">Пока без участников — пригласите, когда всё будет готово</span>') + '</div>' +
       '<div class="g-card__actions">' + actions + '</div></article>';
   }
 
@@ -40,7 +40,7 @@
         '<p class="module__sub">Группы по студентам и по родителям для рассылок и групповых чатов WhatsApp и Telegram</p></div>' +
         '<button type="button" class="btn btn--primary" data-action="g-new">' + N.icon('plus', 16) + 'Создать группу</button></header>' +
         '<div class="module__toolbar"><div class="seg" role="tablist" aria-label="Тип групп">' +
-        [['all', 'Все'], ['students', 'Студенты'], ['parents', 'Родители'], ['mixed', 'Смешанные']].map(function (t) {
+        [['all', 'Все'], ['students', 'Студенты'], ['parents', 'Родители'], ['mixed', 'Смешанные'], ['news', 'Каналы']].map(function (t) {
           return '<button type="button" class="seg__btn" role="tab" aria-selected="' + (filter === t[0]) + '" data-action="g-filter" data-f="' + t[0] + '">' + t[1] + '</button>';
         }).join('') + '</div></div>' +
         '<section class="module__section"><h2 class="module__h2">Мои группы <span>' + managed.length + '</span></h2>' +
@@ -103,6 +103,13 @@
       if (src) src.memberIds.forEach(function (id) { st.picked[id] = true; });
       var academics = contacts.map(function (c) { return c.group; }).filter(function (g, i, a) { return g && a.indexOf(g) === i; }).sort();
 
+      function chatText() {
+        var t = N.channels.title(st.channel);
+        return st.kind === 'news'
+          ? '<b>Создать канал в ' + t + '</b><br>Пишете только вы, участники читают. Можно сначала наполнить канал постами, а людей позвать потом.'
+          : '<b>Создать групповой чат</b><br>Чат в ' + t + ' появится в списке диалогов. Участников можно добавить сейчас или позже — по ссылке-приглашению.';
+      }
+      function syncChatText(h) { var x = N.$('[data-role="g-chat-text"]', h.el); if (x) x.innerHTML = chatText(); }
       function count() { return Object.keys(st.picked).filter(function (k) { return st.picked[k]; }).length; }
       function visible() {
         var ql = st.q.trim().toLowerCase();
@@ -133,8 +140,8 @@
             return '<button type="button" class="seg-pick__opt" aria-checked="' + (st.channel === c) + '" data-action="g-channel" data-c="' + c + '">' + N.icon(N.channels.icon(c), 15) + N.channels.title(c) + '</button>';
           }).join('') + '</div></div>' +
           (groupId ? '' : '<label class="consent field--wide"><input type="checkbox" data-role="g-chat"' + (st.createChat ? ' checked' : '') + '><span class="check-row__box">' + N.icon('check', 14) + '</span>' +
-            '<span><b>Создать групповой чат</b><br>Участники будут добавлены в группу ' + N.channels.title(st.channel) + ', переписка появится в списке диалогов.</span></label>') +
-          '<div class="field field--wide"><span>Участники · выбрано <b data-role="g-count">' + count() + '</b></span>' +
+            '<span data-role="g-chat-text">' + chatText() + '</span></label>') +
+          '<div class="field field--wide"><span>Участники · выбрано <b data-role="g-count">' + count() + '</b> <i class="field-opt">· можно никого не выбирать и пригласить позже</i></span>' +
           '<div class="g-pick-tools"><div class="pop-search">' + N.icon('search', 16) + '<input type="text" class="pop-search__input" data-role="g-q" placeholder="Поиск по ФИО, ученику, телефону" value="' + N.esc(st.q) + '"></div>' +
           '<select class="input input--sm" data-role="g-role"><option value="all">Все роли</option><option value="student"' + (st.role === 'student' ? ' selected' : '') + '>Студенты</option><option value="parent"' + (st.role === 'parent' ? ' selected' : '') + '>Родители</option></select>' +
           '<select class="input input--sm" data-role="g-academic"><option value="">Все уч. группы</option>' + academics.map(function (g) { return '<option' + (st.academic === g ? ' selected' : '') + '>' + N.esc(g) + '</option>'; }).join('') + '</select>' +
@@ -160,21 +167,26 @@
           if (t.dataset.role === 'g-chat') st.createChat = t.checked;
         },
         onAction: function (a, t, e, h) {
-          if (a === 'g-kind') { st.kind = t.dataset.k; N.$$('[data-action="g-kind"]', h.el).forEach(function (b) { b.setAttribute('aria-checked', String(b === t)); }); }
-          if (a === 'g-channel') { st.channel = t.dataset.c; N.$$('[data-action="g-channel"]', h.el).forEach(function (b) { b.setAttribute('aria-checked', String(b === t)); }); }
+          if (a === 'g-kind') { st.kind = t.dataset.k; N.$$('[data-action="g-kind"]', h.el).forEach(function (b) { b.setAttribute('aria-checked', String(b === t)); }); syncChatText(h); }
+          if (a === 'g-channel') { st.channel = t.dataset.c; N.$$('[data-action="g-channel"]', h.el).forEach(function (b) { b.setAttribute('aria-checked', String(b === t)); }); syncChatText(h); }
           if (a === 'g-all') { visible().forEach(function (c) { st.picked[c.id] = true; }); refreshList(h); }
           if (a === 'g-none') { visible().forEach(function (c) { st.picked[c.id] = false; }); refreshList(h); }
           if (a === 'g-save-group') {
             var name = st.name.trim(), err = N.$('[data-role="error"]', h.el);
             var ids = Object.keys(st.picked).filter(function (k) { return st.picked[k]; });
             if (name.length < 2) { err.textContent = 'Название должно содержать минимум 2 символа'; err.hidden = false; N.$('[data-role="g-name"]', h.el).focus(); return; }
-            if (!ids.length) { err.textContent = 'Выберите хотя бы одного участника'; err.hidden = false; return; }
             var p = groupId ? N.api.updateGroup(groupId, { name: name, kind: st.kind, channel: st.channel, memberIds: ids })
               : N.api.createGroup({ direction: dir, name: name, kind: st.kind, channel: st.channel, memberIds: ids, createChat: st.createChat });
             p.then(function (g) {
               h.close();
-              N.toast.info(groupId ? 'Группа сохранена' : 'Группа создана', 'usersRound', g.name + ' · ' + ids.length + ' ' + N.plural(ids.length, 'участник', 'участника', 'участников'));
+              var news = g.kind === 'news', what = news ? 'Канал' : 'Группа', end = news ? '' : 'а';
+              if (!groupId && !ids.length) {
+                N.toast.info(what + ' подготовлен' + end + ' без участников', 'usersRound', 'Наполните ' + (g.chatDialogId ? 'чат' : 'группу') + ', а когда всё будет готово — добавьте людей или отправьте ссылку-приглашение');
+              } else {
+                N.toast.info(what + (groupId ? ' сохранен' : ' создан') + end, 'usersRound', g.name + ' · ' + ids.length + ' ' + N.plural(ids.length, 'участник', 'участника', 'участников'));
+              }
               if (N.app.view === 'groups') render();
+              if (!groupId && g.chatDialogId && !ids.length) { N.app.setView('chats'); N.app.openDialog(g.chatDialogId); }
             });
           }
         }

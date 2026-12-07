@@ -86,7 +86,10 @@
   }
 
   function metaText(dl) {
-    if (dl.kind === 'group') return 'Групповой чат ' + N.channels.title(dl.channel) + ' · ' + (dl.membersCount || 0) + ' ' + N.plural(dl.membersCount || 0, 'участник', 'участника', 'участников');
+    if (dl.kind === 'group') {
+      var n = dl.membersCount || 0;
+      return (dl.groupKind === 'news' ? 'Канал ' : 'Групповой чат ') + N.channels.title(dl.channel) + ' · ' + (n ? n + ' ' + N.plural(n, 'участник', 'участника', 'участников') : 'пока без участников');
+    }
     if (dl.role === 'parent') return 'Родитель · ученик: ' + dl.childName + ', ' + dl.course + ' курс';
     return N.app.dirTitle(dl.direction) + ' · ' + dl.track + ' · ' + dl.course + ' курс';
   }
@@ -101,7 +104,8 @@
       '  <button type="button" class="chat-head__name" data-action="toggle-panel">' + N.esc(d.name) + '</button>' +
       '  <div class="chat-head__meta' + (typing ? ' is-typing' : '') + '">' +
       (typing ? '<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>печатает…'
-        : '<span class="chat-head__meta-text">' + N.esc(metaText(d)) + '</span>' + (d.phone ? '<span class="chat-head__dot">·</span><button type="button" class="link-btn chat-head__phone" data-action="copy-phone" title="Скопировать номер">' + N.esc(N.fmtPhone(d.phone)) + '</button>' : '') +
+        : '<span class="chat-head__meta-text">' + N.esc(metaText(d)) + '</span>' +
+          (d.kind === 'group' && d.groupId && !d.membersCount ? '<span class="chat-head__dot">·</span><button type="button" class="link-btn" data-action="g-invite">Пригласить людей</button>' : '') + (d.phone ? '<span class="chat-head__dot">·</span><button type="button" class="link-btn chat-head__phone" data-action="copy-phone" title="Скопировать номер">' + N.esc(N.fmtPhone(d.phone)) + '</button>' : '') +
           (d.channel === 'telegram' && d.telegram ? '<span class="chat-head__dot">·</span><span class="chat-head__tg">@' + N.esc(d.telegram) + '</span>' : '')) +
       '  </div>' +
       '</div>' +
@@ -492,6 +496,7 @@
     switch (a.dataset.action) {
       case 'back': N.app.backToList(); break;
       case 'toggle-panel': N.app.togglePanel(); break;
+      case 'g-invite': N.ui.invites.open(d.groupId); break;
       case 'copy-phone': N.copyText(N.fmtPhone(d.phone)).then(function () { N.toast.info('Номер скопирован', 'copy'); }); break;
       case 'owner': N.ui.openOwnerPicker(a, d.id); break;
       case 'close-dialog': confirmClose(a); break;
