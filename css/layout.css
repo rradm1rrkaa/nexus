@@ -54,3 +54,20 @@ body.app-page:not(.is-ready) .app{visibility:hidden}
   .contact-panel{width:100vw;top:56px}
   .app.panel-open .panel-backdrop{display:none}
 }
+
+/* ---------- «Острова» как в Telegram: шапка, список, чат и профиль — отдельные скруглённые окна на общем фоне ---------- */
+:root{--app-bg:color-mix(in srgb,var(--bg),#000 6%);--island-r:16px;--island-gap:8px}
+:root[data-theme="dark"]{--app-bg:color-mix(in srgb,var(--bg),#000 45%)}
+@media (min-width:900px){
+  body.app-page{background:var(--app-bg)}
+  .app{gap:var(--island-gap);padding:var(--island-gap);box-sizing:border-box;grid-template-rows:56px minmax(0,1fr)}
+  .topbar{border:0;border-radius:var(--island-r)}
+  .sidebar{border:0;border-radius:var(--island-r)}
+  .main{border-radius:var(--island-r);overflow:hidden}
+  .contact-panel{border:0;border-radius:var(--island-r)}
+  .sidebar > :first-child,.contact-panel > :first-child{border-top-left-radius:var(--island-r);border-top-right-radius:var(--island-r)}
+}
+@media (min-width:900px) and (max-width:1279px){
+  .contact-panel{top:calc(56px + var(--island-gap) * 2);right:var(--island-gap);bottom:var(--island-gap);max-width:calc(100vw - var(--island-gap) * 2)}
+  .app.panel-open .panel-backdrop{inset:0}
+}

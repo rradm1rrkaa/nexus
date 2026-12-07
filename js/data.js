@@ -8,12 +8,12 @@
   /* ---------- справочники ---------- */
   D.accounts = [
     { id: 'u_college', login: 'college', password: 'demo123', name: 'Әмина Бағдатқызы',
-      role: 'Куратор колледжа', direction: 'college', directions: ['college', 'academy'], avatarColor: 0 },
+      role: 'Куратор колледжа', direction: 'college', directions: ['college', 'academy', 'sales'], avatarColor: 0 },
     { id: 'u_academy', login: 'academy', password: 'demo123', name: 'Данияр Ермеков',
-      role: 'Куратор академии', direction: 'academy', directions: ['college', 'academy'], avatarColor: 1 },
+      role: 'Куратор академии', direction: 'academy', directions: ['college', 'academy', 'sales'], avatarColor: 1 },
     // Отдел продаж: отдельное направление, без демо-переписки — диалоги появляются из заявок, контактов и мессенджеров
     { id: 'u_sales', login: 'sales', password: 'demo123', name: 'Асель Каримова',
-      role: 'Менеджер отдела продаж', direction: 'sales', directions: ['sales'], avatarColor: 2 }
+      role: 'Менеджер отдела продаж', direction: 'sales', directions: ['college', 'academy', 'sales'], avatarColor: 2 }
   ];
 
   D.staff = {
@@ -471,6 +471,18 @@
   function byId(s, id) { return s.dialogs.find(function (x) { return x.id === id; }); }
   function ymd(y, dt) { return y + '-' + N.pad(dt.getMonth() + 1) + '-' + N.pad(dt.getDate()); }
   D.patches = [
+    { id: 'sales-demo-v1', apply: function (s) {
+      // Отдел продаж: пара лидов, «перекинутых» из колледжа и академии, — чтобы раздел не пустовал
+      var take = s.dialogs.filter(function (x) { return x.kind === 'contact' && !x.deleted && x.direction !== 'sales'; });
+      var src = [take.find(function (x) { return /частями|оплат/i.test(JSON.stringify(x.messages)); }) || take[3], take[take.length - 2]].filter(Boolean);
+      src.forEach(function (x, i) {
+        var c = JSON.parse(JSON.stringify(x));
+        c.id = 'sl_' + x.id; c.direction = 'sales'; c.ownerId = 'u_sales'; c.firstAcceptedBy = 'u_sales';
+        c.leadSource = i ? 'Instagram' : 'Заявка с сайта'; c.pinned = false;
+        c.messages.forEach(function (m) { if (m.from === 'staff') m.authorId = 'u_sales'; });
+        s.dialogs.push(c);
+      });
+    } },
     { id: 'curators-v1', apply: function (s) {
       // c_101: раньше диалог вёл Ерлан Касымов, потом передал Әмине
       addMsgs(byId(s, 'c_101'), [

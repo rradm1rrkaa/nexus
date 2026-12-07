@@ -118,11 +118,9 @@
     if (st === 'note' || (d && d.status === 'closed')) return;
     if (st === 'send') {
       N.popover.open(anchor, {
-        html: '<div class="menu" role="menu">' + N.ui.mi('schedule', 'clock', 'Запланировать сообщение', { hint: 'Отправится автоматически', chevron: true }) +
-          N.ui.mi('send-now', 'send', 'Отправить сейчас') + '</div>',
+        html: '<div class="menu" role="menu">' + N.ui.mi('schedule', 'clock', 'Запланировать сообщение', { hint: 'Отправится автоматически', chevron: true }) + '</div>',
         placement: 'top-end', role: 'menu', label: 'Варианты отправки',
         onAction: function (action, t, e, h) {
-          if (action === 'send-now') { h.close(); send(); return; }
           if (action === 'schedule') { h.setContent(scheduleHtml()); return; }
           var at = pickSchedule(action, t, h);
           if (at) { h.close(); schedule(at.toISOString()); }

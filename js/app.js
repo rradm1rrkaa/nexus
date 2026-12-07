@@ -360,7 +360,7 @@
       var names = list.map(function (x) { return x.name.split(' ').slice(0, 2).join(' '); });
       setTimeout(function () {
         N.toast.show({ icon: 'cake', title: 'Сегодня день рождения', text: names.slice(0, 3).join(', ') + (names.length > 3 ? ' и ещё ' + (names.length - 3) : ''), duration: 8000,
-          onClick: function () { app.setView('chats'); app.openDialog(list[0].id); } });
+          onClick: function () { app.setView('contacts'); } });
       }, 900);
     });
   }

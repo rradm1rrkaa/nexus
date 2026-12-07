@@ -665,3 +665,16 @@ body.is-resizing iframe,body.is-resizing video{pointer-events:none}
 .gp-fab{position:absolute;right:18px;bottom:18px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--grad-brand);color:var(--on-brand);box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .15s}
 .gp-fab:hover{transform:scale(1.06)}
 .gp-fab:active{transform:scale(.95)}
+
+/* Дни рождения во вкладке «Контакты» */
+.ct-bd{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);padding:12px 12px 10px}
+.ct-bd__head{display:flex;align-items:center;gap:8px;color:var(--blue-600);margin-bottom:8px;font-size:13px}
+.ct-bd__head b{color:var(--text);font-weight:600}
+.ct-bd__head span{color:var(--text-3);font-size:12px}
+.ct-bd__list{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.ct-bd__it{flex:none;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 6px;border-radius:var(--r-md);background:var(--surface-2)}
+.ct-bd__it.is-today{background:var(--grad-soft)}
+.ct-bd__main{display:flex;align-items:center;gap:8px;text-align:left}
+.ct-bd__main b{display:block;font-size:13px;font-weight:500;white-space:nowrap}
+.ct-bd__main small{color:var(--text-3);font-size:11px;white-space:nowrap}
+.ct-bd__it.is-today small{color:var(--blue-600)}

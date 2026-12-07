@@ -89,13 +89,36 @@
         '<label class="ct-by">' + N.icon('list', 15) + '<select class="input input--sm" data-f="by" aria-label="Группировать">' +
         [['none', 'Без группировки'], ['group', 'По учебной группе'], ['course', 'По курсу']].map(function (o) { return '<option value="' + o[0] + '"' + (f.by === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
         '</select></label></div>' +
+        '<div data-role="ct-bd"></div>' +
         '<div class="filter-chips ct-chips" data-role="ct-chips">' + N.ui.peopleFilter.chips(pf()) + '</div>' +
         '<div data-role="ct-bulk">' + bulkHtml() + '</div>' +
         '<div class="ct-table-wrap"><table class="ct-table"><thead><tr><th class="ct-check"><label class="ct-check__box" aria-label="Выбрать всех видимых"><input type="checkbox" data-sel="all"><span class="check-row__box">' + N.icon('check', 14) + '</span></label></th>' +
         '<th>Контакт</th><th>Телефон / Telegram</th><th>Учёба</th><th>Согласия</th><th></th></tr></thead><tbody data-role="ct-body">' + bodyHtml() + '</tbody></table></div>' +
         '<p class="ct-foot" data-role="ct-foot"></p></div>';
       paintMeta();
+      paintBirthdays();
     });
+  }
+
+  /* Дни рождения: лента ближайших за 30 дней над таблицей. Сегодняшние — первыми, с кнопкой «Поздравить». */
+  function paintBirthdays() {
+    N.api.birthdays(N.app.ui.direction, 30).then(function (bd) {
+      var el = root && N.$('[data-role="ct-bd"]', root); if (!el) return;
+      if (!bd.length) { el.innerHTML = ''; return; }
+      el.innerHTML = '<section class="ct-bd" aria-label="Дни рождения"><div class="ct-bd__head">' + N.icon('cake', 16) + '<b>Дни рождения</b><span>ближайшие 30 дней · ' + bd.length + '</span></div>' +
+        '<div class="ct-bd__list">' + bd.map(function (x) {
+          return '<div class="ct-bd__it' + (x.days === 0 ? ' is-today' : '') + '"><button type="button" class="ct-bd__main" data-action="ct-bd-open" data-id="' + x.id + '">' + N.avatar(x.name, 32) +
+            '<span><b>' + N.esc(x.name.split(' ').slice(0, 2).join(' ')) + '</b><small>' + N.esc(x.when) + ' · ' + (x.days === 0 ? 'исполняется ' : 'исполнится ') + x.age + '</small></span></button>' +
+            (x.days === 0 ? '<button type="button" class="btn btn--soft btn--sm" data-action="ct-bd-greet" data-id="' + x.id + '">Поздравить</button>' : '') + '</div>';
+        }).join('') + '</div></section>';
+    });
+  }
+  function greet(id) {
+    N.app.setView('chats'); N.app.openDialog(id);
+    setTimeout(function () {
+      var d = N.ui.chatView.current(); if (!d || d.id !== id) return;
+      N.ui.composer.insertText(N.api.personalize('{имя}, с днём рождения! Желаем здоровья, вдохновения и успехов в учёбе. Команда STEP', d));
+    }, 60);
   }
 
   function paintMeta() {
@@ -183,6 +206,8 @@
       var tr = a.closest('tr[data-id]'), c = tr && list.find(function (x) { return x.id === tr.dataset.id; });
       switch (act) {
         case 'ct-new': N.ui.contactForm.openNew(); break;
+        case 'ct-bd-open': N.app.openDialog(a.dataset.id); break;
+        case 'ct-bd-greet': greet(a.dataset.id); break;
         case 'ct-csv': csv(visible()); break;
         case 'ct-role': f.role = a.dataset.r; N.$$('[data-action="ct-role"]', root).forEach(function (b) { b.setAttribute('aria-selected', String(b === a)); }); paintBody(); break;
         case 'ct-reset': f.q = ''; f.role = 'all'; f.pf = null; render(); break;
