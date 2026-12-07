@@ -188,7 +188,7 @@
   var KEY = 'nexus:theme';
   var LIST = [
     { id: 'light', name: 'Светлая', hint: 'Белые панели, синий STEP' },
-    { id: 'dark', name: 'Тёмная', hint: 'Чёрная с золотом · выбор легенд' },
+    { id: 'dark', name: 'Тёмная', hint: 'Выбор легенд', legend: true },
     { id: 'system', name: 'Системная', hint: 'Как в настройках устройства' },
     { id: 'graphite', name: 'Графит', hint: 'Чёрно-белая' },
     { id: 'paper', name: 'Бумага', hint: 'Тёплый фон, мягче для глаз' },
@@ -222,8 +222,9 @@
   function pickerHtml() {
     var cur = get();
     return '<div class="theme-grid" role="radiogroup" aria-label="Тема оформления">' + LIST.map(function (t) {
-      return '<button type="button" class="theme-card" role="radio" aria-checked="' + (t.id === cur) + '" data-action="theme" data-theme-id="' + t.id + '">' +
+      return '<button type="button" class="theme-card' + (t.legend ? ' theme-card--legend' : '') + '" role="radio" aria-checked="' + (t.id === cur) + '" data-action="theme" data-theme-id="' + t.id + '">' +
         '<span class="theme-card__swatch sw-' + t.id + '"><i></i><i></i></span>' +
+        (t.legend ? '<span class="theme-card__crown" aria-hidden="true">' + N.icon('crown', 14) + '</span>' : '') +
         '<span class="theme-card__name">' + N.esc(t.name) + '</span><span class="theme-card__hint">' + N.esc(t.hint) + '</span></button>';
     }).join('') + '</div>';
   }

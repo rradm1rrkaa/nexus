@@ -5,36 +5,25 @@
    «Системная» выбирает light/dark по prefers-color-scheme (см. Nexus.theme в ns.js).
    ========================================================================== */
 
-/* ---------- Тёмная: чёрная с золотой подсветкой («выбор легенд») ----------
-   Фон — тёплый почти чёрный, акцент — золото. На золотых кнопках текст тёмный;
-   в исходящих сообщениях (бронзовый пузырь) текст светлый — переменные on-brand переопределены локально. */
+/* ---------- Тёмная: графитовая, без синевы в фоне ---------- */
 [data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0F0E0C; --surface:#171614; --surface-2:#201E1A; --surface-3:#2A2722; --border:#2E2B25;
-  --text:#EDE8DD; --text-2:#B3AC9E; --text-3:#8F887A;
-  --blue-600:#D4AF37; --blue-700:#E5C35A; --indigo-500:#D4AF37; --violet-500:#B79CE8; --violet-400:#6B5A24; --sky-300:#4A3F1C;
-  --grad-brand:#D4AF37; --grad-brand-hover:#E5C35A; --grad-text:#D4AF37;
-  --grad-soft:#2A2414; --grad-app:#0F0E0C; --chat-bg:#0B0A09;
-  --bubble-in:#201E1A; --bubble-out:#3B3118;
-  --on-brand:#17130A; --on-brand-muted:rgba(23,19,10,.72); --on-brand-soft:rgba(23,19,10,.16); --on-brand-hover:rgba(255,255,255,.14);
-  --success:#5FC08F; --danger:#F06A6A; --danger-soft:#3A1E1E; --danger-ring:rgba(240,106,106,.22);
-  --note-bg:#2A2414; --note-border:#8C7326;
-  --shadow-sm:0 1px 2px rgba(0,0,0,.5); --shadow-md:0 8px 24px rgba(0,0,0,.55); --shadow-lg:0 18px 44px rgba(0,0,0,.7);
-  --focus:0 0 0 3px rgba(212,175,55,.38);
-  --read-tick:#E5C35A; --mark-bg:#5C4A12;
-  --glass:#171614; --glass-pill:rgba(32,30,26,.94); --glass-border:#2E2B25;
-  --overlay:rgba(0,0,0,.65); --drop-bg:rgba(32,30,26,.95); --highlight:rgba(212,175,55,.26);
+  --bg:#111214; --surface:#18191C; --surface-2:#212226; --surface-3:#2A2C31; --border:#2C2E33;
+  --text:#ECEDEF; --text-2:#A8ABB3; --text-3:#8A8E97;
+  --blue-600:#6069F0; --blue-700:#7880F4; --indigo-500:#6069F0; --violet-500:#A68CF0; --violet-400:#4A4F8F; --sky-300:#3A3F7A;
+  --grad-brand:#5A64EE; --grad-brand-hover:#6871F2; --grad-text:#8A92FF;
+  --grad-soft:#23254A; --grad-app:#111214; --chat-bg:#0E0F11;
+  --bubble-in:#212226; --bubble-out:#4C57E6;
+  --success:#3CB98A; --danger:#F06A7B; --danger-soft:#3A1E24; --danger-ring:rgba(240,106,123,.22);
+  --note-bg:#2E2A1A; --note-border:#8F7A2E;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4); --shadow-md:0 8px 24px rgba(0,0,0,.45); --shadow-lg:0 18px 44px rgba(0,0,0,.6);
+  --focus:0 0 0 3px rgba(120,128,244,.4);
+  --read-tick:#CFE3FF; --mark-bg:#5C4F1A;
+  --glass:#18191C; --glass-pill:rgba(33,34,38,.92); --glass-border:#2C2E33;
+  --overlay:rgba(0,0,0,.6); --drop-bg:rgba(33,34,38,.95); --highlight:rgba(120,128,244,.3);
   --tooltip-bg:#000000;
-  --av-0:#8C6D1F; --av-1:#A65445; --av-2:#3F7F5A; --av-3:#9A6A2A; --av-4:#3A6F8A; --av-5:#7D5A86;
+  --av-0:#5B66D6; --av-1:#C2604F; --av-2:#3F8F63; --av-3:#B07330; --av-4:#3A86A6; --av-5:#93608F;
 }
-[data-theme="dark"] .msg--out{--on-brand:#F3EAD3;--on-brand-muted:rgba(243,234,211,.68);--on-brand-soft:rgba(243,234,211,.16)}
-[data-theme="dark"] .msg--out .bubble{border-color:rgba(212,175,55,.28)}
-[data-theme="dark"] .msg--out .voice__btn{color:#17130A}
-/* элементы на нефирменном фоне (аватары, каналы, опасные действия, медиа) остаются с белым текстом */
-[data-theme="dark"] .avatar,[data-theme="dark"] .btn--danger,[data-theme="dark"] .ch-badge,[data-theme="dark"] .btn--wa,[data-theme="dark"] .btn--wa:hover,
-[data-theme="dark"] .int-card__logo--wa,[data-theme="dark"] .int-card__logo--tg,[data-theme="dark"] .vnote__play,[data-theme="dark"] .vnote__time{color:#FFFFFF}
-[data-theme="dark"] .avatar--group{color:var(--blue-600)}
-[data-theme="dark"] .vnote__ring circle{stroke:#FFFFFF}
 
 /* ---------- Графит: чёрно-белая ---------- */
 [data-theme="graphite"]{
@@ -102,7 +91,7 @@
 [data-theme="contrast"] .bubble{border:1px solid #000}
 
 /* превью тем в меню выбора: мини-чат — фон, входящий и исходящий пузырь */
-.theme-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:6px}
+.theme-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 8px;padding:12px 10px 6px 6px}
 .theme-card{display:flex;flex-direction:column;gap:6px;padding:8px;border:1.5px solid var(--border);border-radius:var(--r-md);text-align:left;background:var(--surface);transition:border-color .15s}
 .theme-card:hover{border-color:var(--violet-400)}
 .theme-card[aria-checked="true"]{border-color:var(--blue-600);box-shadow:var(--focus)}
@@ -113,18 +102,19 @@
 .theme-card__name{font-size:12px;font-weight:600}
 .theme-card__hint{font-size:10.5px;color:var(--text-3);line-height:1.3}
 .sw-light{--sw-bg:#ECEEF1;--sw-in:#FFFFFF;--sw-out:#3D48F2}
-.sw-dark{--sw-bg:#0B0A09;--sw-in:#201E1A;--sw-out:#D4AF37}
-.sw-system{--sw-bg:linear-gradient(90deg,#ECEEF1 50%,#0B0A09 50%);--sw-in:#9A9DA5;--sw-out:#3D48F2}
+.sw-dark{--sw-bg:#0E0F11;--sw-in:#212226;--sw-out:#4C57E6}
+.sw-system{--sw-bg:linear-gradient(90deg,#ECEEF1 50%,#0E0F11 50%);--sw-in:#9A9DA5;--sw-out:#3D48F2}
 .sw-graphite{--sw-bg:#EBEBE8;--sw-in:#FFFFFF;--sw-out:#1C1C1C}
 .sw-paper{--sw-bg:#EFE9DC;--sw-in:#FFFDF8;--sw-out:#B0472A}
 .sw-pine{--sw-bg:#E9EEEA;--sw-in:#FFFFFF;--sw-out:#1D7A52}
 .sw-contrast{--sw-bg:#FFFFFF;--sw-in:#FFFFFF;--sw-out:#0033CC}
 .sw-contrast i:nth-child(1){box-shadow:inset 0 0 0 1px #000}
 
-/* экран входа в тёмной теме: чёрная панель, человек и ступени — золотые */
-[data-theme="dark"] .login-hero{background:#0F0E0C}
-[data-theme="dark"] .login-hero [fill="#fff"]{fill:#D4AF37}
-[data-theme="dark"] .login-hero [stroke="#fff"]{stroke:#D4AF37}
-[data-theme="dark"] .login-hero [stroke="rgba(255,255,255,.62)"],[data-theme="dark"] .login-hero [fill="rgba(255,255,255,.62)"]{stroke:rgba(212,175,55,.55);fill:rgba(212,175,55,.55)}
-[data-theme="dark"] .login-hero [stroke="rgba(255,255,255,.62)"][fill="none"]{fill:none}
-[data-theme="dark"] .login-hero__text b,[data-theme="dark"] .login-hero__title b{color:#D4AF37}
+/* «Тёмная» в выборе темы — выбор легенд: золотая рамка и коронка */
+.theme-card--legend{position:relative;border-color:#D4AF37;box-shadow:inset 0 0 0 1px rgba(212,175,55,.35)}
+.theme-card--legend:hover{border-color:#C29B22}
+.theme-card--legend[aria-checked="true"]{border-color:#D4AF37;box-shadow:0 0 0 3px rgba(212,175,55,.3)}
+.theme-card--legend .theme-card__hint{color:#8A6A10}
+[data-theme="dark"] .theme-card--legend .theme-card__hint{color:#E2C15A}
+.theme-card__crown{position:absolute;top:-9px;right:-7px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#D4AF37;color:#2A2000;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.theme-card__crown .ic{fill:currentColor;stroke:currentColor}
