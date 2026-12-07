@@ -678,3 +678,17 @@ body.is-resizing iframe,body.is-resizing video{pointer-events:none}
 .ct-bd__main b{display:block;font-size:13px;font-weight:500;white-space:nowrap}
 .ct-bd__main small{color:var(--text-3);font-size:11px;white-space:nowrap}
 .ct-bd__it.is-today small{color:var(--blue-600)}
+.b-confirm__groups{display:flex;align-items:flex-start;gap:6px;margin:10px 0 0;font-size:13px;color:var(--text-2)}
+.b-confirm__groups .ic{flex:none;margin-top:2px;color:var(--blue-600)}
+
+/* Статусы сотрудников: точка на аватаре, меню профиля, выбор ответственного */
+.owner-item__av{position:relative;display:inline-flex;flex:none}
+.st-dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid var(--surface);background:#22B07D}
+.st-dot--dnd{background:#E5484D}
+.st-dot--dnd::after{content:"";position:absolute;left:2px;right:2px;top:50%;height:1.5px;margin-top:-.75px;background:#fff;border-radius:1px}
+.st-dot--offline{background:var(--text-3)}
+.st-ic{position:relative;width:18px;height:18px;flex:none}
+.st-ic .st-dot{right:auto;bottom:auto;left:3px;top:3px;width:12px;height:12px;border-color:transparent}
+.owner-item.is-offline .menu-item__label,.owner-item.is-offline .avatar{opacity:.55}
+.owner-item.is-dnd .menu-item__hint{color:#E5484D}
+.owner-pop__foot{display:flex;align-items:center;gap:6px;margin:4px 4px 2px;padding:8px 8px 4px;border-top:1px solid var(--border);color:var(--text-3);font-size:11px}

@@ -17,7 +17,13 @@
   }
 
   function handle(ev) {
-    if (ev.type === 'timerFired') {
+    if (ev.type === 'autoPassed') {
+      var me = N.app.account.id;
+      if (ev.from === me) N.toast.show({ icon: 'userSwap', title: 'Диалог передан: ' + ev.name, text: (ev.why.indexOf('смену') !== -1 ? 'Смена закончена' : 'Нет ответа 30 минут') + ' → ' + N.app.staffName(ev.to), onClick: function () { N.app.openDialog(ev.dialogId); } });
+      else if (ev.to === me) N.toast.show({ icon: 'userSwap', title: 'Вам передан диалог', text: ev.name + ' · ' + N.app.staffName(ev.from) + ' ' + ev.why, tone: 'alert', onClick: function () { N.app.openDialog(ev.dialogId); } });
+      N.ui.chatList.render();
+    } else if (ev.type === 'timerFired') {
+      if (N.app.quiet()) return;
       N.toast.show({
         avatarName: ev.name, title: 'Пора ответить: ' + ev.name, text: 'Сработал таймер ответа', tone: 'alert',
         actionLabel: 'Открыть', onAction: function () { N.app.openDialog(ev.dialogId); }, onClick: function () { N.app.openDialog(ev.dialogId); }
@@ -89,6 +95,7 @@
       N.app.setTyping(dlg.id, false);
       N.api.receiveIncomingMessage(dlg.id, msg).then(function () {
         if (isVisible(dlg.id)) { N.api.markRead(dlg.id); return; }
+        if (N.app.quiet()) return; // «Не беспокоить» / смена закончена — только счётчик в списке
         var who = msg.senderId ? N.api.contactName(msg.senderId) + ': ' : '';
         N.toast.show({
           avatarName: dlg.kind === 'group' ? null : dlg.name, icon: N.channels.icon(dlg.channel),

@@ -130,7 +130,7 @@
     var who = d.kind === 'group' ? 'Группа' : d.role === 'parent' ? 'Родитель' : 'Студент';
     var av = d.kind === 'group' ? '<span class="avatar avatar--group" style="--s:44px" aria-hidden="true">' + N.icon('usersRound', 22) + '</span>' : N.avatar(d.name, 44);
     return '<div class="chat-row' + (active ? ' is-active' : '') + (d.status === 'closed' ? ' is-closed' : '') + (d.unread ? ' has-unread' : '') + '" role="button" tabindex="0" data-action="open" data-id="' + d.id + '"' +
-      (active ? ' aria-current="true"' : '') + ' aria-label="' + N.esc(d.name + ', ' + who + (d.unread ? ', непрочитанных: ' + d.unread : '')) + '">' +
+      (active ? ' aria-current="true"' : '') +  (document.getElementById('app').classList.contains('side-mini') ? ' data-tip="' + N.esc(d.name) + '" data-tip-pos="right"' : '') + ' aria-label="' + N.esc(d.name + ', ' + who + (d.unread ? ', непрочитанных: ' + d.unread : '')) + '">' +
       '<span class="av-wrap">' + av + N.channels.badge(d.channel, 11) + '</span>' +
       '<div class="chat-row__body">' +
       '  <div class="chat-row__top"><span class="chat-row__name">' + N.esc(d.name) + '</span>' + (bdToday(d) ? '<span class="chat-row__bd" title="Сегодня день рождения">' + N.icon('cake', 14) + '</span>' : '') +

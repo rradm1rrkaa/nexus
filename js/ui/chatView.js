@@ -468,20 +468,28 @@
     N.api.getDialog(dialogId).then(function (dlg) {
       if (!dlg) return;
       var staff = N.app.directory.staff[dlg.direction] || [];
+      // статус каждого: в сети / не беспокоить / смена закончена, и кого он сейчас обслуживает
       var html = '<div class="pop-head"><span class="pop-title">Ответственный</span></div><div class="menu" role="menu">' +
         staff.map(function (s) {
-          var cur = s.id === dlg.ownerId;
-          return '<button type="button" class="menu-item menu-item--person" role="menuitemradio" aria-checked="' + cur + '" data-action="pick" data-id="' + s.id + '">' +
-            N.avatar(s.name, 30) + '<span class="menu-item__body"><span class="menu-item__label">' + N.esc(s.name) + (s.id === N.app.account.id ? ' (вы)' : '') + '</span>' +
-            '<span class="menu-item__hint">' + (cur ? 'сейчас ответственный' : N.esc(s.role)) + '</span></span>' +
+          var cur = s.id === dlg.ownerId, stt = N.api.staffStatus(s.id), meta = N.app.statusMeta[stt], sv = N.api.staffServing(s.id);
+          var other = sv.first && sv.first.id === dlg.id ? (sv.count > 1 ? { name: null } : null) : sv.first;
+          var busy = stt === 'online' && sv.count ? 'обслуживает ' + (other && other.name ? N.esc(other.name.split(' ').slice(0, 2).join(' ')) + (sv.count > 1 ? ' и ещё ' + (sv.count - 1) : '') : (sv.count - 1) + ' ' + N.plural(sv.count - 1, 'диалог', 'диалога', 'диалогов')) : '';
+          var hint = (cur ? 'ответственный · ' : '') + (busy || (stt === 'online' ? 'В сети · свободен(а)' : meta.label));
+          return '<button type="button" class="menu-item menu-item--person owner-item is-' + stt + '" role="menuitemradio" aria-checked="' + cur + '" data-action="pick" data-id="' + s.id + '">' +
+            '<span class="owner-item__av">' + N.avatar(s.name, 30) + '<i class="st-dot st-dot--' + stt + '" title="' + meta.label + '"></i></span>' +
+            '<span class="menu-item__body"><span class="menu-item__label">' + N.esc(s.name) + (s.id === N.app.account.id ? ' (вы)' : '') + '</span>' +
+            '<span class="menu-item__hint">' + hint + '</span></span>' +
             (cur ? '<span class="menu-item__check">' + N.icon('check', 18) + '</span>' : '') + '</button>';
-        }).join('') + '</div>';
+        }).join('') + '</div><div class="owner-pop__foot">' + N.icon('clock', 13) + 'Нет ответа 30 мин — диалог уходит свободному куратору в сети</div>';
       var opts = {
         html: html, placement: 'bottom-end', className: 'owner-pop', role: 'menu', label: 'Сменить ответственного',
         onAction: function (action, t, e, h) {
           h.close();
           if (action !== 'pick' || t.dataset.id === dlg.ownerId) return;
-          N.api.setOwner(dialogId, t.dataset.id).then(function () { N.toast.info('Ответственный: ' + N.app.staffName(t.dataset.id), 'userSwap'); });
+          var stt = N.api.staffStatus(t.dataset.id);
+          N.api.setOwner(dialogId, t.dataset.id).then(function () {
+            N.toast.info('Ответственный: ' + N.app.staffName(t.dataset.id), 'userSwap', stt === 'online' ? '' : 'Сейчас: ' + N.app.statusMeta[stt].label.toLowerCase());
+          });
         }
       };
       if (rect) N.popover.open(null, Object.assign(opts, { rect: rect })); else N.popover.open(anchor, opts);

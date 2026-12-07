@@ -184,7 +184,9 @@
     var byCh = {};
     r.recipients.forEach(function (x) { var ch = st.channel === 'auto' ? x.channel : st.channel; byCh[ch] = (byCh[ch] || 0) + 1; });
     var sum = N.$('[data-role="b-summary"]', root);
+    var gc = r.groupChats || 0;
     if (sum) sum.innerHTML = n || r.skipped.length ? '<span>' + N.icon('users', 14) + 'Получателей: <b>' + n + '</b></span>' +
+      (gc ? '<span>' + N.icon('usersRound', 14) + 'В групповые чаты: ' + gc + ' — одним сообщением в группу, не в личку</span>' : '') +
       Object.keys(byCh).map(function (ch) { return '<span>' + N.icon(N.channels.icon(ch), 14) + N.channels.title(ch) + ': ' + byCh[ch] + '</span>'; }).join('') +
       (r.skipped.length ? '<span class="is-warn">' + N.icon('shield', 14) + 'Пропустим: ' + r.skipped.length + '</span>' : '') : '<span>Выберите хотя бы одного участника</span>';
     var go = N.$('[data-role="b-go"]', root);
@@ -193,7 +195,7 @@
   function paintPreview() {
     if (!root) return;
     var r = st.resolved && st.resolved.recipients[0];
-    var dlg = r ? contacts.find(function (c) { return c.id === r.id; }) : { name: 'Иванов Арман', childName: 'Иванов Тимур', group: '252Р', role: 'parent' };
+    var dlg = r ? (contacts.find(function (c) { return c.id === r.id; }) || { name: r.name, kind: r.isGroup ? 'group' : 'contact' }) : { name: 'Иванов Арман', childName: 'Иванов Тимур', group: '252Р', role: 'parent' };
     var p = N.$('[data-role="b-prev"]', root), f = N.$('[data-role="b-prev-for"]', root);
     if (f) f.textContent = r ? '· для ' + dlg.name : '· пример';
     if (p) p.innerHTML = st.text.trim() ? N.esc(N.api.personalize(st.text, dlg)).replace(/\n/g, '<br>') : '<span class="b-preview__empty">Текст рассылки появится здесь…</span>';
@@ -206,13 +208,15 @@
     if (!st.text.trim()) { N.toast.info('Введите текст сообщения рассылки', 'edit'); var ta = N.$('[data-role="b-text"]', root); if (ta) ta.focus(); return; }
     var at = st.when === 'later' ? new Date(st.at) : null;
     if (at && !(at.getTime() > Date.now() + 5000)) { N.toast.info('Время отправки должно быть в будущем', 'clock'); return; }
-    var dlg = contacts.find(function (c) { return c.id === r.recipients[0].id; });
+    var r0 = r.recipients[0], dlg = contacts.find(function (c) { return c.id === r0.id; }) || { name: r0.name, kind: r0.isGroup ? 'group' : 'contact' };
+    var gl = r.recipients.filter(function (x) { return x.isGroup; });
     N.modal.open({
       title: 'Подтвердите рассылку', icon: 'megaphone', size: 'md',
       html: '<div class="b-confirm"><div class="b-confirm__stats"><div><b>' + r.recipients.length + '</b><span>получателей</span></div>' +
         '<div><b>' + r.skipped.length + '</b><span>пропустим</span></div><div><b>' + (st.channel === 'auto' ? 'Авто' : N.channels.title(st.channel)) + '</b><span>канал</span></div>' +
         '<div><b>' + (at ? N.esc(N.fmtWhen(at.toISOString())) : 'Сейчас') + '</b><span>отправка</span></div></div>' +
         '<div class="b-preview"><div class="b-preview__label">Так увидит ' + N.esc(dlg.name) + '</div><div class="b-preview__bubble">' + N.esc(N.api.personalize(st.text, dlg)).replace(/\n/g, '<br>') + '</div></div>' +
+        (gl.length ? '<p class="b-confirm__groups">' + N.icon('usersRound', 15) + 'В групповой чат: ' + gl.map(function (x) { return '<b>' + N.esc(x.name) + '</b>'; }).join(', ') + ' — одним сообщением в группу, не в личку участникам.</p>' : '') +
         (r.skipped.length ? '<details class="b-confirm__skip"><summary>Кого пропустим (' + r.skipped.length + ')</summary><ul>' + r.skipped.map(function (x) { return '<li>' + N.esc(x.name) + ' — ' + N.esc(x.reason) + '</li>'; }).join('') + '</ul></details>' : '') +
         '</div>',
       foot: '<button type="button" class="btn btn--ghost" data-action="modal-close">Назад</button><button type="button" class="btn btn--primary" data-action="b-send" autofocus>' + N.icon('send', 16) +

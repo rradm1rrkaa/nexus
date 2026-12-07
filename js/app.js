@@ -26,6 +26,21 @@
 
   /* ---------- хелперы для модулей ---------- */
   app.staffName = function (id) { return N.api.staffName(id); };
+  app.statusMeta = {
+    online: { label: 'В сети', hint: 'Получаете диалоги и уведомления', icon: 'check' },
+    dnd: { label: 'Не беспокоить', hint: 'Без всплывающих уведомлений, новые диалоги не назначаются', icon: 'bellOff' },
+    offline: { label: 'Смена закончена', hint: 'Не в сети: ожидающие диалоги уйдут коллегам в сети', icon: 'logout' }
+  };
+  app.myStatus = function () { return N.api.staffStatus(app.account.id); };
+  /** «Не беспокоить» и конец смены глушат всплывающие уведомления о входящих и таймерах. */
+  app.quiet = function () { return app.myStatus() !== 'online'; };
+  function paintMyStatus() {
+    var b = N.$('#profileBtn'); if (!b) return;
+    var st = app.myStatus(), dot = N.$('.st-dot', b);
+    if (dot) { dot.className = 'st-dot st-dot--' + st; dot.title = app.statusMeta[st].label; }
+    var role = N.$('.profile-btn__role', b); if (role) role.textContent = st === 'online' ? app.account.role : app.statusMeta[st].label;
+  }
+  app.paintMyStatus = paintMyStatus;
   app.dirTitle = function (dir) { return (app.directory.directions[dir] || {}).title || dir; };
 
   /** Обновить UI-настройки: сразу локально + сохранить через api (событие перерисует список). */
@@ -171,7 +186,7 @@
       (acc.wa ? '<span id="waPill"></span>' : '') +
       '<span id="themeToggleSlot">' + N.theme.toggleHtml() + '</span>' +
       '<button type="button" class="profile-btn" id="profileBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Меню профиля: ' + N.esc(acc.name) + '">' +
-      N.avatar(acc.name, 34) +
+      '<span class="owner-item__av">' + N.avatar(acc.name, 34) + '<i class="st-dot"></i></span>' +
       '<span class="profile-btn__text"><span class="profile-btn__name">' + N.esc(acc.name) + '</span><span class="profile-btn__role">' + N.esc(acc.role) + '</span></span>' +
       N.icon('chevronDown', 16, 'profile-btn__chev') + '</button>';
     renderDirectionSeg();
@@ -186,6 +201,7 @@
       var b = N.$('[data-dir="' + next + '"]'); if (b) b.focus();
     });
     N.$('#profileBtn').addEventListener('click', function () { openProfileMenu(this); });
+    paintMyStatus();
     N.$('#themeToggleSlot').addEventListener('click', function (e) {
       if (!e.target.closest('[data-action="theme-toggle"]')) return;
       N.theme.toggle(); this.innerHTML = N.theme.toggleHtml();
@@ -199,6 +215,13 @@
     var acc = app.account, on = !!app.ui.demoIncoming;
     return '<div class="profile-card">' + N.avatar(acc.name, 42) + '<div class="profile-card__text"><div class="profile-card__name">' + N.esc(acc.name) + '</div>' +
       '<div class="profile-card__role">' + N.esc(acc.role) + ' · ' + N.esc(acc.login) + '</div></div></div>' +
+      '<div class="menu-sep"></div><div class="menu st-menu" role="group" aria-label="Статус">' +
+      ['online', 'dnd', 'offline'].map(function (k) {
+        var m = app.statusMeta[k], cur = app.myStatus() === k;
+        return '<button type="button" class="menu-item" role="menuitemradio" aria-checked="' + cur + '" data-action="my-status" data-st="' + k + '">' +
+          '<span class="st-ic"><i class="st-dot st-dot--' + k + '"></i></span><span class="menu-item__body"><span class="menu-item__label">' + m.label + '</span><span class="menu-item__hint">' + m.hint + '</span></span>' +
+          (cur ? '<span class="menu-item__check">' + N.icon('check', 18) + '</span>' : '') + '</button>';
+      }).join('') + '</div>' +
       '<div class="menu-sep"></div><div class="menu" role="menu">' +
       N.ui.mi('profile', 'user', 'Профиль') +
       N.ui.mi('integrations', 'plug', 'Интеграции', { hint: 'WhatsApp Business · Telegram-бот' }) +
@@ -224,6 +247,13 @@
       onAction: function (action, t, e, h) {
         if (action === 'profile') { h.close(); N.toast.info('Профиль — раздел появится после подключения бэкенда', 'user'); }
         else if (action === 'theme-menu') h.setContent(themeMenuHtml());
+        else if (action === 'my-status') {
+          var stv = t.dataset.st;
+          N.api.setMyStatus(stv).then(function () {
+            h.setContent(profileMenuHtml()); paintMyStatus();
+            N.toast.info('Статус: ' + app.statusMeta[stv].label.toLowerCase(), stv === 'online' ? 'check' : stv === 'dnd' ? 'bellOff' : 'logout', app.statusMeta[stv].hint);
+          });
+        }
         else if (action === 'integrations') { h.close(); N.ui.integrations.open(); }
         else if (action === 'theme' || action === 'theme-mode') {
           if (action === 'theme') N.theme.set(t.dataset.themeId); else N.theme.setMode(t.dataset.mode);
@@ -296,9 +326,15 @@
     var sign = o.edge === 'right' ? 1 : -1;   // левый край: тянем влево — колонка шире
     function width() { return host.getBoundingClientRect().width; }
     function set(w, save) {
-      if (w == null) { app_.style.removeProperty(o.cssVar); try { localStorage.removeItem(o.key); } catch (e) { /* ignore */ } }
+      if (w == null) { app_.style.removeProperty(o.cssVar); if (o.mini) app_.classList.remove('side-mini'); try { localStorage.removeItem(o.key); } catch (e) { /* ignore */ } }
       else {
-        w = Math.round(Math.max(o.min, Math.min(o.max(), w)));
+        // список чатов можно сузить до одних аватарок, как в Telegram
+        var mini = !!o.mini && w < o.mini.below;
+        if (o.mini && app_.classList.contains('side-mini') !== mini) {
+          app_.classList.toggle('side-mini', mini);
+          if (N.ui.chatList && N.app.ui) N.ui.chatList.render();
+        }
+        w = mini ? o.mini.width : Math.round(Math.max(o.min, Math.min(o.max(), w)));
         app_.style.setProperty(o.cssVar, w + 'px');
         if (save) try { localStorage.setItem(o.key, String(w)); } catch (e) { /* ignore */ }
       }
@@ -321,9 +357,14 @@
       document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
     });
     h.addEventListener('dblclick', function () { set(null); });
+    if (o.mini) {
+      app.expandSide = function () { set(null); };
+      var ex = N.$('#sideExpand'); if (ex) { ex.innerHTML = N.icon('menu', 22); ex.addEventListener('click', app.expandSide); }
+    }
     h.addEventListener('keydown', function (e) {
       var w = width(), step = e.shiftKey ? 40 : 10;
-      if (e.key === 'ArrowLeft') set(w - sign * step, true);
+      if (o.mini && app_.classList.contains('side-mini') && e.key === (sign > 0 ? 'ArrowRight' : 'ArrowLeft')) set(o.min, true);
+      else if (e.key === 'ArrowLeft') set(w - sign * step, true);
       else if (e.key === 'ArrowRight') set(w + sign * step, true);
       else if (e.key === 'Home') set(o.min, true);
       else if (e.key === 'End') set(o.max(), true);
@@ -339,7 +380,7 @@
     function panelDocked() { return window.innerWidth >= 1280; }
     function panelW() { var p = N.$('.contact-panel'); return panelDocked() && app.panelOpen && p ? p.getBoundingClientRect().width : 0; }
     makeResizer({
-      host: '.sidebar', edge: 'right', key: 'nexus:sideW', cssVar: '--side-w', min: 260, cls: 'side-resizer',
+      host: '.sidebar', edge: 'right', key: 'nexus:sideW', cssVar: '--side-w', min: 260, cls: 'side-resizer', mini: { below: 200, width: 78 },
       label: 'Ширина списка чатов',
       max: function () { return Math.max(260, Math.min(640, window.innerWidth - CHAT_MIN - 100 - panelW())); }
     });

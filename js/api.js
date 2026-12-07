@@ -15,6 +15,63 @@
   function allStaff() { return Object.keys(N.data.staff).reduce(function (a, k) { return a.concat(N.data.staff[k]); }, []); }
   function staffName(id) { var s = allStaff().find(function (x) { return x.id === id; }); return s ? s.name : 'Сотрудник'; }
 
+  /* ---------- статусы сотрудников и автопередача ----------
+     online — в сети; dnd — «Не беспокоить» (без всплывающих уведомлений, автоматически не назначается);
+     offline — смена закончена (не назначается, его ожидающие диалоги передаются сразу).
+     В бою статусы хранит сервер и рассылает событиями; автопередачу делает сервер по таймеру. */
+  var AUTO_PASS_MS = 30 * 60 * 1000;
+  var DEMO_STATUS = { s_c2: 'online', s_c3: 'dnd', s_c4: 'offline', s_a2: 'online', s_a3: 'offline', s_a4: 'dnd', s_s2: 'online', s_s3: 'offline' };
+  function statuses() {
+    var s = S();
+    if (!s.staffStatus) {
+      s.staffStatus = {};
+      Object.keys(DEMO_STATUS).forEach(function (id) { s.staffStatus[id] = { status: DEMO_STATUS[id], since: nowIso() }; });
+    }
+    if (!s.autoSince) s.autoSince = nowIso(); // правило 30 минут — для входящих после включения функции
+    return s.staffStatus;
+  }
+  function statusOf(id) { var x = statuses()[id]; return x ? x.status : 'online'; }
+  function staffOf(direction) { return N.data.staff[direction] || []; }
+  function openLoad(id) { return S().dialogs.filter(function (d) { return !d.deleted && d.kind !== 'group' && d.status === 'open' && d.ownerId === id && isAwaiting(d); }).length; }
+  /** Свободный сотрудник направления: в сети, с наименьшим числом ожидающих диалогов. */
+  function pickAvailable(direction, exceptId) {
+    var c = staffOf(direction).filter(function (x) { return x.id !== exceptId && statusOf(x.id) === 'online'; });
+    c.sort(function (a, b) { return openLoad(a.id) - openLoad(b.id); });
+    return c[0] || null;
+  }
+  /** Кого сотрудник обслуживает сейчас: открытые диалоги, где он ответственный и была активность за последние 3 часа. */
+  function serving(id) {
+    var since = Date.now() - 3 * 3600e3;
+    var ds = S().dialogs.filter(function (d) { return !d.deleted && d.kind !== 'group' && d.status === 'open' && d.ownerId === id && new Date(lastAt(d)).getTime() >= since; })
+      .sort(function (a, b) { return new Date(lastAt(b)) - new Date(lastAt(a)); });
+    return { count: ds.length, first: ds[0] ? { id: ds[0].id, name: ds[0].name } : null };
+  }
+  function autoPass(now, events, dirty) {
+    var since = new Date(statuses() && S().autoSince).getTime();
+    S().dialogs.forEach(function (d) {
+      if (d.deleted || d.kind === 'group' || d.status !== 'open' || !d.ownerId || !d.awaitingReply) return;
+      var last = null;
+      for (var i = d.messages.length - 1; i >= 0; i--) {
+        var m = d.messages[i];
+        if (m.status === 'scheduled' || m.type === 'system' || m.type === 'note') continue;
+        if (m.from === 'client') { last = m; break; }
+        if (m.from === 'staff') break;
+      }
+      if (!last || d.autoChecked === last.id) return;
+      var at = new Date(last.at).getTime(); if (at < since) return;
+      var st = statusOf(d.ownerId), wait = st === 'offline' ? 0 : AUTO_PASS_MS;
+      if (now - at < wait) return;
+      d.autoChecked = last.id;
+      var to = pickAvailable(d.direction, d.ownerId);
+      if (!to) return;
+      var from = d.ownerId, why = st === 'offline' ? 'закончил(а) смену' : 'не ответил(а) 30 мин';
+      d.ownerId = to.id;
+      pushMessage(d, { type: 'system', from: 'system', event: 'owner', ownerTo: to.id, auto: true, text: 'Диалог передан автоматически: ' + staffName(from) + ' ' + why + ' → ' + to.name, at: nowIso() });
+      events.push({ type: 'autoPassed', dialogId: d.id, name: d.name, from: from, to: to.id, why: why });
+      dirty.push(d.id);
+    });
+  }
+
   /* ---------- производные поля ---------- */
   function lastMsg(d) {
     for (var i = d.messages.length - 1; i >= 0; i--) {
@@ -571,6 +628,7 @@
           dirty.push(d.id);
         }
       });
+      autoPass(now, events, dirty);
       S().broadcasts.forEach(function (b) {
         if (b.status === 'scheduled' && new Date(b.scheduledAt).getTime() <= now) {
           runBroadcast(b);
@@ -822,11 +880,20 @@
     resolveRecipients: function (direction, contactIds, groupIds) {
       return api.listGroups(direction).then(function (gr) {
         var ids = (contactIds || []).slice();
+        var chats = [];
         (groupIds || []).forEach(function (gid) {
           var g = gr.managed.concat(gr.auto).find(function (x) { return x.id === gid; });
-          if (g) g.memberIds.forEach(function (id) { ids.push(id); });
+          if (!g) return;
+          // у группы есть групповой чат — сообщение уходит одним постом в группу, а не каждому в личку
+          var chat = g.chatDialogId && findD(g.chatDialogId);
+          if (chat && !chat.deleted) chats.push(chat.id);
+          else g.memberIds.forEach(function (id) { ids.push(id); });
         });
-        var seen = {}, out = { recipients: [], skipped: [] };
+        var seen = {}, out = { recipients: [], skipped: [], groupChats: chats.length };
+        chats.forEach(function (id) {
+          if (seen[id]) return; seen[id] = true;
+          var d = findD(id); out.recipients.push({ id: d.id, name: d.name, role: 'group', channel: d.channel, isGroup: true });
+        });
         ids.forEach(function (id) {
           if (seen[id]) return; seen[id] = true;
           var d = findD(id); if (!d || d.deleted || d.kind === 'group') return;
@@ -838,6 +905,16 @@
       });
     },
     personalize: personalize,
+
+    /* ===== Статусы сотрудников ===== */
+    // TODO backend: GET /api/staff/status, PUT /api/staff/me/status { status }
+    staffStatus: function (id) { return statusOf(id); },
+    staffServing: function (id) { return serving(id); },
+    setMyStatus: function (status) {
+      statuses()[me()] = { status: status, since: nowIso() };
+      N.store.save(); N.store.emit('change', { scope: 'status', id: me() });
+      return ok(status);
+    },
 
     /* ===== Дни рождения ===== */
     /** Ближайшие дни рождения контактов направления: сегодня и в следующие `days` дней. */
