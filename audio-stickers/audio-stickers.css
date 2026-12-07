@@ -1,0 +1,702 @@
+/* ==========================================================================
+   Nexus — Аудиостикеры (изолированный модуль в папке audio-stickers/).
+   Мини-квадратики с обложкой альбома на фоне, кнопкой громкости в правом
+   верхнем углу и анимацией вращающейся виниловой пластинки при воспроизведении.
+   ========================================================================== */
+
+/* ---------- Вкладка «Аудиостикеры» в пикере стикеров ---------- */
+.ast-tab-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ast-tab-chip__ic {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  display: inline-block;
+}
+
+.ast-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 2px 6px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.ast-picker-head__title {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ast-picker-head__count {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.ast-picker-head__hint {
+  font-size: 10.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ast-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 2px 0 6px;
+}
+
+/* ---------- Базовая карточка аудиостикера (мини-квадрат) ---------- */
+.ast-card {
+  --ast-accent: var(--blue-600, #3D48F2);
+  position: relative;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #14161e;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 4px 14px rgba(10, 14, 28, 0.22);
+  user-select: none;
+  -webkit-user-select: none;
+  isolation: isolate;
+  cursor: pointer;
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ast-card:hover {
+  transform: translateY(-1px) scale(1.015);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+    0 8px 22px rgba(10, 14, 28, 0.28);
+}
+
+.ast-card:active {
+  transform: scale(0.98);
+}
+
+.ast-card.is-playing {
+  box-shadow:
+    0 0 0 2px var(--ast-accent),
+    0 10px 26px rgba(10, 14, 28, 0.36);
+}
+
+/* Размер в пикере */
+.ast-card--picker {
+  border-radius: 14px;
+}
+
+/* Размер в ленте чата (как мини-квадратик стикера) */
+.ast-card--chat {
+  width: 164px;
+  height: 164px;
+  border-radius: 20px;
+  display: block;
+}
+
+/* ---------- Обложка альбома на фоне ---------- */
+.ast-card__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.01);
+  transition:
+    transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.45s ease;
+  pointer-events: none;
+}
+
+.ast-card:hover .ast-card__bg {
+  transform: scale(1.05);
+}
+
+.ast-card.is-playing .ast-card__bg {
+  transform: scale(1.1);
+  filter: brightness(0.56) saturate(1.18) blur(1.8px);
+}
+
+/* Стеклянный блик сверху и мягкое затемнение снизу */
+.ast-card__scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(110% 80% at 50% 0%, rgba(255, 255, 255, 0.12) 0%, transparent 55%),
+    linear-gradient(
+      to top,
+      rgba(9, 11, 18, 0.9) 0%,
+      rgba(9, 11, 18, 0.52) 34%,
+      rgba(9, 11, 18, 0.08) 62%,
+      rgba(9, 11, 18, 0.22) 100%
+    );
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.3s ease;
+}
+
+.ast-card.is-playing .ast-card__scrim {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.14) 0%, rgba(7, 9, 15, 0.55) 75%),
+    linear-gradient(to top, rgba(7, 9, 15, 0.92) 0%, rgba(7, 9, 15, 0.35) 38%, transparent 70%);
+}
+
+/* ---------- Верхний левый бейдж (винил / эквалайзер) ---------- */
+.ast-badge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 4;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(12, 14, 22, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.92);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.ast-card--chat .ast-badge {
+  top: 9px;
+  left: 9px;
+  height: 22px;
+  padding: 0 7px;
+  font-size: 10px;
+}
+
+.ast-card.is-playing .ast-badge {
+  background: rgba(12, 14, 22, 0.76);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.ast-badge__disc {
+  width: 11px;
+  height: 11px;
+  display: inline-block;
+  flex: none;
+}
+
+.ast-card.is-playing .ast-badge__disc {
+  display: none;
+}
+
+/* Мини-эквалайзер (показывается во время воспроизведения) */
+.ast-eq {
+  display: none;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+
+.ast-card.is-playing .ast-eq {
+  display: inline-flex;
+}
+
+.ast-eq i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: #ffffff;
+  animation: ast-eq-bounce 0.72s ease-in-out infinite alternate;
+}
+
+.ast-eq i:nth-child(1) { animation-delay: 0s; animation-duration: 0.62s; }
+.ast-eq i:nth-child(2) { animation-delay: 0.18s; animation-duration: 0.52s; }
+.ast-eq i:nth-child(3) { animation-delay: 0.34s; animation-duration: 0.74s; }
+
+.ast-badge__time {
+  display: none;
+}
+
+.ast-card--chat.is-playing .ast-badge__time {
+  display: inline;
+}
+
+/* ---------- Кнопка громкости в правом верхнем углу ---------- */
+.ast-vol {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 5;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  background: rgba(14, 17, 26, 0.66);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.ast-card--chat .ast-vol {
+  top: 9px;
+  right: 9px;
+  width: 34px;
+  height: 34px;
+}
+
+.ast-vol:hover {
+  transform: scale(1.1);
+  background: rgba(20, 24, 38, 0.85);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.ast-vol:active {
+  transform: scale(0.94);
+}
+
+.ast-card.is-playing .ast-vol {
+  background: var(--ast-accent);
+  border-color: rgba(255, 255, 255, 0.48);
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.16),
+    0 4px 14px rgba(0, 0, 0, 0.42);
+}
+
+.ast-vol__svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  position: relative;
+  z-index: 2;
+}
+
+.ast-card--chat .ast-vol__svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Пульсация волн иконки громкости во время игры */
+.ast-card.is-playing .ast-vol__wave-1 {
+  animation: ast-wave-pulse 1.1s ease-in-out infinite;
+}
+
+.ast-card.is-playing .ast-vol__wave-2 {
+  animation: ast-wave-pulse 1.1s ease-in-out 0.22s infinite;
+}
+
+/* Кольцо прогресса вокруг кнопки громкости */
+.ast-vol__ring {
+  position: absolute;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.ast-card.is-playing .ast-vol__ring {
+  opacity: 1;
+}
+
+.ast-vol__ring circle {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 100.53;
+  stroke-dashoffset: 100.53;
+  transition: stroke-dashoffset 0.16s linear;
+}
+
+/* ---------- Сцена с вращающейся виниловой пластинкой ---------- */
+.ast-vinyl-stage {
+  position: absolute;
+  inset: 0;
+  bottom: 28px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.72) rotate(-18deg);
+  transition:
+    opacity 0.36s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.48s cubic-bezier(0.18, 0.88, 0.28, 1.12);
+}
+
+.ast-card--chat .ast-vinyl-stage {
+  bottom: 34px;
+}
+
+.ast-card.is-playing .ast-vinyl-stage {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+/* Сама виниловая пластинка */
+.ast-vinyl {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #16171d 0%, #0d0e13 42%, #171922 44%, #0b0c10 100%);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.64),
+    0 0 0 1.5px rgba(255, 255, 255, 0.14),
+    inset 0 0 0 2px rgba(0, 0, 0, 0.7);
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+
+.ast-card--chat .ast-vinyl {
+  width: 96px;
+  height: 96px;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.7),
+    0 0 0 2px rgba(255, 255, 255, 0.16),
+    inset 0 0 0 2.5px rgba(0, 0, 0, 0.72);
+}
+
+.ast-card.is-playing .ast-vinyl {
+  animation: ast-vinyl-spin 2.9s linear infinite;
+}
+
+/* Микродорожки винила */
+.ast-vinyl__grooves {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.08) 0px,
+    rgba(255, 255, 255, 0.08) 0.9px,
+    transparent 1px,
+    transparent 3.2px
+  );
+  pointer-events: none;
+}
+
+/* Переливающийся глянцевый блик винила */
+.ast-vinyl__sheen {
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 18deg,
+    transparent 0deg 34deg,
+    rgba(255, 255, 255, 0.22) 56deg,
+    transparent 82deg 208deg,
+    rgba(255, 255, 255, 0.17) 232deg,
+    transparent 260deg 360deg
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* Яблоко (центральная этикетка) пластинки с обложкой альбома */
+.ast-vinyl__label {
+  position: relative;
+  z-index: 2;
+  width: 44%;
+  height: 44%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.28),
+    0 0 0 3px rgba(10, 11, 16, 0.85);
+}
+
+/* Центральное отверстие под шпиндель */
+.ast-vinyl__hole {
+  position: absolute;
+  z-index: 3;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #101218;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.9),
+    0 0 0 1.5px rgba(255, 255, 255, 0.42);
+}
+
+.ast-card--chat .ast-vinyl__hole {
+  width: 11px;
+  height: 11px;
+}
+
+/* Мини-тонарм (игла проигрывателя), опускается на пластинку при воспроизведении */
+.ast-tonearm {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  margin-left: 24px;
+  z-index: 3;
+  width: 14px;
+  height: 32px;
+  transform-origin: 7px 5px;
+  transform: rotate(-22deg);
+  opacity: 0;
+  transition:
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
+    opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.ast-card--chat .ast-tonearm {
+  top: 10px;
+  margin-left: 36px;
+  width: 18px;
+  height: 48px;
+  transform-origin: 9px 7px;
+}
+
+.ast-card.is-playing .ast-tonearm {
+  opacity: 1;
+  transform: rotate(19deg);
+}
+
+.ast-tonearm__pivot {
+  position: absolute;
+  top: 1px;
+  left: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f5f7ff, #8a92a6);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.ast-card--chat .ast-tonearm__pivot {
+  width: 11px;
+  height: 11px;
+}
+
+.ast-tonearm__rod {
+  position: absolute;
+  top: 7px;
+  left: 6px;
+  width: 2px;
+  height: 22px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, #e8ecf8, #9ca3b8);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  transform-origin: top center;
+  transform: rotate(6deg);
+}
+
+.ast-card--chat .ast-tonearm__rod {
+  top: 9px;
+  left: 8px;
+  width: 2.5px;
+  height: 34px;
+}
+
+.ast-tonearm__head {
+  position: absolute;
+  bottom: 0;
+  left: 2px;
+  width: 6px;
+  height: 8px;
+  border-radius: 2px;
+  background: #232734;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  transform: rotate(16deg);
+}
+
+.ast-card--chat .ast-tonearm__head {
+  width: 7px;
+  height: 10px;
+}
+
+/* ---------- Информация о треке внизу квадрата ---------- */
+.ast-info {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  padding: 6px 8px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  pointer-events: none;
+  text-align: left;
+}
+
+.ast-card--chat .ast-info {
+  padding: 8px 10px 9px;
+}
+
+.ast-title {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.ast-card--chat .ast-title {
+  font-size: 12.5px;
+}
+
+.ast-artist {
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.ast-card--chat .ast-artist {
+  font-size: 10.5px;
+}
+
+/* ---------- Тонкая полоса прогресса по нижнему краю ---------- */
+.ast-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  z-index: 5;
+  background: rgba(255, 255, 255, 0.16);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.ast-card.is-playing .ast-progress {
+  opacity: 1;
+}
+
+.ast-progress__fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #ffffff, var(--ast-accent));
+  border-radius: 0 2px 2px 0;
+  transition: width 0.14s linear;
+}
+
+/* ---------- Ключевые кадры ---------- */
+@keyframes ast-vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ast-eq-bounce {
+  0% {
+    height: 3px;
+  }
+  100% {
+    height: 10px;
+  }
+}
+
+@keyframes ast-wave-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.32;
+  }
+}
+
+/* Компактная подгонка, если аудиостикер отображается в 4-колоночной сетке «Недавние» */
+.pk-grid .ast-card--picker {
+  border-radius: 12px;
+}
+
+.pk-grid .ast-vol {
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+}
+
+.pk-grid .ast-vol__svg {
+  width: 12px;
+  height: 12px;
+}
+
+.pk-grid .ast-badge {
+  top: 4px;
+  left: 4px;
+  height: 17px;
+  padding: 0 5px;
+}
+
+.pk-grid .ast-vinyl {
+  width: 44px;
+  height: 44px;
+}
+
+.pk-grid .ast-tonearm {
+  display: none;
+}
+
+.pk-grid .ast-info {
+  padding: 4px 5px 5px;
+}
+
+.pk-grid .ast-title {
+  font-size: 9.5px;
+}
+
+.pk-grid .ast-artist {
+  font-size: 8.5px;
+}
+
+/* Уважение настройки уменьшения движения */
+@media (prefers-reduced-motion: reduce) {
+  .ast-card.is-playing .ast-vinyl {
+    animation-duration: 12s;
+  }
+  .ast-eq i {
+    animation: none;
+    height: 7px;
+  }
+}
