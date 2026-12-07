@@ -118,21 +118,25 @@
       '<g clip-path="url(#' + id + '-c)"><g transform="scale(' + K + ')" data-scene="1">' + scene(t) + '</g></g></svg>';
   }
 
-  /** Вставить анимированный логотип в el. o: { stepMs } — длительность одного шага. */
+  /** Вставить анимированный логотип в el. o: { stepMs — длительность шага, fps — ограничение частоты кадров (маленький логотип), title }.
+      На скрытой вкладке анимация стоит и не тратит процессор. */
   function mount(el, o) {
     o = o || {};
-    var id = 'clm' + Math.random().toString(36).slice(2, 7), stepMs = o.stepMs || 640;
-    el.innerHTML = svg(0.35, { id: id });
+    var id = 'clm' + Math.random().toString(36).slice(2, 7), stepMs = o.stepMs || 640, minDt = o.fps ? 1000 / o.fps : 0;
+    el.innerHTML = svg(0.35, { id: id, title: o.title });
     var g = el.querySelector('[data-scene]');
     var reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce || !root.requestAnimationFrame) return { stop: function () {} };
-    var t0 = null, raf = 0, stopped = false;
+    var t0 = null, raf = 0, stopped = false, last = 0;
     function frame(ts) {
       if (stopped) return;
+      raf = root.requestAnimationFrame(frame);
+      if (root.document && root.document.hidden) return;
+      if (minDt && ts - last < minDt) return;
+      last = ts;
       if (t0 === null) t0 = ts - 0.35 * stepMs;
       // время «по модулю» большого числа шагов, чтобы координаты не росли бесконечно
       g.innerHTML = scene(((ts - t0) / stepMs) % 1000);
-      raf = root.requestAnimationFrame(frame);
     }
     raf = root.requestAnimationFrame(frame);
     return { stop: function () { stopped = true; root.cancelAnimationFrame(raf); } };

@@ -163,7 +163,7 @@
   function renderTopbar() {
     var acc = app.account;
     N.$('#topbar').innerHTML =
-      '<div class="brand">' + N.logo(34) +
+      '<div class="brand"><span class="brand__mark" id="brandMark">' + N.logo(34) + '</span>' +
       '<span class="brand__word"><span class="brand__step">STEP</span><span class="brand__name grad-text">Nexus</span></span></div>' +
       '<div class="seg" id="dirSeg" role="tablist" aria-label="Направление"></div>' +
       '<nav class="topnav" id="topNav" aria-label="Разделы"></nav>' +
@@ -391,6 +391,8 @@
       }
       document.title = 'STEP Nexus · ' + app.account.name;
       renderTopbar();
+      // логотип в шапке: человек идёт по ступеням (30 кадров/с достаточно для 34 px; на скрытой вкладке стоит)
+      if (N.climber && N.$('#brandMark')) app.brandAnim = N.climber.mount(N.$('#brandMark'), { stepMs: 760, fps: 30 });
       N.ui.chatList.mount(N.$('#chatsSide'));
       N.ui.chatView.mount(N.$('#chatView'));
       N.ui.contactPanel.mount(N.$('#contactPanel'));
