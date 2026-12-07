@@ -604,6 +604,13 @@
     mount: mount, unmount: unmount, sync: sync, saveDraft: saveDraft, addFiles: addFiles,
     openSchedulePicker: openSchedulePicker,
     focus: function () { if (ta) ta.focus(); },
+    /** Вставить готовый текст (поздравление и т. п.) — пользователь сам решает, отправлять ли. */
+    insertText: function (text) {
+      if (!ta || !d) return;
+      ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + ' ' + text : text;
+      autosize(); saveDraftDebounced(d.id, ta.value);
+      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    },
     setReply: function (r) { state.replyTo = r; renderBars(); if (ta) ta.focus(); }
   };
 })(window.Nexus);

@@ -217,15 +217,24 @@
       reactionsHtml(m) + schedMeta + toolsHtml(m) + '</div>';
   }
 
+  function curSepHtml(s, i) {
+    return '<div class="cur-sep" data-seg="' + i + '" role="separator" aria-label="Дальше диалог ведёт ' + N.esc(s.name) + '">' +
+      '<span class="cur-sep__label">' + N.avatar(s.name, 20) + '<span>' + (i ? 'Дальше ведёт ' : 'Вёл ') + '<b>' + N.esc(s.name) + '</b></span></span></div>';
+  }
+
   function renderFeed() {
     if (!innerEl || !d) return;
     var visible = d.messages.filter(function (m) { return m.status !== 'scheduled'; });
     var sched = d.messages.filter(function (m) { return m.status === 'scheduled'; })
       .sort(function (a, b) { return new Date(a.scheduledAt) - new Date(b.scheduledAt); });
     var html = '', lastDay = null;
+    // границы участков кураторов: показываем, только если диалог вели несколько человек
+    var segs = d.kind === 'group' ? [] : N.api.curatorSegments(d), segAt = {};
+    if (segs.length > 1) segs.forEach(function (s, i) { segAt[s.startId] = { s: s, i: i }; });
     visible.forEach(function (m) {
       var day = new Date(m.at).toDateString();
       if (day !== lastDay) { html += '<div class="date-sep"><span>' + N.esc(N.fmtDateSep(m.at)) + '</span></div>'; lastDay = day; }
+      if (segAt[m.id]) html += curSepHtml(segAt[m.id].s, segAt[m.id].i);
       html += msgHtml(m);
     });
     if (sched.length) html += '<div class="date-sep date-sep--sched"><span>Запланировано</span></div>' + sched.map(msgHtml).join('');

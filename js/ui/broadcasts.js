@@ -1,7 +1,7 @@
 /* Nexus — модуль «Рассылки».
    Получатели: контакты (все / студенты / родители / ждут ответа) и группы (свои и автогруппы).
    Сообщение: шаблон WhatsApp с переменными {имя} {ученик} {группа} {дата} {куратор}, канал, вложение,
-   отправка сейчас или по расписанию. Перед отправкой — подтверждение и проверка согласий (opt-in).
+   отправка сейчас или по расписанию. Рассылка — удобный способ написать многим сразу, перед отправкой — подтверждение.
    История: статусы «отправлено / доставлено / прочитано / ответили» по каждой рассылке. */
 (function (N) {
   'use strict';
@@ -11,7 +11,7 @@
   function fresh(pre) {
     pre = pre || {};
     return { seg: pre.groupIds ? 'groups' : 'all', q: '', picked: {}, pickedGroups: (pre.groupIds || []).reduce(function (o, id) { o[id] = true; return o; }, {}),
-      channel: 'auto', templateId: '', text: pre.text || '', attachments: [], when: 'now', at: N.toLocalInput(Date.now() + 3600000), optIn: false, resolved: null };
+      channel: 'auto', templateId: '', text: pre.text || '', attachments: [], when: 'now', at: N.toLocalInput(Date.now() + 3600000), resolved: null };
   }
 
   function prefill(pre) { st = fresh(pre); }
@@ -67,12 +67,11 @@
     }
     var cs = visibleContacts();
     return cs.map(function (c) {
-      var on = !!st.picked[c.id], noMail = !c.consent || !c.consent.mailing;
+      var on = !!st.picked[c.id];
       return '<label class="pick-row' + (on ? ' is-on' : '') + '"><input type="checkbox" data-cid="' + c.id + '"' + (on ? ' checked' : '') + '><span class="check-row__box">' + N.icon('check', 14) + '</span>' +
         '<span class="av-wrap">' + N.avatar(c.name, 32) + N.channels.badge(c.channel, 10) + '</span>' +
         '<span class="pick-row__body"><span class="pick-row__name">' + N.highlight(c.name, st.q) + '</span><span class="pick-row__sub">' +
-        (c.role === 'parent' ? 'Родитель' : 'Студент') + (c.group ? ' · ' + N.esc(c.group) : '') + '</span></span>' +
-        (noMail ? '<span class="pick-row__aside pick-row__warn" title="Нет согласия на рассылки — сообщение не уйдёт">' + N.icon('shield', 14) + 'нет opt-in</span>' : '') + '</label>';
+        (c.role === 'parent' ? 'Родитель' : 'Студент') + (c.group ? ' · ' + N.esc(c.group) : '') + '</span></span></label>';
     }).join('') || '<div class="pick-empty">Нет контактов по выбранному фильтру</div>';
   }
 
@@ -105,8 +104,6 @@
       (st.when === 'later' ? '<input type="datetime-local" class="input input--sm b-when-dt" data-role="b-at" min="' + N.toLocalInput(Date.now()) + '" value="' + N.esc(st.at) + '">' : '') +
       '</div></div>' +
       '<div class="b-preview"><div class="b-preview__label">Предпросмотр <span data-role="b-prev-for"></span></div><div class="b-preview__bubble" data-role="b-prev"></div></div>' +
-      '<label class="consent"><input type="checkbox" data-role="b-optin"' + (st.optIn ? ' checked' : '') + '><span class="check-row__box">' + N.icon('check', 14) + '</span>' +
-      '<span><b>Получатели дали согласие на рассылки (opt-in)</b><br>Контакты без согласия будут пропущены автоматически. Отправка идёт с паузой между сообщениями, чтобы номер не попал под ограничения WhatsApp.</span></label>' +
       '<div class="b-summary" data-role="b-summary"></div>' +
       '<button type="button" class="btn btn--primary btn--lg btn--block" data-action="b-confirm" data-role="b-go">' + N.icon('megaphone', 18) + 'Перейти к подтверждению</button></div>';
   }
@@ -131,7 +128,7 @@
         '<button type="button" class="btn btn--ghost btn--sm" data-action="b-repeat" data-id="' + b.id + '">' + N.icon('refresh', 14) + 'Повторить</button>' +
         '<button type="button" class="icon-btn icon-btn--xs" data-action="b-toggle" data-id="' + b.id + '" aria-expanded="' + open + '" aria-label="Подробнее">' + N.icon(open ? 'chevronUp' : 'chevronDown', 18) + '</button></div></div>' +
         '<div class="b-bars">' + bar('Отправлено', s.sent, s.total) + bar('Доставлено', s.delivered, s.total) + bar('Прочитано', s.read, s.total, 'is-read') + bar('Ответили', s.replied, s.total, 'is-reply') +
-        (s.skipped ? '<div class="b-skip">' + N.icon('shield', 13) + 'Пропущено без согласия: ' + s.skipped + '</div>' : '') + '</div>' +
+        (s.skipped ? '<div class="b-skip">' + N.icon('shield', 13) + 'Пропущено (данные обезличены): ' + s.skipped + '</div>' : '') + '</div>' +
         (open ? '<div class="b-hist__body"><div class="b-hist__text">' + N.esc(b.text) + '</div><div class="b-hist__rcpt">' + b.recipientIds.map(function (id) {
           return '<button type="button" class="tag-chip b-rcpt" data-action="b-open" data-id="' + id + '">' + N.esc(N.api.contactName(id)) + '</button>';
         }).join('') + '</div></div>' : '') + '</article>';
@@ -144,7 +141,7 @@
     load().then(function () {
       root.innerHTML = '<div class="module">' +
         '<header class="module__head"><div><h1 class="module__title">' + N.icon('megaphone', 22) + 'Рассылки</h1>' +
-        '<p class="module__sub">Массовые сообщения студентам, родителям и группам · ' + N.esc(N.app.dirTitle(N.app.ui.direction)) + '</p></div>' +
+        '<p class="module__sub">Одно сообщение сразу многим: студентам, родителям, группам · ' + N.esc(N.app.dirTitle(N.app.ui.direction)) + '</p></div>' +
         '<span class="wa-mode" data-role="wa-mode"></span></header>' +
         '<div class="b-grid">' +
         '<div class="b-card b-card--rcpt"><h2 class="b-card__title">' + N.icon('users', 16) + 'Получатели <span class="b-card__count" data-role="b-count"></span></h2>' + segTabs() +
@@ -172,7 +169,7 @@
     var sum = N.$('[data-role="b-summary"]', root);
     if (sum) sum.innerHTML = n || r.skipped.length ? '<span>' + N.icon('users', 14) + 'Получателей: <b>' + n + '</b></span>' +
       Object.keys(byCh).map(function (ch) { return '<span>' + N.icon(N.channels.icon(ch), 14) + N.channels.title(ch) + ': ' + byCh[ch] + '</span>'; }).join('') +
-      (r.skipped.length ? '<span class="is-warn">' + N.icon('shield', 14) + 'Пропустим: ' + r.skipped.length + '</span>' : '') : '<span>Выберите получателей слева</span>';
+      (r.skipped.length ? '<span class="is-warn">' + N.icon('shield', 14) + 'Пропустим: ' + r.skipped.length + '</span>' : '') : '<span>Выберите хотя бы одного участника</span>';
     var go = N.$('[data-role="b-go"]', root);
     if (go) go.innerHTML = N.icon('megaphone', 18) + 'Перейти к подтверждению' + (n ? ' (' + n + ')' : '');
   }
@@ -188,9 +185,8 @@
   /* ---------- подтверждение ---------- */
   function confirmSend() {
     var r = st.resolved || { recipients: [], skipped: [] };
-    if (!r.recipients.length) { N.toast.info('Выберите хотя бы одного получателя с согласием на рассылки', 'users'); return; }
+    if (!r.recipients.length) { N.toast.info('Выберите хотя бы одного участника', 'users'); return; }
     if (!st.text.trim()) { N.toast.info('Введите текст сообщения рассылки', 'edit'); var ta = N.$('[data-role="b-text"]', root); if (ta) ta.focus(); return; }
-    if (!st.optIn) { N.toast.info('Подтвердите наличие согласия получателей (opt-in)', 'shield'); return; }
     var at = st.when === 'later' ? new Date(st.at) : null;
     if (at && !(at.getTime() > Date.now() + 5000)) { N.toast.info('Время отправки должно быть в будущем', 'clock'); return; }
     var dlg = contacts.find(function (c) { return c.id === r.recipients[0].id; });
@@ -269,7 +265,6 @@
       var tpl = N.data.broadcastTemplates.find(function (x) { return x.id === t.value; });
       if (tpl) { st.text = tpl.text; N.$('[data-role="b-text"]', root).value = tpl.text; paintPreview(); }
     }
-    if (t.dataset.role === 'b-optin') st.optIn = t.checked;
     if (t.dataset.role === 'b-at') st.at = t.value;
   }
 

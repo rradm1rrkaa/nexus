@@ -51,6 +51,27 @@
     return s;
   };
 
+  /** Дни рождения. birthDate — 'YYYY-MM-DD'. Возвращает { days: 0…365 до ближайшего ДР, age: сколько исполнится, date: Date } или null. */
+  N.bday = function (birthDate, now) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(birthDate || '')); if (!m) return null;
+    now = now || new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var mo = Number(m[2]) - 1, da = Number(m[3]);
+    var next = new Date(today.getFullYear(), mo, da);
+    if (mo === 1 && da === 29 && next.getMonth() !== 1) next = new Date(today.getFullYear(), 1, 28);   // 29 февраля в невисокосный год
+    if (next < today) next = new Date(today.getFullYear() + 1, mo, da);
+    var days = Math.round((next - today) / 86400000);
+    return { days: days, age: next.getFullYear() - Number(m[1]), date: next };
+  };
+  /** «сегодня», «завтра», «через 3 дня», «12 декабря». */
+  N.bdayWhen = function (b) {
+    if (!b) return '';
+    if (b.days === 0) return 'сегодня';
+    if (b.days === 1) return 'завтра';
+    if (b.days < 7) return 'через ' + b.days + ' ' + N.plural(b.days, 'день', 'дня', 'дней');
+    return b.date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  };
+
   N.fmtDateLong = function (iso) {
     var d = new Date(iso);
     return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();

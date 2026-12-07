@@ -48,6 +48,9 @@
     listEl.addEventListener('click', function (e) {
       var a = e.target.closest('[data-action]'); if (!a) return;
       var act = a.dataset.action;
+      if (act === 'bd-hide') { try { localStorage.setItem(BD_HIDE(), new Date().toDateString()); } catch (err) { /* ignore */ } render(); return; }
+      if (act === 'bd-open') { N.app.openDialog(a.dataset.id); return; }
+      if (act === 'bd-greet') { greet(a.dataset.id); return; }
       if (act === 'reset-filters') { N.ui.filters.reset(); N.ui.search.clear(); N.app.updateUi({ listTab: 'all' }); return; }
       var row = a.closest('.chat-row'); if (!row) return;
       if (act === 'row-menu') { e.stopPropagation(); openRowMenu(row.dataset.id, a); return; }
@@ -119,6 +122,32 @@
   }
 
   // ДОПУЩЕНИЕ: активная строка без цветной подсветки — только нейтральный фон --row-active-bg (обнуляется в tokens.css).
+  function bdToday(d) { var b = d.kind !== 'group' && N.bday(d.birthDate); return !!b && b.days === 0; }
+
+  /* ---------- напоминание о днях рождения: сегодня и ближайшая неделя ---------- */
+  var BD_HIDE = function () { return 'nexus:bdHide:' + N.store.accountId; };
+  function bdHidden() { try { return localStorage.getItem(BD_HIDE()) === new Date().toDateString(); } catch (e) { return false; } }
+  function bdHtml(list) {
+    if (!list.length || bdHidden()) return '';
+    var today = list.filter(function (x) { return x.days === 0; }), soon = list.filter(function (x) { return x.days > 0; });
+    return '<section class="bd-card" aria-label="Дни рождения"><div class="bd-card__head">' + N.icon('cake', 16) +
+      '<span class="bd-card__title">' + (today.length ? 'Сегодня день рождения' : 'Скоро дни рождения') + '</span>' +
+      '<button type="button" class="icon-btn icon-btn--xs" data-action="bd-hide" aria-label="Скрыть до завтра" data-tip="Скрыть до завтра" data-tip-pos="bottom-end">' + N.icon('x', 16) + '</button></div>' +
+      today.concat(soon).slice(0, 4).map(function (x) {
+        return '<div class="bd-row' + (x.days === 0 ? ' is-today' : '') + '"><button type="button" class="bd-row__main" data-action="bd-open" data-id="' + x.id + '">' + N.avatar(x.name, 28) +
+          '<span class="bd-row__body"><span class="bd-row__name">' + N.esc(x.name) + '</span><span class="bd-row__when">' + N.esc(x.when) + ' · ' + (x.days === 0 ? 'исполняется ' : 'исполнится ') + x.age + '</span></span></button>' +
+          (x.days === 0 ? '<button type="button" class="btn btn--soft btn--sm" data-action="bd-greet" data-id="' + x.id + '">Поздравить</button>' : '') + '</div>';
+      }).join('') +
+      (list.length > 4 ? '<div class="bd-card__more">и ещё ' + (list.length - 4) + '</div>' : '') + '</section>';
+  }
+  function greet(id) {
+    N.app.setView('chats'); N.app.openDialog(id);
+    setTimeout(function () {
+      var d = N.ui.chatView.current(); if (!d || d.id !== id) return;
+      N.ui.composer.insertText(N.api.personalize('{имя}, с днём рождения! Желаем здоровья, вдохновения и успехов в учёбе. Команда STEP', d));
+    }, 60);
+  }
+
   function rowHtml(d) {
     var p = previewHtml(d), active = N.app.activeId === d.id;
     var timer = d.replyTimer && d.status === 'open'
@@ -131,7 +160,7 @@
       (active ? ' aria-current="true"' : '') + ' aria-label="' + N.esc(d.name + ', ' + who + (d.unread ? ', непрочитанных: ' + d.unread : '')) + '">' +
       '<span class="av-wrap">' + av + N.channels.badge(d.channel, 11) + '</span>' +
       '<div class="chat-row__body">' +
-      '  <div class="chat-row__top"><span class="chat-row__name">' + N.esc(d.name) + '</span>' +
+      '  <div class="chat-row__top"><span class="chat-row__name">' + N.esc(d.name) + '</span>' + (bdToday(d) ? '<span class="chat-row__bd" title="Сегодня день рождения">' + N.icon('cake', 14) + '</span>' : '') +
       '    <span class="chat-row__time' + (d.unread ? ' is-unread' : '') + '">' + timer + sched + N.esc(N.fmtListDate(d.lastAt)) + '</span></div>' +
       '  <div class="chat-row__bottom"><span class="chat-row__preview' + p.cls + '">' + p.html + '</span>' +
       '    <span class="chat-row__badges">' + (d.pinned ? '<span class="chat-row__pin" aria-label="Закреплён">' + N.icon('pin', 15) + '</span>' : '') +
@@ -176,7 +205,8 @@
     var t = ++token, ui = N.app.ui;
     Promise.all([
       N.api.getDialogs({ direction: ui.direction, filters: ui.filters, onlyAwaiting: ui.onlyAwaiting, query: N.app.query, tab: ui.listTab }),
-      N.api.getStats(ui.direction)
+      N.api.getStats(ui.direction),
+      N.api.birthdays(ui.direction, 7)
     ]).then(function (res) {
       if (t !== token) return;
       var list = res[0];
@@ -194,7 +224,7 @@
       }
       var pinned = list.filter(function (d) { return d.pinned; });
       var rest = list.filter(function (d) { return !d.pinned; });
-      var html = '';
+      var html = (!ui.listTab || ui.listTab === 'all') && !(N.app.query || '').trim() ? bdHtml(res[2]) : '';
       if (pinned.length) html += '<div class="list-label" role="presentation">' + N.icon('pin', 14) + 'Закреплённые</div>' + pinned.map(rowHtml).join('');
       if (rest.length) html += (pinned.length ? '<div class="list-label" role="presentation">Все диалоги</div>' : '') + rest.map(rowHtml).join('');
       var focusedId = document.activeElement && document.activeElement.closest && document.activeElement.closest('.chat-row') ? document.activeElement.closest('.chat-row').dataset.id : null;

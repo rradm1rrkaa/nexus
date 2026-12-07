@@ -409,7 +409,7 @@
       var d = findD(id); if (!d || d.ownerId === staffId) return ok(false);
       var prev = d.ownerId ? staffName(d.ownerId) : 'не назначен';
       d.ownerId = staffId;
-      pushMessage(d, { type: 'system', from: 'system', text: 'Ответственный изменён: ' + prev + ' → ' + staffName(staffId), at: nowIso() });
+      pushMessage(d, { type: 'system', from: 'system', event: 'owner', ownerTo: staffId, text: 'Ответственный изменён: ' + prev + ' → ' + staffName(staffId), at: nowIso() });
       commit('dialog', id);
       return ok(true);
     },
@@ -814,7 +814,7 @@
     listBroadcasts: function (direction) {
       return ok(S().broadcasts.filter(function (b) { return b.direction === direction; }).map(broadcastWithStats).sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); }));
     },
-    /** Предпросмотр: кому уйдёт, кто пропущен (нет согласия на рассылки, обезличен). */
+    /** Предпросмотр: кому уйдёт, кто пропущен (только обезличенные контакты). Рассылка — просто удобный способ написать многим сразу. */
     resolveRecipients: function (direction, contactIds, groupIds) {
       return api.listGroups(direction).then(function (gr) {
         var ids = (contactIds || []).slice();
@@ -827,13 +827,65 @@
           if (seen[id]) return; seen[id] = true;
           var d = findD(id); if (!d || d.deleted || d.kind === 'group') return;
           var item = { id: d.id, name: d.name, role: d.role, channel: d.channel };
-          if (d.anonymized || !d.consent || !d.consent.mailing) out.skipped.push(Object.assign(item, { reason: d.anonymized ? 'данные обезличены' : 'нет согласия на рассылки' }));
+          if (d.anonymized) out.skipped.push(Object.assign(item, { reason: 'данные обезличены' }));
           else out.recipients.push(item);
         });
         return out;
       });
     },
     personalize: personalize,
+
+    /* ===== Дни рождения ===== */
+    /** Ближайшие дни рождения контактов направления: сегодня и в следующие `days` дней. */
+    birthdays: function (direction, days) {
+      days = days == null ? 7 : days;
+      var out = [];
+      S().dialogs.forEach(function (d) {
+        if (d.deleted || d.anonymized || d.kind === 'group' || d.direction !== direction) return;
+        var b = N.bday(d.birthDate); if (!b || b.days > days) return;
+        out.push({ id: d.id, name: d.name, role: d.role, channel: d.channel, birthDate: d.birthDate, days: b.days, age: b.age, when: N.bdayWhen(b) });
+      });
+      return ok(out.sort(function (a, b) { return a.days - b.days || a.name.localeCompare(b.name); }));
+    },
+
+    /* ===== Кураторы диалога ===== */
+    /** Участки переписки по кураторам. Новый участок начинается, когда отвечать стал другой куратор (или диалог передали);
+        клиентские сообщения, на которые он отвечал, относятся к его участку. */
+    curatorSegments: function (d) {
+      var msgs = (d.messages || []).filter(function (m) { return m.status !== 'scheduled'; });
+      var segs = [], cur = null, pendingStart = 0;
+      function open(curatorId, i) {
+        cur = { curatorId: curatorId, startId: msgs[i].id, startAt: msgs[i].at, endAt: msgs[i].at, staff: 0, client: 0, topic: '', lastReply: '' };
+        segs.push(cur);
+      }
+      msgs.forEach(function (m, i) {
+        if (m.type === 'system' && m.event === 'owner' && m.ownerTo) {
+          if (!cur || cur.curatorId !== m.ownerTo) open(m.ownerTo, i);
+          pendingStart = i + 1; return;
+        }
+        if (m.from === 'staff' && m.authorId) {
+          if (!cur || cur.curatorId !== m.authorId) open(m.authorId, Math.min(pendingStart, i));
+          cur.staff++; cur.endAt = m.at;
+          if (m.type === 'text' && m.text) cur.lastReply = m.text;
+          pendingStart = i + 1;
+        } else if (cur && m.from === 'client') {
+          cur.client++; cur.endAt = m.at;
+          if (!cur.topic && m.type === 'text' && m.text) cur.topic = m.text;
+        }
+      });
+      // клиентские сообщения до первого ответа куратора — в первый участок
+      if (segs.length) { segs[0].startId = msgs[0].id; segs[0].startAt = msgs[0].at; }
+      segs.forEach(function (s, i) {
+        var from = msgs.findIndex(function (m) { return m.id === s.startId; });
+        var to = i + 1 < segs.length ? msgs.findIndex(function (m) { return m.id === segs[i + 1].startId; }) : msgs.length;
+        var part = msgs.slice(from, to);
+        s.client = part.filter(function (m) { return m.from === 'client'; }).length;
+        { var t = part.find(function (m) { return m.from === 'client' && m.type === 'text' && m.text; }); s.topic = t ? t.text : ''; }
+        if (part.length) s.endAt = part[part.length - 1].at;
+        s.name = staffName(s.curatorId);
+      });
+      return segs;
+    },
     // TODO backend: POST /api/broadcasts { text, channel, recipientIds, groupIds, templateId, attachments, scheduledAt }
     // Сервер отправляет с паузой между получателями (антиспам WhatsApp) и присылает статусы доставки.
     createBroadcast: function (data) {

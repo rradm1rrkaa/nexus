@@ -49,9 +49,8 @@
 
       '<div class="form-section">' + N.icon('shield', 14) + 'Персональные данные</div>' +
       '<label class="field" for="cf_email"><span>E-mail</span><input class="input input--sm" id="cf_email" name="email" type="email" inputmode="email" maxlength="254" autocapitalize="none" spellcheck="false" value="' + N.esc(c.email || '') + '" placeholder="name@mail.kz"></label>' +
-      '<label class="field" for="cf_birth"><span>Дата рождения</span><input class="input input--sm" id="cf_birth" name="birthDate" type="date" value="' + N.esc(c.birthDate || '') + '"></label>' +
+      '<label class="field" for="cf_birth"><span>Дата рождения</span><input class="input input--sm" id="cf_birth" name="birthDate" type="date" min="1930-01-01" max="' + new Date().toISOString().slice(0, 10) + '" value="' + N.esc(c.birthDate || '') + '"><small class="field__hint">Напомним о дне рождения в списке чатов</small></label>' +
       consentBox('consentPd', c.consent ? c.consent.pd : isNew, 'Согласие на обработку персональных данных', 'Получено от контакта (устно, в мессенджере или письменно). Без него контакт создать нельзя.') +
-      consentBox('consentMailing', c.consent ? c.consent.mailing : isNew, 'Согласие на рассылки', 'Без него контакт не попадёт в массовые рассылки (opt-in WhatsApp Business).') +
       '<p class="form-error" data-role="error" hidden></p>' +
       '</form>';
   }
@@ -65,7 +64,7 @@
       childName: role === 'parent' ? f.childName.value.trim() || null : null,
       track: f.track.value, course: Number(f.course.value), group: f.group.value.trim(), leadSource: f.leadSource.value,
       email: f.email.value.trim(), birthDate: f.birthDate.value || null,
-      consent: { pd: f.consentPd.checked, mailing: f.consentMailing.checked },
+      consent: { pd: f.consentPd.checked, mailing: true },
       groupIds: N.$$('input[name="groupIds"]:checked', f).map(function (x) { return x.value; })
     };
   }
@@ -81,6 +80,7 @@
     else if (v.role === 'parent' && !v.childName) bad = ['childName', 'Укажите ФИО ученика'];
     else if (v.telegram && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(v.telegram)) bad = ['telegram', 'Username Telegram: 5–32 символа, латиница, цифры и «_», начинается с буквы'];
     else if (v.email && !/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v.email)) bad = ['email', 'Проверьте e-mail: латиница, формат name@mail.kz'];
+    else if (v.birthDate && (v.birthDate < '1930-01-01' || v.birthDate > new Date().toISOString().slice(0, 10))) bad = ['birthDate', 'Проверьте дату рождения: она не может быть в будущем'];
     else if (!v.consent.pd) bad = ['consentPd', 'Без согласия на обработку персональных данных контакт сохранить нельзя'];
     if (bad) {
       err.textContent = bad[1]; err.hidden = false;

@@ -56,15 +56,19 @@
       '<p class="cp-muted">' + N.icon('info', 12) + 'Входящие из мессенджера появляются здесь. Канал ответа выбирается в поле ввода.</p></section>';
   }
 
+  function bdayHint(birthDate) {
+    var b = N.bday(birthDate); if (!b || b.days > 30) return '';
+    return '<span class="bd-hint' + (b.days === 0 ? ' is-today' : '') + '">' + N.icon('cake', 12) + (b.days === 0 ? 'сегодня ' + b.age + '!' : N.bdayWhen(b)) + '</span>';
+  }
+
   function pdSection() {
     var c = d.consent || {};
     var age = d.birthDate ? Math.floor((Date.now() - new Date(d.birthDate)) / 31557600000) : null;
     return ' <section class="cp-section" aria-label="Персональные данные"><div class="cp-section__head"><span class="cp-section__title">Персональные данные</span>' +
       '<button type="button" class="icon-btn icon-btn--xs" data-action="cp-pd-edit" aria-label="Изменить персональные данные" data-tip="Изменить" data-tip-pos="bottom-end">' + N.icon('edit', 16) + '</button></div>' +
       (d.anonymized ? '<p class="cp-muted">' + N.icon('shield', 12) + 'Данные обезличены</p>' :
-      '<dl class="kv">' + kv('E-mail', N.esc(d.email || '—')) + kv('Дата рождения', d.birthDate ? N.esc(N.fmtDateLong(d.birthDate)) + (age !== null ? ' (' + age + ')' : '') : '—') +
-      kv('Обработка ПД', c.pd ? '<span class="pd-pill">' + N.icon('check', 12) + 'согласие</span>' : '<span class="pd-pill is-off">нет</span>') +
-      kv('Рассылки', c.mailing ? '<span class="pd-pill">' + N.icon('check', 12) + 'opt-in</span>' : '<span class="pd-pill is-off">нет</span>') + '</dl>') +
+      '<dl class="kv">' + kv('E-mail', N.esc(d.email || '—')) + kv('Дата рождения', d.birthDate ? N.esc(N.fmtDateLong(d.birthDate)) + (age !== null ? ' (' + age + ')' : '') + bdayHint(d.birthDate) : '—') +
+      kv('Обработка ПД', c.pd ? '<span class="pd-pill">' + N.icon('check', 12) + 'согласие</span>' : '<span class="pd-pill is-off">нет</span>') + '</dl>') +
       '<div class="cp-pd-actions"><button type="button" class="btn btn--ghost btn--sm" data-action="cp-export">' + N.icon('download', 14) + 'Выгрузить</button>' +
       (d.anonymized ? '' : '<button type="button" class="btn btn--ghost btn--sm" data-action="cp-anon">' + N.icon('shield', 14) + 'Обезличить</button>') +
       '<button type="button" class="btn btn--ghost btn--sm cp-danger" data-action="cp-delete">' + N.icon('trash', 14) + 'Удалить</button></div></section>';
@@ -109,6 +113,24 @@
     });
   }
 
+  /** История кураторов: кто вёл диалог, когда и о чём шла речь на его участке. Клик — к началу участка в ленте. */
+  function curatorsSection() {
+    var segs = N.api.curatorSegments(d);
+    if (!segs.length) return '';
+    var fmt = function (iso) { return new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', ''); };
+    return ' <section class="cp-section" aria-label="История кураторов"><div class="cp-section__head"><span class="cp-section__title">История кураторов</span>' +
+      '<span class="cp-section__count">' + segs.length + '</span></div><ol class="cur-list">' + segs.map(function (s, i) {
+        var last = i === segs.length - 1, a = fmt(s.startAt), b = fmt(s.endAt);
+        var n = s.staff + s.client;
+        return '<li class="cur-item' + (last ? ' is-current' : '') + '"><button type="button" class="cur-item__btn" data-action="cp-seg" data-id="' + N.esc(s.startId) + '">' +
+          '<span class="cur-item__av">' + N.avatar(s.name, 28) + '</span><span class="cur-item__body">' +
+          '<span class="cur-item__top"><b>' + N.esc(s.name) + '</b>' + (last && d.status !== 'closed' ? '<span class="cur-item__now">ведёт сейчас</span>' : '') + '</span>' +
+          '<span class="cur-item__meta">' + (a === b ? a : a + ' — ' + b) + ' · ' + n + ' ' + N.plural(n, 'сообщение', 'сообщения', 'сообщений') + '</span>' +
+          (s.topic ? '<span class="cur-item__quote">' + N.esc(s.topic) + '</span>' : '') +
+          '</span></button></li>';
+      }).join('') + '</ol></section>';
+  }
+
   function render() {
     if (!root) return;
     if (!d) { root.innerHTML = ''; return; }
@@ -134,6 +156,7 @@
       ' <section class="cp-section" aria-label="Ответственный"><div class="cp-section__head"><span class="cp-section__title">Ответственный</span></div>' +
       '   <div class="cp-owner">' + N.avatar(owner, 32) + '<span class="cp-owner__name">' + N.esc(owner) + '</span>' +
       '   <button type="button" class="btn btn--soft btn--sm" data-action="cp-owner">' + N.icon('userSwap', 16) + 'Сменить</button></div></section>' +
+      curatorsSection() +
       ' <section class="cp-section" aria-label="Заметки чата"><div class="cp-section__head"><span class="cp-section__title">Заметки</span></div>' +
       '   <div class="cp-notes">' + N.icon('pin', 18) + '<span class="cp-notes__count">' + (notesCount ? notesCount + ' ' + N.plural(notesCount, 'заметка', 'заметки', 'заметок') : 'Заметок нет') + '</span>' +
       '   <button type="button" class="link-btn" data-action="cp-notes">' + (notesCount ? 'Показать все' : 'Добавить') + '</button></div>' +
@@ -193,6 +216,10 @@
       case 'cp-group-broadcast': N.app.setView('broadcasts', { groupIds: [d.groupId] }); break;
       case 'cp-group-invite': N.ui.invites.open(d.groupId); break;
       case 'cp-open': N.app.openDialog(a.dataset.id); break;
+      case 'cp-seg':
+        if (window.innerWidth < 1280) N.app.togglePanel(false);
+        N.ui.chatView.highlight(a.dataset.id);
+        break;
       case 'cp-notes':
         if (window.innerWidth < 1280) N.app.togglePanel(false); // drawer перекрывает ленту
         N.ui.pinnedNotes.openSheet(!(d.notes || []).length);

@@ -9,7 +9,6 @@
     return list.filter(function (c) {
       if (f.role !== 'all' && c.role !== f.role) return false;
       if (f.channel !== 'all' && c.channel !== f.channel) return false;
-      if (f.consent === 'no-mailing' && c.consent && c.consent.mailing) return false;
       if (f.consent === 'anonymized' && !c.anonymized) return false;
       return !ql || c.name.toLowerCase().indexOf(ql) !== -1 || (c.childName || '').toLowerCase().indexOf(ql) !== -1 ||
         (c.group || '').toLowerCase().indexOf(ql) !== -1 || c.phone.replace(/\D/g, '').indexOf(ql.replace(/\D/g, '') || '§') !== -1 || (c.email || '').toLowerCase().indexOf(ql) !== -1;
@@ -24,8 +23,7 @@
       '<td class="ct-mono">' + N.esc(c.phone ? N.fmtPhone(c.phone) : '—') + (c.telegram ? '<small class="ct-tg">@' + N.esc(c.telegram) + '</small>' : '') + '</td>' +
       '<td>' + N.esc(c.group || '—') + '<small>' + N.esc(c.track) + ' · ' + c.course + ' курс</small></td>' +
       '<td>' + (c.anonymized ? '<span class="pd-pill is-off">обезличен</span>' :
-        '<span class="pd-pill' + (consent.pd ? '' : ' is-off') + '" title="Согласие на обработку ПД">' + N.icon('shield', 12) + 'ПД</span>' +
-        '<span class="pd-pill' + (consent.mailing ? '' : ' is-off') + '" title="Согласие на рассылки">' + N.icon('megaphone', 12) + 'рассылки</span>') + '</td>' +
+        '<span class="pd-pill' + (consent.pd ? '' : ' is-off') + '" title="Согласие на обработку ПД">' + N.icon('shield', 12) + 'ПД</span>') + '</td>' +
       '<td class="ct-actions"><button type="button" class="icon-btn icon-btn--xs" data-action="ct-chat" aria-label="Открыть чат" data-tip="Открыть чат" data-tip-pos="bottom-end">' + N.icon('chat', 17) + '</button>' +
       '<button type="button" class="icon-btn icon-btn--xs" data-action="ct-menu" aria-label="Действия" aria-haspopup="menu">' + N.icon('more', 17) + '</button></td></tr>';
   }
@@ -46,7 +44,7 @@
         '<div class="module__toolbar"><div class="pop-search ct-search">' + N.icon('search', 16) + '<input type="text" class="pop-search__input" data-f="q" placeholder="ФИО, ученик, телефон, e-mail, группа" value="' + N.esc(f.q) + '"></div>' +
         sel('role', [['all', 'Все роли'], ['student', 'Студенты'], ['parent', 'Родители']]) +
         sel('channel', [['all', 'Все мессенджеры'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram']]) +
-        sel('consent', [['all', 'Любые согласия'], ['no-mailing', 'Без согласия на рассылки'], ['anonymized', 'Обезличенные']]) + '</div>' +
+        sel('consent', [['all', 'Все контакты'], ['anonymized', 'Обезличенные']]) + '</div>' +
         '<div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>Контакт</th><th>Телефон / Telegram</th><th>Учёба</th><th>Согласия</th><th></th></tr></thead><tbody data-role="ct-body">' +
         (v.length ? v.map(rowHtml).join('') : '<tr><td colspan="5" class="pick-empty">Нет контактов по выбранному фильтру</td></tr>') + '</tbody></table></div></div>';
     });
@@ -59,10 +57,10 @@
   }
 
   function csv() {
-    var head = ['ФИО', 'Роль', 'Ученик', 'Телефон', 'Мессенджер', 'Telegram', 'E-mail', 'Учебная группа', 'Курс', 'Согласие ПД', 'Согласие на рассылки'];
+    var head = ['ФИО', 'Роль', 'Ученик', 'Телефон', 'Мессенджер', 'Telegram', 'E-mail', 'Учебная группа', 'Курс', 'Согласие ПД'];
     var rows = visible().map(function (c) {
       return [c.name, c.role === 'parent' ? 'Родитель' : 'Студент', c.childName || '', c.phone, N.channels.title(c.channel), c.telegram || '', c.email || '', c.group || '', c.course,
-        c.consent && c.consent.pd ? 'да' : 'нет', c.consent && c.consent.mailing ? 'да' : 'нет'];
+        c.consent && c.consent.pd ? 'да' : 'нет'];
     });
     var text = '﻿' + [head].concat(rows).map(function (r) { return r.map(function (x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n');
     N.download('nexus_contacts_' + N.app.ui.direction + '.csv', text, 'text/csv;charset=utf-8');

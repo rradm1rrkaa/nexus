@@ -350,6 +350,21 @@
     });
   }
 
+  /** Раз в день при входе — уведомление о сегодняшних днях рождения. */
+  function remindBirthdays() {
+    var key = 'nexus:bdToast:' + N.store.accountId, today = new Date().toDateString();
+    try { if (localStorage.getItem(key) === today) return; } catch (e) { return; }
+    N.api.birthdays(app.ui.direction, 0).then(function (list) {
+      if (!list.length) return;
+      try { localStorage.setItem(key, today); } catch (e) { /* ignore */ }
+      var names = list.map(function (x) { return x.name.split(' ').slice(0, 2).join(' '); });
+      setTimeout(function () {
+        N.toast.show({ icon: 'cake', title: 'Сегодня день рождения', text: names.slice(0, 3).join(', ') + (names.length > 3 ? ' и ещё ' + (names.length - 3) : ''), duration: 8000,
+          onClick: function () { app.setView('chats'); app.openDialog(list[0].id); } });
+      }, 900);
+    });
+  }
+
   app.init = function () {
     var session = N.auth.guard();
     if (!session) return;
@@ -387,6 +402,7 @@
       N.demo.start();
       document.body.classList.add('is-ready');
       initResizers();
+      remindBirthdays();
       // вход по номеру WhatsApp: настоящая отправка и приём через сервер
       if (app.account.wa && N.waBridge) {
         N.waBridge.start(app.account);

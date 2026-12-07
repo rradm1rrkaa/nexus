@@ -46,7 +46,6 @@
       '<label class="field" for="jChild" data-field="child" hidden><span>ФИО ученика</span><input class="input" id="jChild" name="childName" maxlength="100"></label>' +
       '<label class="field" for="jPhone"><span>Телефон ' + (g.channel === 'telegram' ? 'Telegram' : 'WhatsApp') + '</span><input class="input" id="jPhone" name="phone" type="tel" inputmode="numeric" maxlength="16" autocomplete="tel" placeholder="+7 7__ ___ __ __" required></label>' +
       '<label class="consent"><input type="checkbox" name="consentPd"><span class="check-row__box">' + N.icon('check', 14) + '</span><span><b>Согласие на обработку персональных данных</b><br>Имя и телефон нужны, чтобы добавить вас в группу и писать вам. Обязательно.</span></label>' +
-      '<label class="consent"><input type="checkbox" name="consentMailing" checked><span class="check-row__box">' + N.icon('check', 14) + '</span><span><b>Получать рассылки</b><br>Объявления колледжа. Можно отказаться в любой момент.</span></label>' +
       '<p class="field-error" id="joinError" role="alert" hidden></p>' +
       '<button type="submit" class="btn btn--primary btn--lg btn--block">' + N.icon('userPlus', 18) + (info.approval ? 'Отправить заявку' : 'Вступить в группу') + '</button></form>';
 
@@ -62,7 +61,7 @@
       e.preventDefault();
       var role = f.querySelector('input[name="role"]:checked').value;
       var v = { name: f.name.value.trim().replace(/\s+/g, ' '), phone: f.phone.value, role: role, childName: role === 'parent' ? f.childName.value.trim() : null,
-        consentPd: f.consentPd.checked, consentMailing: f.consentMailing.checked };
+        consentPd: f.consentPd.checked, consentMailing: true };
       var digits = v.phone.replace(/\D/g, ''), bad = null;
       if (v.name.split(' ').length < 2 || v.name.length < 5) bad = ['name', 'Укажите фамилию и имя'];
       else if (digits.length !== 11) bad = ['phone', 'Укажите номер полностью: +7 7XX XXX XX XX'];

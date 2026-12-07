@@ -9,6 +9,16 @@
 
   function emptyFilters() { return { roles: [], tracks: [], courses: [], sources: [], statuses: [], channels: [] }; }
 
+  /** Разовые дополнения демо-данных к уже сохранённому состоянию (без сброса VERSION — не теряем данные пользователя). */
+  function applyPatches(s) {
+    s.patches = s.patches || [];
+    (N.data.patches || []).forEach(function (p) {
+      if (s.patches.indexOf(p.id) !== -1) return;
+      try { p.apply(s); } catch (e) { /* демо-патч не должен ломать загрузку */ }
+      s.patches.push(p.id);
+    });
+  }
+
   var store = {
     VERSION: VERSION,
     state: null,
@@ -22,6 +32,7 @@
       var s = null;
       try { s = JSON.parse(localStorage.getItem(this.key()) || 'null'); } catch (e) { s = null; }
       if (!s || s.version !== VERSION) s = this.seed();
+      applyPatches(s);
       this.state = s;
       this.save();
       return s;

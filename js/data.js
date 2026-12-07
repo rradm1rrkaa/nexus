@@ -462,6 +462,44 @@
     return list;
   };
 
+  /* ---------- разовые демо-дополнения (см. applyPatches в store.js) ---------- */
+  function addMsgs(dl, msgs) {
+    if (!dl) return;
+    msgs.forEach(function (x) { x.id = N.uid('m'); x.reactions = x.reactions || []; x.replyTo = null; dl.messages.push(x); });
+    dl.messages.sort(function (a, b) { return new Date(a.at) - new Date(b.at); });
+  }
+  function byId(s, id) { return s.dialogs.find(function (x) { return x.id === id; }); }
+  function ymd(y, dt) { return y + '-' + N.pad(dt.getMonth() + 1) + '-' + N.pad(dt.getDate()); }
+  D.patches = [
+    { id: 'curators-v1', apply: function (s) {
+      // c_101: раньше диалог вёл Ерлан Касымов, потом передал Әмине
+      addMsgs(byId(s, 'c_101'), [
+        I(d(9, 12, 0), 'Здравствуйте! Подскажите, как получить пропуск в библиотеку?'),
+        O(d(9, 12, 25), 'Тимур, здравствуйте! Пропуск выдают на ресепшене по студенческому билету, 2 этаж.', 's_c3'),
+        I(d(9, 12, 31), 'Спасибо, получил!'),
+        { type: 'system', from: 'system', event: 'owner', ownerTo: 'u_college', text: 'Ответственный изменён: Ерлан Касымов → Әмина Бағдатқызы', at: d(4, 9, 0) }
+      ]);
+      // c_102: сначала Мадина Жумабаева, затем автопередача
+      addMsgs(byId(s, 'c_102'), [
+        I(d(8, 10, 0), 'Добрый день! Когда будет родительское собрание у 251D?'),
+        O(d(8, 10, 30), 'Здравствуйте, Гульнара Сериковна! Собрание в субботу в 11:00, актовый зал.', 's_c2'),
+        I(d(8, 10, 41), 'Спасибо, придём с мужем.'),
+        O(d(8, 10, 45), 'Ждём вас!', 's_c2')
+      ]);
+      // a_202: бухгалтерию вела одна, потом подключилась другая
+      var a2 = byId(s, 'a_202');
+      if (a2 && !a2.messages.some(function (m) { return m.authorId === 's_a4'; })) addMsgs(a2, [O(m(48), 'Перенос оплаты одобрили до 20 числа, пени не будет.', 's_a4')]);
+    } },
+    { id: 'birthdays-v1', apply: function (s) {
+      var now = new Date(), in3 = new Date(now.getTime() + 3 * 86400000), in5 = new Date(now.getTime() + 5 * 86400000);
+      var set = function (id, v) { var x = byId(s, id); if (x) x.birthDate = v; };
+      set('c_103', ymd(now.getFullYear() - 19, now));     // сегодня
+      set('c_105', ymd(in3.getFullYear() - 17, in3));     // через 3 дня
+      set('c_116', ymd(in5.getFullYear() - 18, in5));     // через 5 дней
+      set('a_204', ymd(now.getFullYear() - 16, now));     // академия — сегодня
+    } }
+  ];
+
   /* ---------- управляемые группы (сид) ---------- */
   // kind: students | parents | mixed; chatDialogId — групповой чат в мессенджере, если создан.
   D.buildGroups = function () {
