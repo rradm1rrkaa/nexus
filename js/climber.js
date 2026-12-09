@@ -215,7 +215,55 @@
     return { stop: function () { stopped = true; root.cancelAnimationFrame(raf); } };
   }
 
-  var api = { svg: svg, scene: scene, mount: mount, mountPanel: mountPanel, W: W, H: H };
+  /** Компактный квадратный SVG для иконки вкладки (favicon): крупнее и чётче на 16–32 px. */
+  function faviconSvg(t) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260">' +
+      '<defs><clipPath id="fv"><rect width="260" height="260" rx="52"/></clipPath></defs>' +
+      '<rect width="260" height="260" rx="52" fill="' + BLUE + '"/>' +
+      '<g clip-path="url(#fv)"><g transform="translate(0 -14) scale(' + K + ')">' + scene(t) + '</g></g></svg>';
+  }
+
+  /** Анимация шагающего человека в иконке вкладки браузера (favicon).
+      Предварительно собирает цикл из 2 шагов (левая + правая нога) и плавно меняет кадры без нагрузки на CPU. */
+  var favCtrl = null;
+  function mountFavicon(o) {
+    if (!root.document || !root.document.head) return { stop: function () {} };
+    if (favCtrl) favCtrl.stop();
+    o = o || {};
+    var stepMs = o.stepMs || 760;
+    var count = o.frames || 16;          // 16 кадров на 2 полных шага (~95 мс на кадр)
+    var frames = [];
+    for (var i = 0; i < count; i++) {
+      var t = (i / count) * 2;
+      frames.push('data:image/svg+xml;utf8,' + encodeURIComponent(faviconSvg(t)));
+    }
+    var doc = root.document;
+    var existing = doc.querySelectorAll('link[rel*="icon"]');
+    var link = existing[0];
+    for (var j = 1; j < existing.length; j++) existing[j].parentNode.removeChild(existing[j]);
+    if (!link) {
+      link = doc.createElement('link');
+      link.rel = 'icon';
+      doc.head.appendChild(link);
+    }
+    link.type = 'image/svg+xml';
+    var reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    link.href = frames[Math.round(0.35 / 2 * count) % count];
+    if (reduce) {
+      favCtrl = { stop: function () {} };
+      return favCtrl;
+    }
+    var idx = 0, interval = Math.max(60, Math.round((stepMs * 2) / count));
+    var timer = root.setInterval(function () {
+      idx = (idx + 1) % count;
+      link.href = frames[idx];
+    }, interval);
+    favCtrl = { stop: function () { root.clearInterval(timer); favCtrl = null; } };
+    return favCtrl;
+  }
+
+  var api = { svg: svg, scene: scene, mount: mount, mountPanel: mountPanel, mountFavicon: mountFavicon, W: W, H: H };
   if (root.Nexus) root.Nexus.climber = api;
+  if (root.document && root.document.head) mountFavicon();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
