@@ -858,3 +858,9 @@ body.is-resizing iframe,body.is-resizing video{pointer-events:none}
 .search-empty-card h3{margin:0;font-size:14px;font-weight:600;color:var(--text)}
 .search-empty-card p{margin:0;font-size:12px;color:var(--text-2);overflow-wrap:anywhere}
 .search-empty-card .btn{margin-top:4px}
+
+/* ---------- распыление сообщения при удалении (как в Telegram) ---------- */
+.msg-dust{position:fixed;pointer-events:none;z-index:90}
+.msg.is-vaporizing{pointer-events:none;overflow:hidden;transition:max-height .22s var(--ease),margin .22s var(--ease)}
+.msg.is-vaporizing{max-height:0 !important;margin-top:0 !important;margin-bottom:0 !important}
+.msg.is-vaporizing .bubble,.msg.is-vaporizing .reactions,.msg.is-vaporizing .msg__tools{opacity:0;transform:scale(.96);transition:opacity .12s ease-out,transform .12s ease-out}

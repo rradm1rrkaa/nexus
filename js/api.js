@@ -424,6 +424,32 @@
       if (removed) commit('dialog', id);
       return ok(removed);
     },
+    // TODO backend: DELETE /api/dialogs/:id/messages/:msgId
+    deleteMessage: function (id, msgId) {
+      var d = findD(id); if (!d) return ok(null);
+      var i = d.messages.findIndex(function (m) { return m.id === msgId && m.type !== 'system'; });
+      if (i === -1) return ok(null);
+      var prevAwaiting = d.awaitingReply;
+      var removed = d.messages.splice(i, 1)[0];
+      var last = null;
+      for (var k = d.messages.length - 1; k >= 0; k--) {
+        var mm = d.messages[k];
+        if (mm.type === 'note' || mm.type === 'system' || mm.status === 'scheduled') continue;
+        last = mm; break;
+      }
+      d.awaitingReply = d.status === 'open' && !!last && last.from === 'client';
+      commit('dialog', id);
+      return ok({ msg: N.clone(removed), index: i, awaitingReply: prevAwaiting });
+    },
+    // TODO backend: POST /api/dialogs/:id/messages/:msgId/restore
+    restoreMessage: function (id, undo) {
+      var d = findD(id); if (!d || !undo || !undo.msg) return ok(false);
+      if (d.messages.some(function (m) { return m.id === undo.msg.id; })) return ok(false);
+      d.messages.splice(Math.max(0, Math.min(undo.index, d.messages.length)), 0, N.clone(undo.msg));
+      if ('awaitingReply' in undo) d.awaitingReply = undo.awaitingReply;
+      commit('dialog', id);
+      return ok(true);
+    },
     /* ===== Заметки чата (закреп как в Telegram, видны только сотрудникам) ===== */
     // ДОПУЩЕНИЕ: старые «комментарии для кураторов» в ленте заменены заметками чата — одна функция вместо двух.
     // TODO backend: POST /api/dialogs/:id/notes { text, quoteMessageId }
