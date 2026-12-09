@@ -51,6 +51,8 @@
         dialogs: dialogs,
         groups: live ? [] : N.data.buildGroups(),
         broadcasts: [],
+        broadcastDrafts: [],
+        broadcastTemplates: [],
         stickers: { mine: [], favorites: ['st_ok', 'st_thanks'], recent: [] },
         integrations: {
           whatsapp: live ? { enabled: true, mode: 'live', number: '+' + acc.wa.phone, businessName: acc.name, media: true }

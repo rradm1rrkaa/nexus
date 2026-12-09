@@ -183,8 +183,9 @@
     if (payload.videoNote) out.push(Object.assign({ type: 'video_note', from: 'staff', authorId: me(), text: '', at: nowIso(), transcript: null,
       attachment: { kind: 'video_note', duration: payload.videoNote.duration, media: payload.videoNote.media || null, poster: payload.videoNote.poster || null, transcriptText: payload.videoNote.transcriptText || null } }, extra));
     (payload.attachments || []).forEach(function (a) {
-      var type = a.kind === 'image' ? 'image' : a.kind === 'video' ? 'file' : 'file';
-      out.push(Object.assign({ type: type, from: 'staff', authorId: me(), text: '', at: nowIso(), attachment: { kind: a.kind === 'image' ? 'image' : 'file', name: a.name, size: a.size, src: a.src || null, media: a.media || null, mime: a.mime || null } }, extra));
+      var type = a.kind === 'image' ? 'image' : a.kind === 'video' ? 'video' : 'file';
+      out.push(Object.assign({ type: type, from: 'staff', authorId: me(), text: '', at: nowIso(),
+        attachment: { kind: type, name: a.name, size: a.size, src: a.src || null, media: a.media || null, mime: a.mime || null, poster: a.poster || null, duration: a.duration || null } }, extra));
     });
     if (payload.text && payload.text.trim()) {
       out.push(Object.assign({ type: 'text', from: 'staff', authorId: me(), text: payload.text.trim(), at: nowIso() }, extra));
@@ -461,7 +462,7 @@
     saveMessageToNotes: function (id, msgId) {
       var d = findD(id), m = findM(d, msgId); if (!m) return ok(null);
       if ((d.notes || []).some(function (n) { return n.quoteMessageId === msgId; })) return ok({ exists: true });
-      var text = textOf(m) || (m.type === 'voice' ? 'Голосовое сообщение' : m.type === 'video_note' ? 'Видеосообщение' : m.type === 'sticker' ? 'Стикер' : m.type === 'image' ? 'Фото' : '');
+      var text = textOf(m) || (m.type === 'voice' ? 'Голосовое сообщение' : m.type === 'video_note' ? 'Видеосообщение' : m.type === 'video' ? 'Видео' : m.type === 'sticker' ? 'Стикер' : m.type === 'image' ? 'Фото' : '');
       return api.addNote(id, text, msgId);
     },
 
@@ -967,11 +968,12 @@
       });
       return segs;
     },
-    // TODO backend: POST /api/broadcasts { text, channel, recipientIds, groupIds, templateId, attachments, scheduledAt }
+    // TODO backend: POST /api/broadcasts { text, category, channel, recipientIds, groupIds, templateId, attachments, scheduledAt }
     // Сервер отправляет с паузой между получателями (антиспам WhatsApp) и присылает статусы доставки.
     createBroadcast: function (data) {
       return api.resolveRecipients(data.direction, data.contactIds, data.groupIds).then(function (r) {
-        var b = { id: N.uid('bc'), direction: data.direction, title: data.title || (data.text || '').slice(0, 48), text: data.text, templateId: data.templateId || null,
+        var b = { id: N.uid('bc'), direction: data.direction, title: data.title || (data.text || '').slice(0, 48), text: data.text,
+          category: data.category || '', templateId: data.templateId || null,
           channel: data.channel || 'auto', attachments: data.attachments || [], contactIds: data.contactIds || [], groupIds: data.groupIds || [],
           recipientIds: r.recipients.map(function (x) { return x.id; }), skipped: r.skipped, createdAt: nowIso(), createdBy: me(),
           scheduledAt: data.scheduledAt || null, status: data.scheduledAt ? 'scheduled' : 'sending', sentIds: [] };
@@ -986,6 +988,138 @@
       var b = S().broadcasts.find(function (x) { return x.id === id; });
       if (b && b.status === 'scheduled') { b.status = 'cancelled'; commit('broadcasts', id); }
       return ok(b);
+    },
+    // TODO backend: DELETE /api/broadcasts/:id
+    deleteBroadcast: function (id) {
+      var before = S().broadcasts.length;
+      S().broadcasts = S().broadcasts.filter(function (x) { return x.id !== id; });
+      if (S().broadcasts.length !== before) commit('broadcasts', id);
+      return ok(S().broadcasts.length !== before);
+    },
+    // TODO backend: DELETE /api/broadcasts?direction=
+    clearBroadcasts: function (direction) {
+      var removed = 0;
+      S().broadcasts = S().broadcasts.filter(function (x) {
+        if (x.direction === direction) { removed++; return false; }
+        return true;
+      });
+      if (removed) commit('broadcasts');
+      return ok(removed);
+    },
+
+    /* ===== Шаблонные рассылки (встроенные + пользовательские) ===== */
+    // TODO backend: GET /api/broadcast-templates?direction=
+    listBroadcastTemplates: function (direction) {
+      S().broadcastTemplates = S().broadcastTemplates || [];
+      var custom = S().broadcastTemplates.filter(function (t) { return !t.direction || t.direction === direction; });
+      return ok(custom.concat(N.data.broadcastTemplates || []));
+    },
+    // TODO backend: POST /api/broadcast-templates { direction, name, category, text, channel }
+    addBroadcastTemplate: function (data) {
+      S().broadcastTemplates = S().broadcastTemplates || [];
+      var t = {
+        id: N.uid('btpl'), direction: data.direction || null, builtin: false,
+        name: String(data.name || '').trim().slice(0, 80) || 'Новый шаблон',
+        category: data.category || 'study',
+        text: String(data.text || '').trim(),
+        channel: data.channel || 'auto',
+        createdAt: nowIso(), createdBy: me()
+      };
+      S().broadcastTemplates.unshift(t);
+      commit('broadcasts');
+      return ok(t);
+    },
+    // TODO backend: PATCH /api/broadcast-templates/:id
+    updateBroadcastTemplate: function (id, patch) {
+      S().broadcastTemplates = S().broadcastTemplates || [];
+      var t = S().broadcastTemplates.find(function (x) { return x.id === id; });
+      if (!t) return ok(null);
+      ['name', 'category', 'text', 'channel'].forEach(function (k) {
+        if (k in patch) t[k] = typeof patch[k] === 'string' ? patch[k].trim() : patch[k];
+      });
+      t.updatedAt = nowIso();
+      commit('broadcasts');
+      return ok(t);
+    },
+    // TODO backend: DELETE /api/broadcast-templates/:id
+    deleteBroadcastTemplate: function (id) {
+      S().broadcastTemplates = S().broadcastTemplates || [];
+      var before = S().broadcastTemplates.length;
+      S().broadcastTemplates = S().broadcastTemplates.filter(function (x) { return x.id !== id; });
+      if (S().broadcastTemplates.length !== before) commit('broadcasts');
+      return ok(S().broadcastTemplates.length !== before);
+    },
+
+    /* ===== Черновики рассылок и избранное ===== */
+    // TODO backend: GET /api/broadcast-drafts?direction=
+    listBroadcastDrafts: function (direction) {
+      S().broadcastDrafts = S().broadcastDrafts || [];
+      var list = S().broadcastDrafts.filter(function (d) { return d.direction === direction; });
+      list.sort(function (a, b) {
+        if (!!a.favorite !== !!b.favorite) return a.favorite ? -1 : 1;
+        return new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt);
+      });
+      return ok(list);
+    },
+    // TODO backend: PUT /api/broadcast-drafts/:id | POST /api/broadcast-drafts
+    saveBroadcastDraft: function (data) {
+      S().broadcastDrafts = S().broadcastDrafts || [];
+      var d = data.id ? S().broadcastDrafts.find(function (x) { return x.id === data.id; }) : null;
+      var autoTitle = String(data.title || '').trim() || String(data.text || '').trim().split('\n')[0].slice(0, 52) || 'Черновик рассылки';
+      if (d) {
+        d.title = autoTitle;
+        d.category = data.category || '';
+        d.text = data.text || '';
+        d.templateId = data.templateId || '';
+        d.channel = data.channel || 'auto';
+        d.contactIds = (data.contactIds || []).slice();
+        d.groupIds = (data.groupIds || []).slice();
+        d.when = data.when || 'now';
+        d.at = data.at || null;
+        if ('favorite' in data) d.favorite = !!data.favorite;
+        d.updatedAt = nowIso();
+      } else {
+        d = {
+          id: N.uid('bdr'), direction: data.direction, title: autoTitle,
+          category: data.category || '', text: data.text || '', templateId: data.templateId || '',
+          channel: data.channel || 'auto', contactIds: (data.contactIds || []).slice(), groupIds: (data.groupIds || []).slice(),
+          when: data.when || 'now', at: data.at || null, favorite: !!data.favorite,
+          createdAt: nowIso(), updatedAt: nowIso(), createdBy: me()
+        };
+        S().broadcastDrafts.unshift(d);
+      }
+      commit('broadcasts');
+      return ok(d);
+    },
+    // TODO backend: POST /api/broadcast-drafts/:id/favorite
+    toggleFavBroadcastDraft: function (id) {
+      S().broadcastDrafts = S().broadcastDrafts || [];
+      var d = S().broadcastDrafts.find(function (x) { return x.id === id; });
+      if (!d) return ok(null);
+      d.favorite = !d.favorite;
+      d.updatedAt = nowIso();
+      commit('broadcasts');
+      return ok(d);
+    },
+    // TODO backend: DELETE /api/broadcast-drafts/:id
+    deleteBroadcastDraft: function (id) {
+      S().broadcastDrafts = S().broadcastDrafts || [];
+      var before = S().broadcastDrafts.length;
+      S().broadcastDrafts = S().broadcastDrafts.filter(function (x) { return x.id !== id; });
+      if (S().broadcastDrafts.length !== before) commit('broadcasts');
+      return ok(S().broadcastDrafts.length !== before);
+    },
+    // TODO backend: DELETE /api/broadcast-drafts?direction=
+    clearBroadcastDrafts: function (direction, keepFavorites) {
+      S().broadcastDrafts = S().broadcastDrafts || [];
+      var removed = 0;
+      S().broadcastDrafts = S().broadcastDrafts.filter(function (x) {
+        if (x.direction !== direction) return true;
+        if (keepFavorites && x.favorite) return true;
+        removed++; return false;
+      });
+      if (removed) commit('broadcasts');
+      return ok(removed);
     },
 
     /* ===== Стикеры ===== */
@@ -1121,7 +1255,8 @@
       else if (ev.kind === 'video_note') { m.type = 'video_note'; m.transcript = null; m.attachment = { kind: 'video_note', duration: dur, media: mediaKey, poster: ev.poster || null, transcriptText: null }; }
       else if (ev.kind === 'sticker') { m.type = 'sticker'; m.attachment = { kind: 'sticker', src: mediaKey, stickerId: null }; }
       else if (ev.kind === 'image') { m.type = 'image'; m.attachment = { kind: 'image', name: 'фото.jpg', size: 0, src: mediaKey }; }
-      else if (ev.kind === 'video' || ev.kind === 'file') { m.type = 'file'; m.attachment = { kind: 'file', name: ev.fileName || (ev.kind === 'video' ? 'видео.mp4' : 'файл'), size: ev.size || 0, src: mediaKey, media: mediaKey }; }
+      else if (ev.kind === 'video') { m.type = 'video'; m.attachment = { kind: 'video', name: ev.fileName || 'видео.mp4', size: ev.size || 0, src: null, media: mediaKey, mime: ev.mime || 'video/mp4', poster: ev.poster || null, duration: ev.seconds || null }; }
+      else if (ev.kind === 'file') { m.type = 'file'; m.attachment = { kind: 'file', name: ev.fileName || 'файл', size: ev.size || 0, src: mediaKey, media: mediaKey }; }
       else m.type = 'text';
       if (ev.fromMe) {
         // написано с телефона — показываем как исходящее

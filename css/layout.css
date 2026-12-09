@@ -22,8 +22,9 @@ body.app-page:not(.is-ready) .app{visibility:hidden}
 /* ---------- колонки ---------- */
 .sidebar{grid-area:side;min-height:0;min-width:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:relative}
 .sidebar__view{display:flex;flex-direction:column;min-height:0;flex:1}
-.main{grid-area:main;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative;background:var(--grad-app)}
-.main__view{display:flex;flex-direction:column;min-height:0;flex:1;position:relative}
+.main{grid-area:main;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative;background:var(--grad-app);overflow:hidden;overflow:clip}
+.main__view{display:flex;flex-direction:column;min-height:0;min-width:0;flex:1;position:relative;overflow:hidden;overflow:clip}
+.main__view.module-view{overflow:auto;overflow-x:hidden}
 .contact-panel{grid-area:panel;width:var(--panel-w,300px);min-height:0;position:relative;background:var(--surface);border-left:1px solid var(--border);display:none;flex-direction:column}
 .app.panel-open .contact-panel{display:flex}
 .panel-backdrop{display:none}
@@ -63,7 +64,7 @@ body.app-page:not(.is-ready) .app{visibility:hidden}
   .app{gap:var(--island-gap);padding:var(--island-gap);box-sizing:border-box;grid-template-rows:56px minmax(0,1fr)}
   .topbar{border:0;border-radius:var(--island-r)}
   .sidebar{border:0;border-radius:var(--island-r)}
-  .main{border-radius:var(--island-r);overflow:hidden}
+  .main{border-radius:var(--island-r);overflow:hidden;overflow:clip}
   .contact-panel{border:0;border-radius:var(--island-r)}
   .sidebar > :first-child,.contact-panel > :first-child{border-top-left-radius:var(--island-r);border-top-right-radius:var(--island-r)}
 }

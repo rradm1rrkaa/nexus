@@ -4,7 +4,7 @@
    TODO backend: POST /api/media (multipart) → { url }; тогда ключ заменяется на URL файла. */
 (function (N) {
   'use strict';
-  var DB = 'nexus-media', STORE = 'blobs', dbp = null, urls = {};
+  var DB = 'nexus-media', STORE = 'blobs', dbp = null, urls = {}, blobs = {};
 
   function db() {
     if (dbp) return dbp;
@@ -21,6 +21,7 @@
   /** Сохранить Blob, вернуть ключ "idb:<id>" (или null, если IndexedDB недоступна). */
   function put(blob) {
     var id = N.uid('med'), key = 'idb:' + id;
+    blobs[key] = blob;
     urls[key] = URL.createObjectURL(blob);
     return db().then(function (d) {
       return new Promise(function (resolve) {
@@ -41,6 +42,20 @@
       return new Promise(function (resolve) {
         var g = d.transaction(STORE).objectStore(STORE).get(key.slice(4));
         g.onsuccess = function () { if (g.result) { urls[key] = URL.createObjectURL(g.result); resolve(urls[key]); } else resolve(null); };
+        g.onerror = function () { resolve(null); };
+      });
+    }).catch(function () { return null; });
+  }
+
+  /** Получить исходный Blob по ключу (для предпросмотра текстовых файлов и скачивания). */
+  function getBlob(key) {
+    if (!key) return Promise.resolve(null);
+    if (blobs[key]) return Promise.resolve(blobs[key]);
+    if (key.indexOf('idb:') !== 0) return Promise.resolve(null);
+    return db().then(function (d) {
+      return new Promise(function (resolve) {
+        var g = d.transaction(STORE).objectStore(STORE).get(key.slice(4));
+        g.onsuccess = function () { if (g.result) { blobs[key] = g.result; resolve(g.result); } else resolve(null); };
         g.onerror = function () { resolve(null); };
       });
     }).catch(function () { return null; });
@@ -158,5 +173,5 @@
     });
   }
 
-  N.media = { put: put, url: url, hydrate: hydrate, canRecord: canRecord, start: start, speechSupported: speechSupported };
+  N.media = { put: put, url: url, getBlob: getBlob, hydrate: hydrate, canRecord: canRecord, start: start, speechSupported: speechSupported };
 })(window.Nexus);

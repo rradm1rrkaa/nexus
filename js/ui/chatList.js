@@ -110,6 +110,7 @@
     var m = d.last; if (!m) return { cls: '', html: '' };
     var icon = '', text = m.text || '';
     if (m.type === 'image') { icon = 'image'; text = m.text || 'Фото'; }
+    else if (m.type === 'video') { icon = 'video'; text = m.text || ('Видео' + (m.attachment && m.attachment.duration ? ' ' + N.fmtDuration(m.attachment.duration) : '')); }
     else if (m.type === 'file') { icon = 'file'; text = 'Файл: ' + (m.attachment && m.attachment.name); }
     else if (m.type === 'voice') { icon = 'mic'; text = 'Голосовое ' + N.fmtDuration(m.attachment.duration) + (m.transcript ? ' · ' + m.transcript : ''); }
     else if (m.type === 'video_note') { icon = 'circleVideo'; text = 'Видеосообщение ' + N.fmtDuration(m.attachment.duration); }
@@ -188,10 +189,18 @@
       renderTabs(res[1]);
       N.app.setRailBadge(res[1].unread);
       if (!list.length) {
-        var filtered = N.ui.filters.count() || ui.onlyAwaiting || (N.app.query || '').trim() || (ui.listTab && ui.listTab !== 'all');
+        var q = (N.app.query || '').trim();
+        var hasFilters = !!(N.ui.filters.count() || ui.onlyAwaiting || (ui.listTab && ui.listTab !== 'all'));
+        if (q) {
+          listEl.innerHTML = '<div class="search-empty-card" role="status">' + N.illustrations.notFound +
+            '<h3>Ничего не найдено</h3>' +
+            '<p>По запросу «' + N.esc(q) + '» совпадений нет. Попробуйте имя, номер в любом формате или слово из переписки</p>' +
+            '<button type="button" class="btn btn--soft btn--sm" data-action="reset-filters">' + (hasFilters ? 'Сбросить поиск и фильтры' : 'Сбросить поиск') + '</button></div>';
+          return;
+        }
         listEl.innerHTML = '<div class="empty-state empty-state--list">' + N.illustrations.notFound +
-          '<h3>' + (filtered ? 'Нет диалогов по выбранным фильтрам' : 'Диалогов пока нет') + '</h3>' +
-          (filtered ? '<button type="button" class="btn btn--soft" data-action="reset-filters">Сбросить фильтры</button>' : '') + '</div>';
+          '<h3>' + (hasFilters ? 'Нет диалогов по выбранным фильтрам' : 'Диалогов пока нет') + '</h3>' +
+          (hasFilters ? '<button type="button" class="btn btn--soft" data-action="reset-filters">Сбросить фильтры</button>' : '') + '</div>';
         return;
       }
       var pinned = list.filter(function (d) { return d.pinned; });

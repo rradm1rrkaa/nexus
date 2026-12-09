@@ -1,22 +1,27 @@
-/* Nexus — композер в духе Telegram: Tools (быстрые ответы, таймер, заметка), скрепка в поле, эмодзи,
-   и одна круглая кнопка справа, которая меняется по ситуации:
-   пусто — микрофон (ПКМ / удержание — переключить на кружок и обратно), есть текст — «Отправить»
+/* Nexus — композер в духе Telegram: единая кнопка Tools в основном поле ввода (быстрые ответы, таймер, заметка),
+   скрепка в поле, эмодзи, и одна круглая кнопка справа, которая меняется по ситуации:
+   пусто — микрофон (ПКМ / удержание — меню, 2× ПКМ — сразу кружок), есть текст — «Отправить»
    (ПКМ / удержание — запланировать), режим заметки — «Закрепить». Черновики, ответ с цитатой. */
 (function (N) {
   'use strict';
   var slot = null, d = null, ta = null, el = null, fileInput = null;
   var state = { mode: 'text', replyTo: null, attachments: [] };
   var attachmentsByDialog = {}, viaByDialog = {};
-  var lpTimer = null, lpFired = false;
-  var REC_KEY = 'nexus:recMode';
-  function recMode() { try { return localStorage.getItem(REC_KEY) === 'circle' ? 'circle' : 'voice'; } catch (e) { return 'voice'; } }
-  function setRecMode(m) { try { localStorage.setItem(REC_KEY, m); } catch (e) { /* ignore */ } updateAction(); }
+  var lpTimer = null, lpFired = false, lastActRmb = 0;
+  var curRecMode = 'voice';
+  function recMode() { return curRecMode; }
+  function setRecMode(m) { curRecMode = m === 'circle' ? 'circle' : 'voice'; updateAction(); }
   var qr = { list: [], filter: '', edit: false, adding: false, editingId: null, slash: false, active: 0, handle: null };
-  var saveDraftDebounced = N.debounce(function (id, text) { N.api.saveDraft(id, text); }, 300);
+  var draftTimer = null, lastSendAt = 0;
+  function saveDraftDebounced(id, text) {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () { N.api.saveDraft(id, text); }, 300);
+  }
 
   /* ---------- жизненный цикл ---------- */
   function mount(s, dialog) {
     slot = s; d = dialog;
+    curRecMode = 'voice'; lastActRmb = 0;
     state = { mode: 'text', replyTo: null, attachments: attachmentsByDialog[d.id] || (attachmentsByDialog[d.id] = []), via: viaByDialog[d.id] || d.channel };
     render();
   }
@@ -51,10 +56,10 @@
       ' <div class="composer__inner">' +
       '  <div class="composer__bars" id="composerBars"></div>' +
       '  <div class="composer__row">' +
-      '   <button type="button" class="tools-btn" data-action="tools" aria-label="Инструменты" aria-haspopup="menu" aria-expanded="false" data-tip="Инструменты">' + N.icon('wrench', 20) + '</button>' +
       '   <div class="composer__field">' +
       '     <span class="composer__lock" aria-hidden="true">' + N.icon('lock', 18) + '</span>' +
-      '     <button type="button" class="icon-btn icon-btn--xs composer__attach" data-action="attach" aria-label="Прикрепить файл или фото" data-tip="Файл или фото · Ctrl+V, перетаскивание">' + N.icon('paperclip', 20) + '</button>' +
+      '     <button type="button" class="icon-btn icon-btn--xs composer__tools-btn" data-action="tools" aria-label="Инструменты" aria-haspopup="menu" aria-expanded="false" data-tip="Инструменты" data-tip-pos="top-start">' + N.icon('wrench', 19) + '</button>' +
+      '     <button type="button" class="icon-btn icon-btn--xs composer__attach" data-action="attach" aria-label="Прикрепить файл или фото" data-tip="Файл, фото или видео · Ctrl+V, перетаскивание" data-tip-pos="top-start">' + N.icon('paperclip', 20) + '</button>' +
       '     <button type="button" class="via-btn" data-action="via" aria-haspopup="menu" aria-expanded="false"></button>' +
       '     <label class="sr-only" for="composerInput">Сообщение</label>' +
       '     <textarea id="composerInput" rows="1" placeholder="Сообщение"></textarea>' +
@@ -85,24 +90,39 @@
     ta.addEventListener('paste', onPaste);
     fileInput.addEventListener('change', function () { addFiles(fileInput.files); fileInput.value = ''; });
 
-    // ПКМ или удержание (на сенсорном экране) на круглой кнопке — второй вариант: кружок / запланировать
+    // На круглой кнопке: по умолчанию всегда микрофон; 1× ПКМ — меню отправки (запланировать / канал ответа); 2× ПКМ — переключить иконку микрофон ↔ видеокружок
     var act = N.$('#actBtn', slot);
     act.addEventListener('pointerdown', function (e) {
       if (e.button !== 0 || e.pointerType === 'mouse') return;
       lpFired = false; clearTimeout(lpTimer);
-      lpTimer = setTimeout(function () { lpFired = true; openActMenu(act); }, 450);
+      lpTimer = setTimeout(function () { if (actState() !== 'note') { lpFired = true; openActMenu(act); } }, 450);
     });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { act.addEventListener(ev, function () { clearTimeout(lpTimer); }); });
-    act.addEventListener('contextmenu', function (e) { e.preventDefault(); clearTimeout(lpTimer); openActMenu(act); });
+    act.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      clearTimeout(lpTimer);
+      if (!d || d.status === 'closed') return;
+      var st = actState();
+      if (st === 'note') return;
+      var now = Date.now();
+      if (st !== 'send' && now - lastActRmb < 450) {
+        lastActRmb = 0;
+        N.popover.close();
+        setRecMode(st === 'voice' ? 'circle' : 'voice');
+        return;
+      }
+      lastActRmb = now;
+      openActMenu(act);
+    });
     updateAction();
   }
 
   /** Состояние круглой кнопки: заметка → закрепить, есть текст/вложение → отправить, иначе голосовое или кружок. */
   function actState() { return state.mode === 'note' ? 'note' : hasContent() ? 'send' : recMode(); }
   var ACT = {
-    voice: ['Записать голосовое', 'Голосовое · правый клик — кружок'],
-    circle: ['Записать кружок', 'Кружок · правый клик — голосовое'],
-    send: ['Отправить', 'Отправить · правый клик — запланировать'],
+    voice: ['Записать голосовое', 'Голосовое · ПКМ — меню · 2× ПКМ — видеокружок'],
+    circle: ['Записать кружок', 'Кружок · ПКМ — меню · 2× ПКМ — микрофон'],
+    send: ['Отправить', 'Отправить · ПКМ — запланировать и канал'],
     note: ['Закрепить заметку', 'Закрепить заметку']
   };
   function updateAction() {
@@ -116,25 +136,14 @@
   function openActMenu(anchor) {
     var st = actState();
     if (st === 'note' || (d && d.status === 'closed')) return;
-    if (st === 'send') {
-      N.popover.open(anchor, {
-        html: '<div class="menu" role="menu">' + N.ui.mi('schedule', 'clock', 'Запланировать сообщение', { hint: 'Отправится автоматически', chevron: true }) + '</div>',
-        placement: 'top-end', role: 'menu', label: 'Варианты отправки',
-        onAction: function (action, t, e, h) {
-          if (action === 'schedule') { h.setContent(scheduleHtml()); return; }
-          var at = pickSchedule(action, t, h);
-          if (at) { h.close(); schedule(at.toISOString()); }
-        }
-      });
-      return;
-    }
-    var other = st === 'voice' ? 'circle' : 'voice';
     N.popover.open(anchor, {
-      html: '<div class="menu" role="menu">' + (other === 'circle'
-        ? N.ui.mi('rec-switch', 'circleVideo', 'Видеосообщение (кружок)', { hint: 'Кнопка станет камерой · до 60 секунд' })
-        : N.ui.mi('rec-switch', 'mic', 'Голосовое сообщение', { hint: 'Кнопка станет микрофоном' })) + '</div>',
-      placement: 'top-end', role: 'menu', label: 'Голосовое или кружок',
-      onAction: function (action, t, e, h) { h.close(); setRecMode(other); }
+      html: '<div class="menu" role="menu">' + N.ui.mi('schedule', 'clock', 'Запланировать сообщение', { hint: 'Отправится автоматически', chevron: true }) + '</div>',
+      placement: 'top-end', role: 'menu', label: 'Варианты отправки',
+      onAction: function (action, t, e, h) {
+        if (action === 'schedule') { h.setContent(scheduleHtml()); return; }
+        var at = pickSchedule(action, t, h);
+        if (at) { h.close(); schedule(at.toISOString()); }
+      }
     });
   }
   function onAct() {
@@ -171,16 +180,32 @@
     }
     if (state.attachments.length) {
       html += '<div class="attach-strip" aria-label="Вложения">' + state.attachments.map(function (a) {
-        var inner = a.kind === 'image' && a.src ? '<img src="' + N.esc(a.src) + '" alt="">' : N.icon(a.kind === 'video' ? 'video' : a.kind === 'image' ? 'image' : 'file', 22);
-        return '<div class="attach-item" title="' + N.esc(a.name + ' · ' + N.fmtSize(a.size)) + '">' + inner +
-          (a.kind !== 'image' ? '<span class="attach-item__name">' + N.esc(a.name) + '</span>' : '') +
+        var inner = a.kind === 'image' && a.src ? '<img src="' + N.esc(a.src) + '" alt="">'
+          : a.kind === 'video' && a.poster ? '<img src="' + N.esc(a.poster) + '" alt=""><span class="attach-item__play" aria-hidden="true">' + N.icon('play', 14) + '</span>'
+          : N.icon(a.kind === 'video' ? 'video' : a.kind === 'image' ? 'image' : 'file', 22);
+        var label = a.kind === 'video' && a.duration ? N.fmtDuration(a.duration) : a.name;
+        return '<div class="attach-item' + (a.kind === 'video' ? ' attach-item--video' : '') + '" data-action="attach-preview" data-id="' + a.id + '" title="Предпросмотр: ' + N.esc(a.name + ' · ' + N.fmtSize(a.size)) + '">' + inner +
+          (a.kind !== 'image' ? '<span class="attach-item__name">' + N.esc(label) + '</span>' : '') +
           '<button type="button" class="attach-item__x" data-action="attach-remove" data-id="' + a.id + '" aria-label="Убрать ' + N.esc(a.name) + '">' + N.icon('x', 12) + '</button></div>';
       }).join('') + '</div>';
     }
     bars.innerHTML = html;
     paintVia();
+    paintTools();
     var cEl = slot && N.$('.composer', slot); if (cEl) cEl.classList.toggle('has-text', hasContent());
     updateAction();
+  }
+
+  function paintTools() {
+    if (!slot || !d) return;
+    var btn = N.$('[data-action="tools"]', slot);
+    if (!btn) return;
+    var note = state.mode === 'note';
+    var hasT = !!d.replyTimer;
+    var over = hasT && new Date(d.replyTimer.dueAt).getTime() <= Date.now();
+    btn.classList.toggle('is-active', note || hasT);
+    btn.classList.toggle('is-overdue', over);
+    btn.setAttribute('data-tip', note ? 'Инструменты · режим заметки' : hasT ? 'Инструменты · таймер до ' + N.fmtWhen(d.replyTimer.dueAt) : 'Инструменты');
   }
 
   /* ---------- канал ответа: WhatsApp / Telegram / внутри Nexus ---------- */
@@ -273,9 +298,14 @@
 
   function autosize() {
     if (!ta) return;
-    ta.style.height = 'auto';
-    ta.style.height = Math.min(ta.scrollHeight, 142) + 'px';
-    ta.style.overflowY = ta.scrollHeight > 142 ? 'auto' : 'hidden';
+    if (!ta.value) {
+      ta.style.height = '';
+      ta.style.overflowY = 'hidden';
+    } else {
+      ta.style.height = 'auto';
+      ta.style.height = Math.min(ta.scrollHeight, 142) + 'px';
+      ta.style.overflowY = ta.scrollHeight > 142 ? 'auto' : 'hidden';
+    }
     // на телефоне, как в Telegram: без текста — микрофон, с текстом — кнопка «Отправить»
     var c = slot && N.$('.composer', slot); if (c) c.classList.toggle('has-text', hasContent());
     updateAction();
@@ -283,6 +313,11 @@
 
   /* ---------- ввод ---------- */
   function onInput() {
+    if (Date.now() - lastSendAt < 150 && (ta.value === '\n' || ta.value === '\r\n')) {
+      ta.value = '';
+      autosize();
+      return;
+    }
     autosize();
     saveDraftDebounced(d.id, ta.value);
     var v = ta.value;
@@ -307,7 +342,7 @@
       var list = filteredQr();
       if (list.length) { e.preventDefault(); insertQr(list[Math.min(qr.active, list.length - 1)].text); return; }
     }
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); return; }
+    if ((e.key === 'Enter' || e.keyCode === 13) && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.stopPropagation(); send(); return; }
     if (e.key === 'Escape') {
       if (state.mode === 'note') { e.preventDefault(); setMode('text'); }
       else if (state.replyTo) { e.preventDefault(); state.replyTo = null; renderBars(); }
@@ -336,57 +371,116 @@
     img.src = url;
   }
 
+  function readVideo(file, att) {
+    var url = URL.createObjectURL(file);
+    var v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'metadata';
+    var done = false;
+    function finish() {
+      if (done) return; done = true;
+      URL.revokeObjectURL(url);
+      renderBars();
+    }
+    v.onloadedmetadata = function () {
+      if (isFinite(v.duration) && v.duration > 0) att.duration = Math.max(1, Math.round(v.duration));
+      try { v.currentTime = Math.min(0.5, (v.duration || 1) / 3); } catch (e) { finish(); }
+    };
+    v.onseeked = function () {
+      try {
+        var vw = v.videoWidth || 320, vh = v.videoHeight || 180;
+        var k = Math.min(1, 640 / Math.max(vw, vh));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(vw * k)); c.height = Math.max(1, Math.round(vh * k));
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        att.poster = c.toDataURL('image/jpeg', 0.78);
+      } catch (e) { /* без постера */ }
+      finish();
+    };
+    v.onerror = finish;
+    setTimeout(finish, 3000);
+    v.src = url;
+  }
+
   function addFiles(fileList) {
     if (!d) return;
     Array.prototype.forEach.call(fileList || [], function (f) {
-      var kind = f.type.indexOf('image/') === 0 ? 'image' : f.type.indexOf('video/') === 0 ? 'video' : 'file';
-      var att = { id: N.uid('att'), name: f.name || (kind === 'image' ? 'screenshot.png' : 'file'), size: f.size, kind: kind, src: null, mime: f.type || null, media: null };
+      var kind = f.type.indexOf('image/') === 0 ? 'image'
+        : (f.type.indexOf('video/') === 0 || /\.(mp4|webm|mov|m4v|ogv)$/i.test(f.name || '')) ? 'video' : 'file';
+      var att = { id: N.uid('att'), name: f.name || (kind === 'image' ? 'screenshot.png' : kind === 'video' ? 'video.mp4' : 'file'),
+        size: f.size, kind: kind, src: null, poster: null, duration: null, mime: f.type || (kind === 'video' ? 'video/mp4' : null), media: null, _file: f };
       state.attachments.push(att);
       if (kind === 'image') readImage(f, att);
-      else N.media.put(f).then(function (key) { att.media = key; }, function () { /* без IndexedDB файл уйдёт только как запись */ });
+      else {
+        if (kind === 'video') readVideo(f, att);
+        att._ready = N.media.put(f).then(function (key) { att.media = key; }, function () { /* без IndexedDB файл уйдёт только как запись */ });
+      }
     });
     renderBars();
     if (ta) ta.focus();
+  }
+
+  function snapshotAttachments() {
+    var pending = state.attachments.map(function (a) { return a._ready; }).filter(Boolean);
+    var copy = function () {
+      return state.attachments.map(function (a) {
+        var o = Object.assign({}, a); delete o._ready; delete o._file; return N.clone(o);
+      });
+    };
+    return pending.length ? Promise.all(pending).then(copy) : Promise.resolve(copy());
   }
 
   /* ---------- отправка ---------- */
   function hasContent() { return !!(ta && (ta.value.trim() || state.attachments.length)); }
 
   function clearAfterSend() {
+    clearTimeout(draftTimer);
+    lastSendAt = Date.now();
     ta.value = ''; autosize();
     state.attachments.length = 0;
     state.replyTo = null;
     renderBars();
-    ta.focus();
+    ta.focus({ preventScroll: true });
   }
 
   function send() {
     if (!ta || !d || d.status === 'closed') return;
     if (state.mode === 'note') {
-      if (!ta.value.trim()) { ta.focus(); return; }
+      if (!ta.value.trim()) { ta.focus({ preventScroll: true }); return; }
       var text = ta.value;
+      clearTimeout(draftTimer);
+      lastSendAt = Date.now();
       N.api.addNote(d.id, text).then(function () { N.toast.info('Заметка закреплена', 'pin'); });
       ta.value = ''; autosize(); N.api.saveDraft(d.id, '');
-      setMode('text'); ta.focus();
+      setMode('text'); ta.focus({ preventScroll: true });
       return;
     }
-    if (!hasContent()) { ta.focus(); return; }
-    var payload = { text: ta.value, attachments: N.clone(state.attachments), replyTo: state.replyTo, via: state.via };
-    clearAfterSend();
-    N.api.sendMessage(d.id, payload);
+    if (!hasContent()) { ta.focus({ preventScroll: true }); return; }
+    var dialogId = d.id, txt = ta.value, replyTo = state.replyTo, via = state.via;
+    var hasPending = state.attachments.some(function (a) { return !!a._ready; });
+    if (!hasPending) {
+      var atts = state.attachments.map(function (a) { var o = Object.assign({}, a); delete o._ready; delete o._file; return N.clone(o); });
+      clearAfterSend();
+      N.api.sendMessage(dialogId, { text: txt, attachments: atts, replyTo: replyTo, via: via });
+      return;
+    }
+    snapshotAttachments().then(function (atts) {
+      clearAfterSend();
+      N.api.sendMessage(dialogId, { text: txt, attachments: atts, replyTo: replyTo, via: via });
+    });
   }
 
   function schedule(at) {
     if (!hasContent()) { N.toast.info('Сначала напишите сообщение', 'info'); if (ta) ta.focus(); return; }
-    var payload = { text: ta.value, attachments: N.clone(state.attachments), replyTo: state.replyTo, via: state.via };
-    clearAfterSend();
-    N.api.scheduleMessage(d.id, payload, at).then(function () {
-      N.toast.show({ icon: 'clock', title: 'Сообщение запланировано', text: 'Будет отправлено ' + N.fmtWhen(at) });
+    var dialogId = d.id, txt = ta.value, replyTo = state.replyTo, via = state.via;
+    snapshotAttachments().then(function (atts) {
+      clearAfterSend();
+      N.api.scheduleMessage(dialogId, { text: txt, attachments: atts, replyTo: replyTo, via: via }, at).then(function () {
+        N.toast.show({ icon: 'clock', title: 'Сообщение запланировано', text: 'Будет отправлено ' + N.fmtWhen(at) });
+      });
     });
   }
 
   /* ---------- поповер Tools ---------- */
-  // ДОПУЩЕНИЕ: «Заметка к чату» вынесена в Tools, раз ряд иконок композера убран.
   function openTools(anchor) {
     var note = state.mode === 'note';
     var html = '<div class="menu menu--tools" role="menu">' +
@@ -398,11 +492,7 @@
       html: html, role: 'menu', placement: 'top-start', label: 'Инструменты',
       onAction: function (action, t, e, h) {
         h.close();
-        if (action === 'attach') fileInput.click();
-        else if (action === 'voice') recordVoice();
-        else if (action === 'circle') recordCircle();
-        else if (action === 'stickers') openPicker(N.$('.composer__emoji', slot));
-        else if (action === 'quick') openQuickReplies(anchor, false);
+        if (action === 'quick') openQuickReplies(anchor, false);
         else if (action === 'timer') openTimer(anchor);
         else if (action === 'note') { setMode(note ? 'text' : 'note'); ta.focus(); }
       }
@@ -622,6 +712,10 @@
       case 'timer-clear': N.api.setTimer(d.id, null).then(function () { N.toast.info('Таймер снят', 'alarm'); }); break;
       case 'note-off': setMode('text'); ta.focus(); break;
       case 'reply-clear': state.replyTo = null; renderBars(); ta.focus(); break;
+      case 'attach-preview':
+        var ap = state.attachments.find(function (x) { return x.id === a.dataset.id; });
+        if (ap && N.ui.previewFile) N.ui.previewFile(ap);
+        break;
       case 'attach-remove':
         var i = state.attachments.findIndex(function (x) { return x.id === a.dataset.id; });
         if (i !== -1) state.attachments.splice(i, 1);
@@ -632,7 +726,7 @@
   N.ui.composer = {
     mount: mount, unmount: unmount, sync: sync, saveDraft: saveDraft, addFiles: addFiles,
     openSchedulePicker: openSchedulePicker,
-    focus: function () { if (ta) ta.focus(); },
+    focus: function () { if (ta) ta.focus({ preventScroll: true }); },
     /** Вставить готовый текст (поздравление и т. п.) — пользователь сам решает, отправлять ли. */
     insertText: function (text) {
       if (!ta || !d) return;

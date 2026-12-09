@@ -2,7 +2,7 @@
    «Контакты», «Сообщения», «Фильтры», а при пустом поле — «Недавние запросы». */
 (function (N) {
   'use strict';
-  var box, input, panel, clearBtn, kbd, opts;
+  var box, input, panel, clearBtn, opts;
   var items = [], active = -1, reqToken = 0, lastQuery = '';
 
   function isTypingTarget(t) {
@@ -16,16 +16,13 @@
       '<span class="search__ic">' + N.icon('search', 20) + '</span>' +
       '<input id="searchInput" class="search__input" type="text" placeholder="Поиск: имя, номер, сообщение" autocomplete="off" spellcheck="false" ' +
       'role="combobox" aria-expanded="false" aria-controls="searchSuggest" aria-autocomplete="list">' +
-      '<kbd class="search__kbd" aria-hidden="true">Ctrl K</kbd>' +
       '<button type="button" class="icon-btn search__clear" aria-label="Очистить поиск" hidden>' + N.icon('x', 18) + '</button>' +
       '<div class="suggest" id="searchSuggest" role="listbox" aria-label="Подсказки поиска" hidden></div>';
     input = N.$('.search__input', el);
     panel = N.$('.suggest', el);
     clearBtn = N.$('.search__clear', el);
-    kbd = N.$('.search__kbd', el);
 
-    var notify = N.debounce(function (q) { opts.onQuery(q); }, 120);
-    input.addEventListener('input', function () { syncChrome(); notify(input.value); update(); });
+    input.addEventListener('input', function () { syncChrome(); opts.onQuery(input.value); update(); });
     input.addEventListener('focus', update);
     input.addEventListener('blur', function () { setTimeout(hide, 120); });
     input.addEventListener('keydown', onKey);
@@ -40,10 +37,7 @@
     document.addEventListener('focusin', function (e) { if (!box.contains(e.target)) hide(); });
 
     document.addEventListener('keydown', function (e) {
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K' || e.code === 'KeyK')) {
-        if (!document.contains(input) || input.offsetParent === null) return;
-        e.preventDefault(); input.focus(); input.select();
-      } else if (e.key === '/' && !isTypingTarget(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === '/' && !isTypingTarget(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (!document.contains(input) || input.offsetParent === null) return;
         e.preventDefault(); input.focus();
       }
@@ -51,9 +45,7 @@
   }
 
   function syncChrome() {
-    var has = !!input.value;
-    clearBtn.hidden = !has;
-    kbd.hidden = has;
+    clearBtn.hidden = !input.value;
   }
 
   function clear() {
@@ -115,13 +107,13 @@
 
   function render(groups) {
     if (!groups.length) {
-      panel.innerHTML = '<div class="suggest__empty">' + N.illustrations.notFound + '<div>Ничего не найдено</div><div class="suggest__empty-sub">Попробуйте имя, номер в любом формате или слово из переписки</div></div>';
-    } else {
-      panel.innerHTML = groups.map(function (g) {
-        return '<div class="suggest__group" role="group" aria-label="' + N.esc(g.title) + '"><div class="suggest__group-title">' + N.esc(g.title) + '</div>' +
-          g.items.map(function (x) { return itemHtml(x.it, x.i); }).join('') + '</div>';
-      }).join('');
+      hide();
+      return;
     }
+    panel.innerHTML = groups.map(function (g) {
+      return '<div class="suggest__group" role="group" aria-label="' + N.esc(g.title) + '"><div class="suggest__group-title">' + N.esc(g.title) + '</div>' +
+        g.items.map(function (x) { return itemHtml(x.it, x.i); }).join('') + '</div>';
+    }).join('');
     active = -1;
     panel.hidden = false;
     input.setAttribute('aria-expanded', 'true');

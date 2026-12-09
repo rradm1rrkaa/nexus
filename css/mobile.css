@@ -7,11 +7,14 @@
    ========================================================================== */
 @media (max-width:640px){
   /* ---------- шапка приложения ---------- */
-  .topbar{height:52px;gap:8px;padding:0 10px}
-  .app{grid-template-rows:52px minmax(0,1fr)}
-  .brand__mark{height:30px;width:26px}
+  .topbar{height:52px;gap:6px;padding:0 8px;max-width:100vw;overflow:hidden}
+  .app{grid-template-rows:52px minmax(0,1fr);max-width:100vw;overflow-x:hidden}
+  .brand{gap:6px;flex:none}
+  .brand__mark{height:28px;width:24px}
   #themeToggleSlot{display:none}
-  .seg{margin:0 auto}
+  #dirSeg.seg{margin:0 auto;max-width:calc(100vw - 92px);overflow-x:auto;scrollbar-width:none;padding:2px}
+  #dirSeg.seg::-webkit-scrollbar{display:none}
+  #dirSeg.seg .seg__btn{height:28px;padding:0 8px;font-size:11px;white-space:nowrap}
 
   /* ---------- список чатов ---------- */
   .side-head{padding:8px 12px 0;gap:8px}
@@ -19,11 +22,11 @@
   .side-tools{gap:8px}
   .awaiting-pill{height:34px}
   .filters-btn{width:34px;height:34px}
-  .new-btn{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:31;width:56px;height:56px;border-radius:50%;box-shadow:var(--shadow-md)}
-  .new-btn .ic{width:24px;height:24px}
+  .new-btn{width:34px;height:34px;border-radius:var(--r-pill);box-shadow:none}
+  .new-btn .ic{width:18px;height:18px}
   .list-tabs{margin:0 -12px;padding:0 12px;overflow-x:auto;scrollbar-width:none}
   .list-tabs::-webkit-scrollbar{display:none}
-  .chat-list{padding:0 0 96px}
+  .chat-list{padding:0 0 24px}
   .chat-row{height:76px;padding:0 14px;gap:12px;border-radius:0}
   .chat-row::after{content:"";position:absolute;left:82px;right:0;bottom:0;height:1px;background:var(--border)}
   .chat-row.is-active{background:transparent}

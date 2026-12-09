@@ -38,6 +38,21 @@
       N.icon('filter', 18) + (n ? '<span class="filters-btn__count">' + n + '</span>' : '') + '</button>';
   }
 
+  /** Обновить существующую кнопку фильтра на месте (не заменяя DOM-узел, чтобы поповер не терял якорь). */
+  function syncButton(btn, f) {
+    if (!btn) return;
+    var n = count(f);
+    btn.classList.toggle('is-active', n > 0);
+    btn.setAttribute('aria-label', 'Фильтры' + (n ? ' (' + n + ')' : ''));
+    var badge = N.$('.filters-btn__count', btn);
+    if (n) {
+      if (!badge) { badge = document.createElement('span'); badge.className = 'filters-btn__count'; btn.appendChild(badge); }
+      badge.textContent = String(n);
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+
   function chips(f) {
     var out = '';
     KINDS.forEach(function (k) {
@@ -58,7 +73,9 @@
     o = o || {};
     function uniq(key) { return contacts.map(function (c) { return c[key]; }).filter(function (x, i, a) { return x != null && x !== '' && a.indexOf(x) === i; }).sort(); }
     function html() {
-      var courses = uniq('course').map(Number).sort(), tracks = uniq('track'), groups = uniq('group');
+      var courses = uniq('course').map(Number).sort(function (a, b) { return a - b; });
+      var tracks = uniq('track');
+      var groups = uniq('group').sort(function (a, b) { return String(a).localeCompare(String(b), 'ru', { numeric: true }); });
       return '<div class="pop-head"><span class="pop-title">Фильтры</span></div>' +
         '<div class="fgroup"><div class="fgroup__label">Курс</div><div class="fgroup__chips">' + courses.map(function (c) { return chip('courses', c, c + ' курс', has(f, 'courses', c)); }).join('') + '</div></div>' +
         '<div class="fgroup"><div class="fgroup__label">Направление</div><div class="fgroup__chips">' + tracks.map(function (t) { return chip('tracks', t, t, has(f, 'tracks', t)); }).join('') + '</div></div>' +
@@ -86,5 +103,5 @@
     return false;
   }
 
-  N.ui.peopleFilter = { empty: empty, count: count, match: match, button: button, chips: chips, open: open, handle: handle };
+  N.ui.peopleFilter = { empty: empty, count: count, match: match, button: button, syncButton: syncButton, chips: chips, open: open, handle: handle };
 })(window.Nexus);

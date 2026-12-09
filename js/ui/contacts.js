@@ -133,8 +133,8 @@
     b.innerHTML = bodyHtml(); paintMeta();
   }
   function paintFilter() {
-    var b = N.$('[data-role="ct-fbtn"]', root), c = N.$('[data-role="ct-chips"]', root);
-    if (b) b.innerHTML = N.ui.peopleFilter.button(pf());
+    var b = N.$('[data-role="ct-fbtn"] .filters-btn', root), c = N.$('[data-role="ct-chips"]', root);
+    if (b) N.ui.peopleFilter.syncButton(b, pf());
     if (c) c.innerHTML = N.ui.peopleFilter.chips(pf());
     paintBody();
   }

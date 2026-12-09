@@ -8,11 +8,20 @@
     var el = c.el;
     var r = c.rect || (c.anchor && c.anchor.getBoundingClientRect());
     if (!r) return;
+    el.style.maxHeight = '';
     var pw = el.offsetWidth, ph = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight, g = 6;
     var parts = (c.placement || 'bottom-start').split('-'), side = parts[0], align = parts[1] || 'start';
-    var top = side === 'top' ? r.top - ph - g : r.bottom + g;
-    if (side === 'bottom' && top + ph > vh - 8 && r.top - ph - g > 8) top = r.top - ph - g;
-    if (side === 'top' && top < 8 && r.bottom + g + ph < vh - 8) top = r.bottom + g;
+    var spaceBelow = vh - r.bottom - g - 8;
+    var spaceAbove = r.top - g - 8;
+    var useTop = side === 'top';
+    if (!useTop && ph > spaceBelow && spaceAbove > spaceBelow) useTop = true;
+    else if (useTop && ph > spaceAbove && spaceBelow > spaceAbove) useTop = false;
+    var avail = useTop ? spaceAbove : spaceBelow;
+    if (avail > 0 && ph > avail) {
+      el.style.maxHeight = Math.max(140, Math.floor(avail)) + 'px';
+      ph = el.offsetHeight;
+    }
+    var top = useTop ? r.top - ph - g : r.bottom + g;
     var left = align === 'end' ? r.right - pw : align === 'center' ? r.left + r.width / 2 - pw / 2 : r.left;
     left = Math.max(8, Math.min(left, vw - pw - 8));
     top = Math.max(8, Math.min(top, vh - ph - 8));
@@ -59,7 +68,8 @@
    * Повторный вызов с тем же якорем закрывает поповер (toggle).
    */
   function open(anchor, opts) {
-    if (current && anchor && current.anchor === anchor && !opts.rect) { close(); return null; }
+    var label = (opts && opts.label) || '';
+    if (current && anchor && current.anchor === anchor && current.label === label && !opts.rect) { close(); return null; }
     close();
     var el = document.createElement('div');
     el.className = 'popover' + (opts.className ? ' ' + opts.className : '');
@@ -68,7 +78,7 @@
     el.innerHTML = opts.html || '';
     document.body.appendChild(el);
 
-    var c = { el: el, anchor: anchor, rect: opts.rect || null, placement: opts.placement, onClose: opts.onClose, onKeydown: opts.onKeydown, restoreFocus: opts.restoreFocus };
+    var c = { el: el, anchor: anchor, label: label, rect: opts.rect || null, placement: opts.placement, onClose: opts.onClose, onKeydown: opts.onKeydown, restoreFocus: opts.restoreFocus };
     var handle = {
       el: el,
       close: function () { if (current === c) close(); },

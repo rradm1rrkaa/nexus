@@ -3,23 +3,40 @@
    ДОПУЩЕНИЕ: блок пробного занятия убран полностью, как просил заказчик. */
 (function (N) {
   'use strict';
-  var root, d = null, editing = false;
+  var root, d = null, editing = false, editingProfile = false;
 
   function mount(el) {
     root = el;
     root.addEventListener('click', onClick);
+    root.addEventListener('input', function (e) {
+      if (!editingProfile) return;
+      var t = e.target, v = t.value, nv = v;
+      if (t.name === 'phone') nv = N.maskPhone(v);
+      else if (t.name === 'email') nv = v.replace(/[^A-Za-z0-9._%+@-]/g, '').slice(0, 254);
+      else if (t.name === 'telegram') nv = v.replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 32);
+      if (nv !== v) t.value = nv;
+    });
     root.addEventListener('change', function (e) {
       if (e.target.name === 'role') {
         var child = N.$('[data-field="child"]', root);
         if (child) child.hidden = e.target.value !== 'parent';
       }
+      if (e.target.name === 'channel') {
+        N.$$('.cp-profile-form .seg-pick__opt', root).forEach(function (l) {
+          var i = l.querySelector('input'); if (i) l.classList.toggle('is-on', i.checked);
+        });
+      }
     });
-    root.addEventListener('submit', function (e) { e.preventDefault(); save(); });
+    root.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (e.target && e.target.dataset.role === 'cp-profile-form') saveProfile(e.target);
+      else save();
+    });
   }
 
-  function show(dialog) { if (!d || d.id !== dialog.id) gTab = 'members'; d = dialog; editing = false; render(); }
-  function refresh(dialog) { if (!dialog || (d && dialog.id !== d.id)) return; d = dialog; if (!editing) render(); }
-  function clear() { d = null; editing = false; if (root) root.innerHTML = ''; }
+  function show(dialog) { if (!d || d.id !== dialog.id) gTab = 'members'; d = dialog; editing = false; editingProfile = false; render(); }
+  function refresh(dialog) { if (!dialog || (d && dialog.id !== d.id)) return; d = dialog; if (!editing && !editingProfile) render(); }
+  function clear() { d = null; editing = false; editingProfile = false; if (root) root.innerHTML = ''; }
 
   function kv(k, v) { return '<dt>' + N.esc(k) + '</dt><dd>' + v + '</dd>'; }
 
@@ -104,7 +121,7 @@
   }
   function chatItems(type) {
     var ms = (d.messages || []).filter(function (m) { return m.status !== 'scheduled'; });
-    if (type === 'media') return ms.filter(function (m) { return m.type === 'image' || m.type === 'video_note'; });
+    if (type === 'media') return ms.filter(function (m) { return m.type === 'image' || m.type === 'video' || m.type === 'video_note'; });
     if (type === 'files') return ms.filter(function (m) { return m.type === 'file'; });
     var out = [];
     ms.forEach(function (m) {
@@ -120,7 +137,7 @@
     if (gTab === 'media') return '<div class="gp-media">' + items.map(function (m) {
       var a = m.attachment || {}, src = m.type === 'image' ? a.src : (a.poster || '');
       return '<button type="button" class="gp-media__it' + (m.type === 'video_note' ? ' is-round' : '') + '" data-action="cp-seg" data-id="' + N.esc(m.id) + '">' +
-        (src ? '<img src="' + N.esc(src) + '" alt="" loading="lazy">' : N.icon(m.type === 'image' ? 'image' : 'circleVideo', 22)) + '</button>';
+        (src ? '<img src="' + N.esc(src) + '" alt="" loading="lazy">' : N.icon(m.type === 'image' ? 'image' : m.type === 'video' ? 'video' : 'circleVideo', 22)) + '</button>';
     }).join('') + '</div>';
     if (gTab === 'files') return '<div class="gp-list">' + items.map(function (m) {
       var a = m.attachment || {}, ext = (a.name || '').split('.').pop().toUpperCase();
@@ -198,19 +215,67 @@
       }).join('') + '</ol></section>';
   }
 
+  function renderProfileEditor() {
+    var dir = N.app.directory, c = d.consent || {};
+    var ch = d.channel || 'whatsapp';
+    root.innerHTML =
+      '<div class="cp-head">' +
+      '  <button type="button" class="icon-btn icon-btn--xs" data-action="cp-profile-cancel" aria-label="Назад к профилю" title="Назад">' + N.icon('chevronLeft', 18) + '</button>' +
+      '  <span class="cp-head__title cp-head__title--grow">Редактор профиля</span>' +
+      '  <button type="button" class="icon-btn" data-action="cp-close" aria-label="Закрыть панель контакта">' + N.icon('x', 20) + '</button>' +
+      '</div>' +
+      '<div class="cp-body">' +
+      ' <form class="cp-profile-form" data-role="cp-profile-form" novalidate>' +
+      '  <div class="cp-edit-sec">' + N.icon('user', 13) + 'Основное</div>' +
+      '  <label class="field" for="cpe_name"><span>ФИО</span><input class="input input--sm" id="cpe_name" name="name" maxlength="100" value="' + N.esc(d.name || '') + '" placeholder="Фамилия Имя Отчество" autocomplete="off"></label>' +
+      '  <label class="field" for="cpe_phone"><span>Телефон</span><input class="input input--sm" id="cpe_phone" name="phone" type="tel" inputmode="numeric" maxlength="16" value="' + N.esc(d.phone ? N.fmtPhone(d.phone) : '') + '" placeholder="+7 7__ ___ __ __" autocomplete="off"></label>' +
+      '  <div class="field"><span>Мессенджер</span><div class="seg-pick" role="radiogroup" aria-label="Мессенджер">' +
+      ['whatsapp', 'telegram'].map(function (x) {
+        return '<label class="seg-pick__opt' + (ch === x ? ' is-on' : '') + '"><input type="radio" name="channel" value="' + x + '"' + (ch === x ? ' checked' : '') + '>' + N.icon(N.channels.icon(x), 14) + N.channels.title(x) + '</label>';
+      }).join('') + '</div></div>' +
+      '  <label class="field" for="cpe_tg"><span>Telegram <span class="field__hint">без @</span></span><input class="input input--sm" id="cpe_tg" name="telegram" maxlength="32" autocapitalize="none" spellcheck="false" value="' + N.esc(d.telegram || '') + '" placeholder="username"></label>' +
+      '  <div class="cp-edit-sec">' + N.icon('graduation', 13) + 'Учёба и лид</div>' +
+      '  <label class="field" for="cpe_role"><span>Роль</span>' + sel('role', dir.roles.map(function (r) { return { v: r.v, l: r.one }; }), d.role) + '</label>' +
+      '  <label class="field" for="cpe_child" data-field="child"' + (d.role === 'parent' ? '' : ' hidden') + '><span>ФИО ученика</span><input class="input input--sm" id="cpe_child" name="childName" maxlength="100" value="' + N.esc(d.childName || '') + '"></label>' +
+      '  <div class="cp-edit-row">' +
+      '    <label class="field" for="cpe_track"><span>Направление</span>' + sel('track', dir.tracks.map(function (t) { return { v: t, l: t }; }), d.track) + '</label>' +
+      '    <label class="field" for="cpe_course"><span>Курс</span>' + sel('course', dir.courses.map(function (x) { return { v: x, l: x + ' курс' }; }), d.course) + '</label>' +
+      '  </div>' +
+      '  <div class="cp-edit-row">' +
+      '    <label class="field" for="cpe_group"><span>Учебная группа</span><input class="input input--sm" id="cpe_group" name="group" maxlength="12" value="' + N.esc(d.group || '') + '" placeholder="252Р"></label>' +
+      '    <label class="field" for="cpe_source"><span>Источник</span>' + sel('leadSource', dir.leadSources.map(function (x) { return { v: x, l: x }; }), d.leadSource || 'Звонок') + '</label>' +
+      '  </div>' +
+      '  <div class="cp-edit-sec">' + N.icon('shield', 13) + 'Персональные данные</div>' +
+      '  <label class="field" for="cpe_email"><span>E-mail</span><input class="input input--sm" id="cpe_email" name="email" type="email" inputmode="email" maxlength="254" autocapitalize="none" spellcheck="false" value="' + N.esc(d.email || '') + '" placeholder="name@mail.kz"></label>' +
+      '  <label class="field" for="cpe_birth"><span>Дата рождения</span><input class="input input--sm" id="cpe_birth" name="birthDate" type="date" min="1930-01-01" max="' + new Date().toISOString().slice(0, 10) + '" value="' + N.esc(d.birthDate || '') + '"></label>' +
+      '  <label class="consent"><input type="checkbox" name="consentPd"' + (c.pd ? ' checked' : '') + '><span class="check-row__box">' + N.icon('check', 14) + '</span><span><b>Согласие на обработку ПД</b></span></label>' +
+      '  <p class="form-error" data-role="cp-error" hidden></p>' +
+      '  <div class="cp-profile-form__foot">' +
+      '    <button type="button" class="btn btn--ghost btn--sm" data-action="cp-profile-cancel">Отмена</button>' +
+      '    <button type="submit" class="btn btn--primary btn--sm">' + N.icon('check', 15) + 'Сохранить</button>' +
+      '  </div>' +
+      ' </form>' +
+      '</div>';
+  }
+
   function render() {
     if (!root) return;
     if (!d) { root.innerHTML = ''; return; }
     if (d.kind === 'group') { renderGroupChat(); return; }
+    if (editingProfile) { renderProfileEditor(); return; }
     var notesCount = (d.notes || []).length;
     var owner = d.ownerId ? N.app.staffName(d.ownerId) : 'Не назначен';
     root.innerHTML =
-      '<div class="cp-head"><span class="cp-head__title">Контакт</span><button type="button" class="icon-btn" data-action="cp-close" aria-label="Закрыть панель контакта">' + N.icon('x', 20) + '</button></div>' +
+      '<div class="cp-head"><span class="cp-head__title">Контакт</span>' +
+      '<div class="cp-head__acts">' +
+      '<button type="button" class="icon-btn icon-btn--xs" data-action="cp-profile-edit" aria-label="Редактировать профиль" data-tip="Редактировать профиль" data-tip-pos="bottom-end">' + N.icon('edit', 17) + '</button>' +
+      '<button type="button" class="icon-btn" data-action="cp-close" aria-label="Закрыть панель контакта">' + N.icon('x', 20) + '</button></div></div>' +
       '<div class="cp-body">' +
       ' <div class="cp-hero"><span class="av-wrap">' + N.avatar(d.name, 72) + N.channels.badge(d.channel, 13) + '</span>' +
       '   <div class="cp-hero__name">' + N.esc(d.name) + '</div>' +
       (d.phone ? '   <button type="button" class="link-btn cp-hero__phone" data-action="cp-copy-phone" title="Скопировать номер">' + N.icon('copy', 14) + N.esc(N.fmtPhone(d.phone)) + '</button>' : '') +
       '   <span class="cp-badge">' + N.icon('graduation', 14) + N.esc(N.app.dirTitle(d.direction)) + (d.status === 'closed' ? ' · диалог закрыт' : '') + '</span>' +
+      '   <button type="button" class="btn btn--soft btn--sm cp-hero__edit" data-action="cp-profile-edit">' + N.icon('edit', 14) + 'Редактировать профиль</button>' +
       ' </div>' +
       ' <section class="cp-section" aria-label="Учёба"><div class="cp-section__head"><span class="cp-section__title">Учёба</span>' +
       (editing ? '' : '<button type="button" class="icon-btn icon-btn--xs" data-action="cp-edit" aria-label="Редактировать данные об учёбе" data-tip="Редактировать" data-tip-pos="bottom-end">' + N.icon('edit', 16) + '</button>') + '</div>' +
@@ -261,15 +326,59 @@
     N.api.updateContact(d.id, patch).then(function (dl) { d = dl; render(); N.toast.info('Данные контакта сохранены', 'check'); });
   }
 
+  function saveProfile(f) {
+    var err = N.$('[data-role="cp-error"]', f);
+    N.$$('.is-invalid', f).forEach(function (x) { x.classList.remove('is-invalid'); });
+    var channel = (f.querySelector('input[name="channel"]:checked') || {}).value || 'whatsapp';
+    var name = f.name.value.trim().replace(/\s+/g, ' ');
+    var rawPhone = f.phone.value.trim(), digits = rawPhone.replace(/\D/g, '');
+    if (digits.length === 10 && digits[0] === '7') digits = '7' + digits;
+    if (digits.length === 11 && digits[0] === '8') digits = '7' + digits.slice(1);
+    var telegram = f.telegram.value.trim().replace(/^@/, '') || null;
+    var role = f.role.value, childName = role === 'parent' ? (f.childName.value.trim() || null) : null;
+    var email = f.email.value.trim(), birthDate = f.birthDate.value || null;
+    var consentPd = !!f.consentPd.checked;
+
+    var bad = null;
+    if (name.split(' ').length < 2 || name.length < 5) bad = ['name', 'Укажите фамилию и имя'];
+    else if (channel === 'whatsapp' && digits.length !== 11) bad = ['phone', 'Нужен номер в формате +7 7XX XXX XX XX'];
+    else if (digits && digits.length !== 11) bad = ['phone', 'Проверьте номер телефона'];
+    else if (channel === 'telegram' && !telegram && !digits) bad = ['telegram', 'Для Telegram укажите username или телефон'];
+    else if (role === 'parent' && !childName) bad = ['childName', 'Укажите ФИО ученика'];
+    else if (telegram && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(telegram)) bad = ['telegram', 'Username Telegram: 5–32 символа, латиница, цифры и «_»'];
+    else if (email && !/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) bad = ['email', 'Проверьте e-mail: формат name@mail.kz'];
+    else if (birthDate && (birthDate < '1930-01-01' || birthDate > new Date().toISOString().slice(0, 10))) bad = ['birthDate', 'Проверьте дату рождения'];
+    if (bad) {
+      if (err) { err.textContent = bad[1]; err.hidden = false; }
+      var inp = f.elements[bad[0]]; if (inp && inp.classList) { inp.classList.add('is-invalid'); inp.focus(); }
+      return;
+    }
+    if (err) err.hidden = true;
+    var patch = {
+      name: name, phone: digits ? '+' + digits : '', channel: channel, telegram: telegram,
+      role: role, childName: childName, track: f.track.value, course: Number(f.course.value),
+      group: f.group.value.trim(), leadSource: f.leadSource.value,
+      email: email, birthDate: birthDate, consent: { pd: consentPd, mailing: (d.consent && d.consent.mailing) !== false }
+    };
+    editingProfile = false;
+    editing = false;
+    N.api.updateContact(d.id, patch).then(function (dl) {
+      d = dl; render();
+      N.toast.info('Профиль обновлён', 'check', dl.name);
+    });
+  }
+
   function onClick(e) {
     var a = e.target.closest('[data-action]'); if (!a || !d) return;
     switch (a.dataset.action) {
-      case 'cp-close': N.app.togglePanel(false); break;
+      case 'cp-close': editingProfile = false; editing = false; N.app.togglePanel(false); break;
       case 'cp-copy-phone': N.copyText(N.fmtPhone(d.phone)).then(function () { N.toast.info('Номер скопирован', 'copy'); }); break;
-      case 'cp-edit': editing = true; render(); var s = N.$('select', root); if (s) s.focus(); break;
+      case 'cp-profile-edit': editingProfile = true; editing = false; render(); var inp = N.$('#cpe_name', root); if (inp) inp.focus(); break;
+      case 'cp-profile-cancel': editingProfile = false; render(); break;
+      case 'cp-edit': editing = true; editingProfile = false; render(); var s = N.$('select', root); if (s) s.focus(); break;
       case 'cp-cancel': editing = false; render(); break;
       case 'cp-owner': N.ui.openOwnerPicker(a, d.id); break;
-      case 'cp-pd-edit': N.ui.contactForm.openEdit(d.id); break;
+      case 'cp-pd-edit': editingProfile = true; editing = false; render(); var em = N.$('#cpe_email', root); if (em) em.focus(); break;
       case 'cp-export': N.ui.contactForm.exportData(d.id); break;
       case 'cp-anon': N.ui.contactForm.anonymize(d.id, d.name); break;
       case 'cp-delete': N.ui.contactForm.remove(d.id, d.name); break;

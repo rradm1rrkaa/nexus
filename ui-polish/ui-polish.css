@@ -74,6 +74,12 @@
 }
 
 @media (max-width: 640px) {
+  #topNav.topnav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
   #topNav.topnav .up-seg-pill {
     border-radius: var(--r-md, 12px);
     background: var(--surface-2);

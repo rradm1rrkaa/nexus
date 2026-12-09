@@ -19,11 +19,11 @@
 
   function showEmpty() {
     stopVoice();
+    stopVideos();
     d = null;
     if (N.ui.composer) N.ui.composer.unmount();
     if (N.ui.pinnedNotes) N.ui.pinnedNotes.unmount();
-    root.innerHTML = '<div class="chat-pick"><span class="chat-pick__pill">Выберите, кому хотели бы написать</span>' +
-      '<span class="chat-pick__keys"><kbd>Ctrl</kbd> + <kbd>K</kbd> — поиск по чатам</span></div>';
+    root.innerHTML = '<div class="chat-pick"><span class="chat-pick__pill">Выберите, кому хотели бы написать</span></div>';
   }
 
   function open(id, opts) {
@@ -31,10 +31,13 @@
     return N.api.getDialog(id).then(function (dlg) {
       if (!dlg || N.app.activeId !== id) return;
       stopVoice();
+      stopVideos();
       if (N.ui.composer) N.ui.composer.saveDraft();
       d = dlg;
       newCount = 0;
       renderAll();
+      if (root) root.scrollTop = 0;
+      if (root && root.parentNode) root.parentNode.scrollTop = 0;
       scrollToBottom(false);
       if (opts.highlight) highlight(opts.highlight);
       else if (window.innerWidth >= 900) N.ui.composer.focus();
@@ -66,12 +69,14 @@
     root.innerHTML =
       '<header class="chat-head" id="chatHead"></header>' +
       '<div class="pin-slot" id="pinSlot"></div>' +
-      '<div class="feed-wrap chat-feed" id="feedWrap">' +
-      '  <div class="feed" id="feed" tabindex="-1"><div class="feed__inner" id="feedInner" role="log" aria-label="Сообщения"></div></div>' +
-      '  <button type="button" class="to-bottom" id="toBottom" data-action="to-bottom" aria-label="Прокрутить вниз" hidden>' + N.icon('arrowDown', 20) + '<span class="to-bottom__count" hidden></span></button>' +
-      '  <div class="drop-overlay" aria-hidden="true">' + N.icon('paperclip', 28) + '<span>Отпустите, чтобы прикрепить</span></div>' +
-      '</div>' +
-      '<div class="composer-slot" id="composerSlot"></div>';
+      '<div class="chat-stage chat-feed">' +
+      '  <div class="feed-wrap" id="feedWrap">' +
+      '    <div class="feed" id="feed" tabindex="-1"><div class="feed__inner" id="feedInner" role="log" aria-label="Сообщения"></div></div>' +
+      '    <button type="button" class="to-bottom" id="toBottom" data-action="to-bottom" aria-label="Прокрутить вниз" hidden>' + N.icon('arrowDown', 20) + '<span class="to-bottom__count" hidden></span></button>' +
+      '    <div class="drop-overlay" aria-hidden="true">' + N.icon('paperclip', 28) + '<span>Отпустите, чтобы прикрепить</span></div>' +
+      '  </div>' +
+      '  <div class="composer-slot" id="composerSlot"></div>' +
+      '</div>';
     headEl = N.$('#chatHead', root);
     feedEl = N.$('#feed', root);
     innerEl = N.$('#feedInner', root);
@@ -97,21 +102,22 @@
   function renderHead() {
     if (!headEl || !d) return;
     var typing = !!N.app.typing[d.id];
+    var infoLabel = d.kind === 'group' ? 'Информация о группе' : 'Информация о контакте';
     headEl.innerHTML =
       '<button type="button" class="icon-btn chat-head__back" data-action="back" aria-label="Назад к списку">' + N.icon('chevronLeft', 22) + '</button>' +
-      '<button type="button" class="chat-head__avatar av-wrap" data-action="toggle-panel" aria-label="Информация о контакте">' + avatarOf(d, 40) + N.channels.badge(d.channel, 11) + '</button>' +
+      '<button type="button" class="chat-head__avatar av-wrap" data-action="toggle-panel" aria-label="' + infoLabel + '">' + avatarOf(d, 40) + N.channels.badge(d.channel, 11) + '</button>' +
       '<div class="chat-head__text">' +
       '  <button type="button" class="chat-head__name" data-action="toggle-panel">' + N.esc(d.name) + '</button>' +
       '  <div class="chat-head__meta' + (typing ? ' is-typing' : '') + '">' +
       (typing ? '<span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>печатает…'
-        : '<span class="chat-head__meta-text">' + N.esc(metaText(d)) + '</span>' +
+        : '<button type="button" class="chat-head__meta-text" data-action="toggle-panel">' + N.esc(metaText(d)) + '</button>' +
           (d.kind === 'group' && d.groupId && !d.membersCount ? '<span class="chat-head__dot">·</span><button type="button" class="link-btn" data-action="g-invite">Пригласить людей</button>' : '') + (d.phone ? '<span class="chat-head__dot">·</span><button type="button" class="link-btn chat-head__phone" data-action="copy-phone" title="Скопировать номер">' + N.esc(N.fmtPhone(d.phone)) + '</button>' : '') +
           (d.channel === 'telegram' && d.telegram ? '<span class="chat-head__dot">·</span><span class="chat-head__tg">@' + N.esc(d.telegram) + '</span>' : '')) +
       '  </div>' +
       '</div>' +
       '<div class="chat-head__actions">' +
       '  <button type="button" class="icon-btn" data-action="owner" data-tip="Сменить ответственного" data-tip-pos="bottom-end" aria-label="Сменить ответственного" aria-haspopup="menu">' + N.icon('userSwap', 20) + '</button>' +
-      '  <button type="button" class="icon-btn' + (N.app.panelOpen ? ' is-active' : '') + '" data-action="toggle-panel" data-tip="Информация о контакте" data-tip-pos="bottom-end" aria-label="Информация о контакте" aria-pressed="' + N.app.panelOpen + '">' + N.icon('info', 20) + '</button>' +
+      '  <button type="button" class="icon-btn' + (N.app.panelOpen ? ' is-active' : '') + '" data-action="toggle-panel" data-tip="' + infoLabel + '" data-tip-pos="bottom-end" aria-label="' + infoLabel + '" aria-pressed="' + N.app.panelOpen + '">' + N.icon('info', 20) + '</button>' +
       (d.status === 'open'
         ? '  <button type="button" class="icon-btn" data-action="close-dialog" data-tip="Закрыть диалог" data-tip-pos="bottom-end" aria-label="Закрыть диалог" aria-haspopup="dialog">' + N.icon('x', 20) + '</button>'
         : '  <button type="button" class="icon-btn" data-action="reopen" data-tip="Открыть снова" data-tip-pos="bottom-end" aria-label="Открыть диалог снова">' + N.icon('rotateCcw', 20) + '</button>') +
@@ -166,16 +172,43 @@
     return N.avatar(dl.name, size);
   }
 
+  function isVideoMsg(m) {
+    if (!m) return false;
+    if (m.type === 'video') return true;
+    if (m.type === 'file' && m.attachment) {
+      var a = m.attachment;
+      if (a.kind === 'video' || (a.mime && a.mime.indexOf('video/') === 0)) return true;
+      if (/\.(mp4|webm|mov|m4v|ogv)$/i.test(a.name || '') && (a.media || a.src)) return true;
+    }
+    return false;
+  }
+
   function bodyHtml(m) {
     var a = m.attachment || {};
     if (m.type === 'image') {
-      return (a.src ? '<img class="msg__img" src="' + N.esc(a.src) + '" alt="Фото' + (m.text ? ': ' + N.esc(m.text) : '') + '" width="320" height="220" loading="lazy">'
+      return (a.src ? '<img class="msg__img" src="' + N.esc(a.src) + '" alt="Фото' + (m.text ? ': ' + N.esc(m.text) : '') + '" width="320" height="220" loading="lazy" data-action="img-open" title="Открыть предпросмотр">'
         : '<div class="msg__img msg__img--empty">' + N.icon('image', 28) + '<span>Фото</span></div>') +
+        (m.text ? '<div class="bubble__text">' + N.esc(m.text) + '</div>' : '');
+    }
+    if (isVideoMsg(m)) {
+      var vSrc = a.media ? ' data-media="' + N.esc(a.media) + '"' : (a.src ? ' src="' + N.esc(a.src) + '"' : '');
+      var badge = [a.duration ? N.fmtDuration(a.duration) : '', a.size ? N.fmtSize(a.size) : ''].filter(Boolean).join(' · ');
+      return '<div class="vplayer" data-vplayer="' + m.id + '">' +
+        '<video class="vplayer__video"' + vSrc + ' playsinline preload="metadata"' + (a.poster ? ' poster="' + N.esc(a.poster) + '"' : '') + ' data-action="video-toggle"></video>' +
+        (badge ? '<span class="vplayer__badge" data-role="vp-badge">' + N.esc(badge) + '</span>' : '<span class="vplayer__badge" data-role="vp-badge" hidden></span>') +
+        '<button type="button" class="vplayer__bigplay" data-action="video-toggle" aria-label="Воспроизвести видео">' + N.icon('play', 26) + '</button>' +
+        '<div class="vplayer__controls">' +
+        '  <button type="button" class="vplayer__btn" data-action="video-toggle" data-role="vp-play" aria-label="Воспроизвести">' + N.icon('play', 16) + '</button>' +
+        '  <div class="vplayer__seek" data-action="video-seek" role="slider" aria-label="Перемотка видео" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="vplayer__track"><i data-role="vp-fill"></i></div></div>' +
+        '  <span class="vplayer__time" data-role="vp-time">' + (a.duration ? '0:00 / ' + N.fmtDuration(a.duration) : '0:00') + '</span>' +
+        '  <button type="button" class="vplayer__btn" data-action="video-mute" data-role="vp-mute" aria-label="Звук">' + N.icon('volume', 16) + '</button>' +
+        '  <button type="button" class="vplayer__btn" data-action="video-full" aria-label="На весь экран">' + N.icon('maximize', 15) + '</button>' +
+        '</div></div>' +
         (m.text ? '<div class="bubble__text">' + N.esc(m.text) + '</div>' : '');
     }
     if (m.type === 'file') {
       var ext = (a.name || '').split('.').pop().toUpperCase();
-      return '<button type="button" class="file-card" data-action="file-open"><span class="file-card__ic">' + N.icon('file', 22) + '</span><span class="file-card__info">' +
+      return '<button type="button" class="file-card" data-action="file-open" title="Открыть предпросмотр файла"><span class="file-card__ic">' + N.icon('file', 22) + '</span><span class="file-card__info">' +
         '<span class="file-card__name">' + N.esc(a.name) + '</span><span class="file-card__size">' + N.esc(N.fmtSize(a.size)) + (ext && ext.length <= 4 ? ' · ' + N.esc(ext) : '') + '</span></span></button>';
     }
     if (m.type === 'voice') {
@@ -205,7 +238,8 @@
     }
     var author = m.authorId ? N.app.staffName(m.authorId) : '';
     var out = m.from === 'staff', sched = m.status === 'scheduled';
-    var bubbleCls = 'bubble' + (m.type === 'image' ? ' bubble--media' : '') + (m.type === 'sticker' ? ' bubble--sticker' : '') + (m.type === 'file' ? ' bubble--file' : '') + (m.type === 'video_note' ? ' bubble--vnote' : '') + (m.type === 'voice' ? ' bubble--voice' : '');
+    var isVid = isVideoMsg(m);
+    var bubbleCls = 'bubble' + (m.type === 'image' || isVid ? ' bubble--media' : '') + (isVid ? ' bubble--video' : '') + (m.type === 'sticker' ? ' bubble--sticker' : '') + (m.type === 'file' && !isVid ? ' bubble--file' : '') + (m.type === 'video_note' ? ' bubble--vnote' : '') + (m.type === 'voice' ? ' bubble--voice' : '');
     var via = m.via || d.channel;
     var meta = '<div class="bubble__meta">' + (out && author ? '<span class="bubble__author">' + N.esc(author) + ' ·</span>' : '') +
       N.channels.via(via) + (sched ? N.icon('clock', 13) : '<span>' + N.fmtTime(m.at) + '</span>') + ticks(m) + '</div>';
@@ -244,12 +278,26 @@
     if (sched.length) html += '<div class="date-sep date-sep--sched"><span>Запланировано</span></div>' + sched.map(msgHtml).join('');
     var keep = innerEl.querySelector('.vnote.is-playing');
     var keepVideo = keep && keep.querySelector('video');
+    var keepPlayers = {};
+    N.$$('.vplayer', innerEl).forEach(function (vp) {
+      var v = vp.querySelector('video');
+      if (v && (!v.paused || v.currentTime > 0)) keepPlayers[vp.dataset.vplayer] = { video: v, playing: !v.paused };
+    });
     innerEl.innerHTML = html;
     if (keepVideo) {
       var slotV = innerEl.querySelector('.vnote[data-vnote="' + keep.dataset.vnote + '"]');
       if (slotV) { slotV.classList.add('is-playing'); var nv = slotV.querySelector('video'); if (nv) nv.parentNode.replaceChild(keepVideo, nv); }
     }
+    Object.keys(keepPlayers).forEach(function (pid) {
+      var slotP = innerEl.querySelector('.vplayer[data-vplayer="' + pid + '"]');
+      if (!slotP) return;
+      var nv = slotP.querySelector('video');
+      if (nv) nv.parentNode.replaceChild(keepPlayers[pid].video, nv);
+      slotP.classList.toggle('is-playing', keepPlayers[pid].playing);
+      syncVideoUI(slotP);
+    });
     N.media.hydrate(innerEl);
+    bindVideoPlayers();
     paintVoice();
     // подсветка переживает перерисовку ленты (статусы доставки, реакции)
     if (hl.id && Date.now() < hl.until) {
@@ -311,7 +359,7 @@
   }
   function toggleVoice(mid) {
     var m = d.messages.find(function (x) { return x.id === mid; }); if (!m) return;
-    stopVnote();
+    stopVnote(); stopVideos();
     if (voice.id !== mid) {
       stopVoice(); voice.id = mid; voice.dur = m.attachment.duration;
       if (m.attachment.media) {
@@ -357,7 +405,7 @@
     var m = d.messages.find(function (x) { return x.id === mid; }); if (!m) return;
     var dur = m.attachment.duration || 1;
     if (vn.id === mid) { stopVnote(); return; }
-    stopVoice(); stopVnote();
+    stopVoice(); stopVnote(); stopVideos();
     vn.id = mid; vn.pos = 0;
     el.classList.add('is-playing');
     N.$('.vnote__play', el).innerHTML = N.icon('pause', 22);
@@ -390,9 +438,222 @@
     });
   }
 
+  /* ---------- встроенный видеоплеер ---------- */
+  function stopVideos(exceptId) {
+    if (!innerEl) return;
+    N.$$('.vplayer', innerEl).forEach(function (vp) {
+      if (exceptId && vp.dataset.vplayer === exceptId) return;
+      var v = vp.querySelector('video');
+      if (v && !v.paused) v.pause();
+      vp.classList.remove('is-playing');
+      syncVideoUI(vp);
+    });
+  }
+  function syncVideoUI(vp) {
+    if (!vp) return;
+    var v = vp.querySelector('video'); if (!v) return;
+    var playing = !v.paused && !v.ended;
+    vp.classList.toggle('is-playing', playing);
+    var dur = isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+    var cur = v.currentTime || 0;
+    var p = dur ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+    var fill = N.$('[data-role="vp-fill"]', vp);
+    if (fill) fill.style.width = p.toFixed(2) + '%';
+    var seek = N.$('.vplayer__seek', vp);
+    if (seek) seek.setAttribute('aria-valuenow', String(Math.round(p)));
+    var tm = N.$('[data-role="vp-time"]', vp);
+    if (tm) tm.textContent = dur ? N.fmtDuration(cur) + ' / ' + N.fmtDuration(dur) : N.fmtDuration(cur);
+    var pb = N.$('[data-role="vp-play"]', vp);
+    if (pb) { pb.innerHTML = N.icon(playing ? 'pause' : 'play', 16); pb.setAttribute('aria-label', playing ? 'Пауза' : 'Воспроизвести'); }
+    var bp = N.$('.vplayer__bigplay', vp);
+    if (bp) bp.innerHTML = N.icon(playing ? 'pause' : 'play', 26);
+    var mb = N.$('[data-role="vp-mute"]', vp);
+    if (mb) { mb.innerHTML = N.icon(v.muted ? 'volumeOff' : 'volume', 16); mb.setAttribute('aria-label', v.muted ? 'Включить звук' : 'Выключить звук'); }
+  }
+  function bindVideoPlayers() {
+    if (!innerEl) return;
+    N.$$('.vplayer video', innerEl).forEach(function (v) {
+      if (v._vpBound) { syncVideoUI(v.closest('.vplayer')); return; }
+      v._vpBound = true;
+      var sync = function () { syncVideoUI(v.closest('.vplayer')); };
+      v.addEventListener('loadedmetadata', function () {
+        var vp = v.closest('.vplayer');
+        if (vp && isFinite(v.duration) && v.duration > 0) {
+          var bg = N.$('[data-role="vp-badge"]', vp);
+          if (bg && !bg.textContent.trim()) { bg.textContent = N.fmtDuration(v.duration); bg.hidden = false; }
+        }
+        sync();
+      });
+      v.addEventListener('timeupdate', sync);
+      v.addEventListener('play', sync);
+      v.addEventListener('pause', sync);
+      v.addEventListener('ended', function () { v.currentTime = 0; sync(); });
+      v.addEventListener('volumechange', sync);
+      sync();
+    });
+  }
+  function toggleVideo(vp) {
+    if (!vp) return;
+    var v = vp.querySelector('video'); if (!v) return;
+    if (v.paused || v.ended) {
+      stopVoice(); stopVnote(); stopVideos(vp.dataset.vplayer);
+      var key = v.getAttribute('data-media');
+      if (!v.src && key) {
+        N.media.url(key).then(function (u) {
+          if (u) { v.src = u; v.dataset.hydrated = key; v.play().catch(function () {}); }
+          else N.toast.info('Видеофайл недоступен', 'video');
+        });
+      } else {
+        v.play().catch(function () {});
+      }
+    } else {
+      v.pause();
+    }
+    syncVideoUI(vp);
+  }
+  function seekVideo(vp, ratio) {
+    if (!vp) return;
+    var v = vp.querySelector('video'); if (!v || !isFinite(v.duration) || !v.duration) return;
+    v.currentTime = Math.max(0, Math.min(v.duration, v.duration * ratio));
+    syncVideoUI(vp);
+  }
+  function toggleVideoMute(vp) {
+    if (!vp) return;
+    var v = vp.querySelector('video'); if (!v) return;
+    v.muted = !v.muted;
+    syncVideoUI(vp);
+  }
+  function openVideoFull(vp) {
+    if (!vp) return;
+    var v = vp.querySelector('video'); if (!v) return;
+    if (vp.requestFullscreen) { vp.requestFullscreen().catch(function () { if (v.requestFullscreen) v.requestFullscreen().catch(function () {}); }); return; }
+    if (v.webkitEnterFullscreen) { v.webkitEnterFullscreen(); return; }
+    if (v.src) {
+      N.modal.open({
+        title: 'Просмотр видео', icon: 'video', size: 'lg',
+        html: '<video class="vplayer-modal" src="' + N.esc(v.src) + '" controls autoplay playsinline></video>'
+      });
+    }
+  }
+
+  /* ---------- предпросмотр файлов в браузере ---------- */
+  function readBlobText(blob) {
+    if (!blob) return Promise.resolve('');
+    var slice = blob.slice ? blob.slice(0, 160000) : blob;
+    if (slice.text) return slice.text();
+    return new Promise(function (resolve) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(String(fr.result || '')); };
+      fr.onerror = function () { resolve(''); };
+      fr.readAsText(slice);
+    });
+  }
+  function demoDocHtml(name, size, meta) {
+    var who = (meta && meta.who) || (d && d.name) || 'IT STEP Nexus';
+    var when = meta && meta.at ? N.fmtDateLong(meta.at) : N.fmtDateLong(new Date().toISOString());
+    return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>' + N.esc(name) + '</title>' +
+      '<style>body{margin:0;padding:32px;background:#f4f5f7;font-family:Segoe UI,Arial,sans-serif;color:#17181c}' +
+      '.page{max-width:680px;margin:0 auto;background:#fff;border-radius:14px;padding:36px 40px;box-shadow:0 6px 24px rgba(0,0,0,.08)}' +
+      '.brand{color:#3D48F2;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:14px}' +
+      'h1{margin:0 0 8px;font-size:20px}p{color:#565b66;line-height:1.55;font-size:14px}' +
+      '.meta{margin-top:20px;padding-top:16px;border-top:1px solid #e3e5ea;font-size:12px;color:#6b707c;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}</style></head>' +
+      '<body><div class="page"><div class="brand">IT STEP Nexus · Предпросмотр документа</div><h1>' + N.esc(name) + '</h1>' +
+      '<p>Демо-вложение из переписки с контактом <b>' + N.esc(who) + '</b>. Для файлов, прикреплённых с вашего устройства, здесь открывается исходный PDF, изображение, аудио, видео или текст прямо в браузере.</p>' +
+      '<div class="meta"><span>Размер: ' + N.esc(N.fmtSize(size) || '—') + '</span><span>Дата: ' + N.esc(when) + '</span></div></div></body></html>';
+  }
+  function previewFile(att, meta) {
+    if (!att) return;
+    var name = att.name || (att.kind === 'image' ? 'Фото.jpg' : att.kind === 'video' ? 'Видео.mp4' : 'Файл');
+    var ext = (name.indexOf('.') !== -1 ? name.split('.').pop() : '').toLowerCase();
+    var mime = String(att.mime || '').toLowerCase();
+    var isImg = att.kind === 'image' || mime.indexOf('image/') === 0 || /^(png|jpe?g|gif|webp|svg|bmp|avif)$/.test(ext);
+    var isVid = att.kind === 'video' || mime.indexOf('video/') === 0 || /^(mp4|webm|mov|m4v|ogv)$/.test(ext);
+    var isAud = mime.indexOf('audio/') === 0 || /^(mp3|wav|ogg|m4a|aac|flac)$/.test(ext);
+    var isPdf = mime === 'application/pdf' || ext === 'pdf';
+    var isTxt = mime.indexOf('text/') === 0 || mime === 'application/json' || mime === 'application/xml' || /^(txt|csv|json|md|log|xml|html?|css|js|ts|yml|yaml|ini|sql|py)$/.test(ext);
+
+    var load = att._file
+      ? Promise.resolve({ url: URL.createObjectURL(att._file), blob: att._file, revoke: true })
+      : att.media
+        ? Promise.all([N.media.url(att.media), N.media.getBlob ? N.media.getBlob(att.media) : Promise.resolve(null)]).then(function (r) { return { url: r[0], blob: r[1], revoke: false }; })
+        : Promise.resolve({ url: att.src || null, blob: null, revoke: false });
+
+    load.then(function (res) {
+      var url = res.url, blob = res.blob, tempUrls = [];
+      if (res.revoke && url) tempUrls.push(url);
+      var openUrl = url;
+      if (!openUrl) {
+        var demoBlob = new Blob([demoDocHtml(name, att.size, meta)], { type: 'text/html;charset=utf-8' });
+        openUrl = URL.createObjectURL(demoBlob);
+        tempUrls.push(openUrl);
+      }
+      var sizeText = [att.size ? N.fmtSize(att.size) : '', ext ? ext.toUpperCase() : ''].filter(Boolean).join(' · ');
+
+      function showModal(bodyHtml, modalSize) {
+        N.modal.open({
+          title: name, icon: isImg ? 'image' : isVid ? 'video' : 'file', size: modalSize || 'lg',
+          html: '<div class="fprev">' + bodyHtml + '</div>',
+          foot: (sizeText ? '<span class="modal__foot-note">' + N.esc(sizeText) + '</span>' : '') +
+            '<button type="button" class="btn btn--ghost btn--sm" data-action="fp-tab">' + N.icon('arrowUpRight', 15) + 'Открыть в вкладке</button>' +
+            '<button type="button" class="btn btn--soft btn--sm" data-action="fp-dl">' + N.icon('download', 15) + 'Скачать</button>' +
+            '<button type="button" class="btn btn--primary btn--sm" data-action="modal-close">Закрыть</button>',
+          onAction: function (act) {
+            if (act === 'fp-tab') {
+              window.open(openUrl, '_blank', 'noopener');
+            } else if (act === 'fp-dl') {
+              var dl = document.createElement('a');
+              dl.href = openUrl;
+              dl.download = url ? name : name.replace(/\.[^.]+$/, '') + '_preview.html';
+              document.body.appendChild(dl); dl.click(); dl.remove();
+            }
+          },
+          onClose: function () {
+            tempUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { /* ignore */ } });
+          }
+        });
+      }
+
+      if (url && isImg) {
+        showModal('<div class="fprev__media"><img class="fprev__img" src="' + N.esc(url) + '" alt="' + N.esc(name) + '"></div>', 'lg');
+      } else if (url && isVid) {
+        showModal('<div class="fprev__media"><video class="vplayer-modal" src="' + N.esc(url) + '" controls playsinline' + (att.poster ? ' poster="' + N.esc(att.poster) + '"' : '') + '></video></div>', 'lg');
+      } else if (url && isAud) {
+        showModal('<div class="fprev__card">' + N.icon('wave', 34) + '<b>' + N.esc(name) + '</b><audio class="fprev__audio" src="' + N.esc(url) + '" controls></audio></div>', 'md');
+      } else if (url && isPdf) {
+        showModal('<iframe class="fprev__frame" src="' + N.esc(url) + '" title="' + N.esc(name) + '"></iframe>', 'xl');
+      } else if (blob && isTxt) {
+        readBlobText(blob).then(function (txt) {
+          var cut = blob.size > 160000 ? '\n\n… показаны первые 160 КБ файла' : '';
+          showModal('<pre class="fprev__text">' + N.esc(txt + cut) + '</pre>', 'lg');
+        });
+      } else if (!url) {
+        showModal(
+          '<div class="fprev__demo">' +
+          '  <div class="fprev__demo-head">' + N.icon('file', 20) + '<div><b>' + N.esc(name) + '</b><small>' + N.esc(sizeText || 'Документ') + '</small></div></div>' +
+          '  <div class="fprev__demo-page">' +
+          '    <div class="fprev__demo-brand">IT STEP Nexus · Предпросмотр документа</div>' +
+          '    <h3>' + N.esc(name) + '</h3>' +
+          '    <p>Демо-файл из чата' + (d ? ' · ' + N.esc(d.name) : '') + '. Прикрепите любой PDF, изображение, видео, аудио или текстовый файл — он откроется в полном предпросмотре прямо здесь или в новой вкладке браузера.</p>' +
+          '  </div>' +
+          '</div>', 'md'
+        );
+      } else {
+        showModal(
+          '<div class="fprev__card">' + N.icon('file', 38) +
+          '  <b>' + N.esc(name) + '</b>' +
+          '  <span>' + N.esc(sizeText || 'Файл') + ' · браузер не поддерживает встроенный просмотр этого формата</span>' +
+          '  <small>Нажмите «Открыть в вкладке» или «Скачать», чтобы открыть файл.</small>' +
+          '</div>', 'md'
+        );
+      }
+    });
+  }
+  N.ui.previewFile = previewFile;
+
   /* ---------- поповеры ---------- */
   function previewText(m) {
     if (m.type === 'image') return m.text || 'Фото';
+    if (isVideoMsg(m)) return m.text || 'Видео';
     if (m.type === 'file') return 'Файл: ' + m.attachment.name;
     if (m.type === 'voice') return 'Голосовое сообщение';
     if (m.type === 'video_note') return 'Видеосообщение';
@@ -520,6 +781,13 @@
         seekVoice(a.closest('.voice').dataset.voice, (e.clientX - r.left) / r.width);
         break;
       case 'vnote': toggleVnote(a.closest('.vnote').dataset.vnote); break;
+      case 'video-toggle': toggleVideo(a.closest('.vplayer')); break;
+      case 'video-seek':
+        var vr = a.getBoundingClientRect();
+        seekVideo(a.closest('.vplayer'), (e.clientX - vr.left) / Math.max(1, vr.width));
+        break;
+      case 'video-mute': toggleVideoMute(a.closest('.vplayer')); break;
+      case 'video-full': openVideoFull(a.closest('.vplayer')); break;
       case 'transcribe': if (mid) N.api.transcribe(d.id, mid); break;
       case 'transcript-hide': if (mid) N.api.hideTranscript(d.id, mid); break;
       case 'sched-cancel':
@@ -532,7 +800,11 @@
         break;
       case 'quote-jump': highlight(a.dataset.target); break;
       case 'to-bottom': scrollToBottom(true); break;
-      case 'file-open': N.toast.info('В макете файлы не скачиваются — здесь откроется просмотр', 'file'); break;
+      case 'img-open':
+      case 'file-open':
+        var fm = mid && d.messages.find(function (x) { return x.id === mid; });
+        if (fm && fm.attachment) previewFile(fm.attachment, { who: d.name, at: fm.at });
+        break;
     }
   }
 

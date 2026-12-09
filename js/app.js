@@ -214,7 +214,7 @@
   function profileMenuHtml() {
     var acc = app.account, on = !!app.ui.demoIncoming;
     return '<div class="profile-card">' + N.avatar(acc.name, 42) + '<div class="profile-card__text"><div class="profile-card__name">' + N.esc(acc.name) + '</div>' +
-      '<div class="profile-card__role">' + N.esc(acc.role) + ' · ' + N.esc(acc.login) + '</div></div></div>' +
+      '<div class="profile-card__role">' + N.esc(acc.role) + ' · ' + N.esc(app.dirTitle(acc.direction)) + '</div></div></div>' +
       '<div class="menu-sep"></div><div class="menu st-menu" role="group" aria-label="Статус">' +
       ['online', 'dnd', 'offline'].map(function (k) {
         var m = app.statusMeta[k], cur = app.myStatus() === k;
@@ -241,11 +241,51 @@
       '<span class="pop-title" style="margin-right:auto">Тема оформления</span></div>' + N.theme.pickerHtml();
   }
 
+  function openProfileModal() {
+    var acc = app.account;
+    function bodyHtml() {
+      var cur = app.myStatus();
+      var dirs = (acc.directions || [acc.direction]).map(function (d) {
+        return '<span class="tag-chip">' + N.esc(app.dirTitle(d)) + '</span>';
+      }).join('');
+      return '<div class="profile-card" style="padding:0 0 12px">' + N.avatar(acc.name, 52) +
+        '<div class="profile-card__text"><div class="profile-card__name" style="font-size:15px">' + N.esc(acc.name) + '</div>' +
+        '<div class="profile-card__role">' + N.esc(acc.role) + ' · ' + N.esc(app.dirTitle(acc.direction)) + '</div></div></div>' +
+        '<dl class="kv">' +
+        '<dt>Основное направление</dt><dd>' + N.esc(app.dirTitle(acc.direction)) + '</dd>' +
+        '<dt>Текущий статус</dt><dd>' + N.esc(app.statusMeta[cur].label) + '</dd>' +
+        (acc.wa && acc.wa.phone ? '<dt>WhatsApp</dt><dd>' + N.esc(N.fmtPhone('+' + acc.wa.phone)) + '</dd>' : '') +
+        '<dt>Доступные разделы</dt><dd style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">' + dirs + '</dd></dl>' +
+        '<div class="field" style="margin-top:12px"><span>Сменить статус</span><div class="seg-pick">' +
+        ['online', 'dnd', 'offline'].map(function (k) {
+          var m = app.statusMeta[k];
+          return '<button type="button" class="seg-pick__opt" aria-checked="' + (cur === k) + '" data-action="prof-st" data-st="' + k + '">' +
+            '<span class="st-ic"><i class="st-dot st-dot--' + k + '"></i></span>' + N.esc(m.label) + '</button>';
+        }).join('') + '</div></div>';
+    }
+    N.modal.open({
+      title: 'Профиль сотрудника', icon: 'user', size: 'sm',
+      html: bodyHtml(),
+      foot: '<button type="button" class="btn btn--ghost" data-action="prof-int">' + N.icon('plug', 15) + 'Интеграции</button>' +
+        '<button type="button" class="btn btn--primary" data-action="modal-close">Готово</button>',
+      onAction: function (a, t, e, h) {
+        if (a === 'prof-int') { h.close(); N.ui.integrations.open(); }
+        else if (a === 'prof-st') {
+          var stv = t.dataset.st;
+          N.api.setMyStatus(stv).then(function () {
+            paintMyStatus(); h.setBody(bodyHtml());
+            N.toast.info('Статус: ' + app.statusMeta[stv].label.toLowerCase(), stv === 'online' ? 'check' : stv === 'dnd' ? 'bellOff' : 'logout');
+          });
+        }
+      }
+    });
+  }
+
   function openProfileMenu(anchor) {
     N.popover.open(anchor, {
       html: profileMenuHtml(), placement: 'bottom-end', className: 'profile-pop', role: 'menu', label: 'Меню профиля',
       onAction: function (action, t, e, h) {
-        if (action === 'profile') { h.close(); N.toast.info('Профиль — раздел появится после подключения бэкенда', 'user'); }
+        if (action === 'profile') { h.close(); openProfileModal(); }
         else if (action === 'theme-menu') h.setContent(themeMenuHtml());
         else if (action === 'my-status') {
           var stv = t.dataset.st;
