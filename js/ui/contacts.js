@@ -33,6 +33,7 @@
       '<td>' + (c.anonymized ? '<span class="pd-pill is-off">обезличен</span>' :
         '<span class="pd-pill' + (consent.pd ? '' : ' is-off') + '" title="Согласие на обработку ПД">' + N.icon('shield', 12) + 'ПД</span>') + '</td>' +
       '<td class="ct-actions">' +
+      (c.anonymized ? '' : '<button type="button" class="icon-btn icon-btn--xs" data-action="ct-share" aria-label="Поделиться контактом" data-tip="Поделиться контактом" data-tip-pos="bottom-end">' + N.icon('shareArrow', 17) + '</button>') +
       '<button type="button" class="icon-btn icon-btn--xs" data-action="ct-chat" aria-label="Открыть чат" data-tip="Открыть чат" data-tip-pos="bottom-end">' + N.icon('chat', 17) + '</button>' +
       '<button type="button" class="icon-btn icon-btn--xs" data-action="ct-edit" aria-label="Изменить данные" data-tip="Изменить данные" data-tip-pos="bottom-end">' + N.icon('edit', 17) + '</button>' +
       '<button type="button" class="icon-btn icon-btn--xs" data-action="ct-menu" aria-label="Ещё" aria-haspopup="menu">' + N.icon('more', 17) + '</button></td></tr>';
@@ -68,6 +69,7 @@
     if (!ids.length) return '';
     return '<div class="ct-bulk"><b>Выбрано: ' + ids.length + '</b>' +
       '<button type="button" class="btn btn--primary btn--sm" data-action="ct-bulk-broadcast">' + N.icon('megaphone', 15) + 'Рассылка</button>' +
+      '<button type="button" class="btn btn--soft btn--sm" data-action="ct-bulk-share">' + N.icon('shareArrow', 15) + 'Поделиться</button>' +
       '<button type="button" class="btn btn--soft btn--sm" data-action="ct-bulk-group" aria-haspopup="menu">' + N.icon('usersRound', 15) + 'В группу</button>' +
       '<button type="button" class="btn btn--ghost btn--sm" data-action="ct-bulk-csv">' + N.icon('download', 15) + 'CSV</button>' +
       '<button type="button" class="btn btn--ghost btn--sm ct-bulk__x" data-action="ct-bulk-clear">' + N.icon('x', 15) + 'Снять выбор</button></div>';
@@ -152,13 +154,16 @@
 
   function menu(anchor, c) {
     N.popover.open(anchor, {
-      html: '<div class="menu" role="menu">' + N.ui.mi('chat', 'chat', 'Открыть чат') + N.ui.mi('edit', 'edit', 'Изменить данные') +
+      html: '<div class="menu" role="menu">' + N.ui.mi('chat', 'chat', 'Открыть чат') +
+        N.ui.mi('share', 'shareArrow', 'Поделиться контактом', { disabled: c.anonymized }) +
+        N.ui.mi('edit', 'edit', 'Изменить данные') +
         N.ui.mi('broadcast', 'megaphone', 'Написать в рассылке') + N.ui.mi('export', 'download', 'Выгрузить данные (JSON)') +
         N.ui.mi('anon', 'shield', 'Обезличить', { disabled: c.anonymized }) + '<div class="menu-sep"></div>' + N.ui.mi('del', 'trash', 'Удалить контакт', { danger: true }) + '</div>',
       placement: 'bottom-end', role: 'menu',
       onAction: function (a, t, e, h) {
         h.close();
         if (a === 'chat') N.app.openDialog(c.id);
+        if (a === 'share' && N.ui.shareContactToChats) N.ui.shareContactToChats(c);
         if (a === 'edit') N.ui.contactForm.openEdit(c.id);
         if (a === 'broadcast') N.app.setView('broadcasts', { contactIds: [c.id] });
         if (a === 'export') N.ui.contactForm.exportData(c.id);
@@ -212,6 +217,7 @@
         case 'ct-role': f.role = a.dataset.r; N.$$('[data-action="ct-role"]', root).forEach(function (b) { b.setAttribute('aria-selected', String(b === a)); }); paintBody(); break;
         case 'ct-reset': f.q = ''; f.role = 'all'; f.pf = null; render(); break;
         case 'ct-row': case 'ct-chat': if (c) N.app.openDialog(c.id); break;
+        case 'ct-share': if (c && N.ui.shareContactToChats) N.ui.shareContactToChats(c); break;
         case 'ct-edit': if (c) N.ui.contactForm.openEdit(c.id); break;
         case 'ct-copy': if (c && c.phone) N.copyText(N.fmtPhone(c.phone)).then(function () { N.toast.info('Номер скопирован', 'copy', N.fmtPhone(c.phone)); }); break;
         case 'ct-menu': if (c) menu(a, c); break;
@@ -219,6 +225,7 @@
           var ids = a.dataset.ids.split(','), all = ids.every(function (id) { return sel[id]; });
           ids.forEach(function (id) { sel[id] = !all; }); paintBody(); break;
         case 'ct-bulk-broadcast': N.app.setView('broadcasts', { contactIds: selIds() }); break;
+        case 'ct-bulk-share': if (N.ui.shareContactToChats) N.ui.shareContactToChats(list.filter(function (x) { return sel[x.id]; })); break;
         case 'ct-bulk-group': toGroup(a); break;
         case 'ct-bulk-csv': csv(list.filter(function (x) { return sel[x.id]; })); break;
         case 'ct-bulk-clear': sel = {}; paintBody(); break;

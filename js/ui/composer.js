@@ -485,7 +485,7 @@
     var note = state.mode === 'note';
     var html = '<div class="menu menu--tools" role="menu">' +
       N.ui.mi('quick', 'zap', 'Быстрые ответы', { hint: 'Шаблоны · или / в начале поля', chevron: true }) +
-      N.ui.mi('contact', 'contacts', 'Поделиться контактом', { hint: 'Отправить карточку контакта в чат', chevron: true }) +
+      N.ui.mi('contact', 'shareArrow', 'Поделиться контактом', { hint: 'Отправить карточку контакта в чат', chevron: true }) +
       N.ui.mi('timer', 'alarm', 'Таймер ответа', { hint: d.replyTimer ? 'Сейчас: ответить до ' + N.fmtWhen(d.replyTimer.dueAt) : 'Напомнить ответить позже', chevron: true }) +
       N.ui.mi('note', 'pin', note ? 'Выйти из режима заметки' : 'Заметка к чату', { hint: 'Закрепится над лентой · клиент не увидит', check: note }) +
       '</div>';
@@ -596,12 +596,12 @@
       if (tab === 'manual') {
         return '<span class="modal__foot-note">Укажите имя и телефон, Telegram или e-mail</span>' +
           '<button type="button" class="btn btn--ghost" data-action="modal-close">Отмена</button>' +
-          '<button type="submit" form="shareContactForm" class="btn btn--primary">' + N.icon('send', 15) + 'Поделиться</button>';
+          '<button type="submit" form="shareContactForm" class="btn btn--primary">' + N.icon('shareArrow', 15) + 'Поделиться</button>';
       }
       var n = pickedList().length;
       return '<span class="modal__foot-note">' + (n ? 'Выбрано: ' + n : 'Выберите один или несколько контактов') + '</span>' +
         '<button type="button" class="btn btn--ghost" data-action="modal-close">Отмена</button>' +
-        '<button type="button" class="btn btn--primary" data-action="shc-send"' + (n ? '' : ' disabled') + '>' + N.icon('send', 15) + 'Поделиться' + (n ? ' (' + n + ')' : '') + '</button>';
+        '<button type="button" class="btn btn--primary" data-action="shc-send"' + (n ? '' : ' disabled') + '>' + N.icon('shareArrow', 15) + 'Поделиться' + (n ? ' (' + n + ')' : '') + '</button>';
     }
 
     function sendContacts(items, h) {
@@ -620,7 +620,7 @@
       if (state.mode === 'note') setMode('text');
       else renderBars();
       N.api.sendMessage(dialogId, { contacts: payloadContacts, via: via, replyTo: replyTo }).then(function () {
-        N.toast.info(payloadContacts.length === 1 ? 'Контакт отправлен: ' + payloadContacts[0].name : 'Отправлено контактов: ' + payloadContacts.length, 'contacts');
+        N.toast.info(payloadContacts.length === 1 ? 'Контакт отправлен: ' + payloadContacts[0].name : 'Отправлено контактов: ' + payloadContacts.length, 'shareArrow');
       });
     }
 
@@ -637,7 +637,7 @@
       });
 
       N.modal.open({
-        title: 'Поделиться контактом', icon: 'contacts', size: 'md',
+        title: 'Поделиться контактом', icon: 'shareArrow', size: 'md',
         html: bodyHtml(), foot: footHtml(),
         onInput: function (e, h) {
           var t = e.target;

@@ -76,6 +76,7 @@
     circleVideo: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6l5-3z" fill="currentColor"/>',
     camera: '<path d="M4.5 7.5h3l1.5-2.5h6l1.5 2.5h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
     forward: '<path d="M14.5 14.5l5-5-5-5"/><path d="M19.5 9.5H10a6 6 0 0 0-6 6v4"/>',
+    shareArrow: '<path d="M13.5 8.5V4.5L21 11.5L13.5 18.5V14.5C8.5 14.5 5.4 16 3 19.5C3.8 12.2 7.5 8.5 13.5 8.5Z"/>',
     download: '<path d="M12 3.5v12M7 10.5l5 5 5-5"/><path d="M4 20.5h16"/>',
     upload: '<path d="M12 15.5v-12M7 8.5l5-5 5 5"/><path d="M4 20.5h16"/>',
     shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',

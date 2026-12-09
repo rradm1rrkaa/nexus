@@ -268,6 +268,7 @@
     root.innerHTML =
       '<div class="cp-head"><span class="cp-head__title">Контакт</span>' +
       '<div class="cp-head__acts">' +
+      (d.anonymized ? '' : '<button type="button" class="icon-btn icon-btn--xs" data-action="cp-share" aria-label="Поделиться контактом" data-tip="Поделиться контактом" data-tip-pos="bottom-end">' + N.icon('shareArrow', 17) + '</button>') +
       '<button type="button" class="icon-btn icon-btn--xs" data-action="cp-profile-edit" aria-label="Редактировать профиль" data-tip="Редактировать профиль" data-tip-pos="bottom-end">' + N.icon('edit', 17) + '</button>' +
       '<button type="button" class="icon-btn" data-action="cp-close" aria-label="Закрыть панель контакта">' + N.icon('x', 20) + '</button></div></div>' +
       '<div class="cp-body">' +
@@ -372,6 +373,7 @@
     var a = e.target.closest('[data-action]'); if (!a || !d) return;
     switch (a.dataset.action) {
       case 'cp-close': editingProfile = false; editing = false; N.app.togglePanel(false); break;
+      case 'cp-share': if (N.ui.shareContactToChats) N.ui.shareContactToChats(d); break;
       case 'cp-copy-phone': N.copyText(N.fmtPhone(d.phone)).then(function () { N.toast.info('Номер скопирован', 'copy'); }); break;
       case 'cp-profile-edit': editingProfile = true; editing = false; render(); var inp = N.$('#cpe_name', root); if (inp) inp.focus(); break;
       case 'cp-profile-cancel': editingProfile = false; render(); break;
