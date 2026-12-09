@@ -213,7 +213,7 @@
       }, extra));
     });
     if (payload.text && payload.text.trim()) {
-      out.push(Object.assign({ type: 'text', from: 'staff', authorId: me(), text: payload.text.trim(), at: nowIso() }, extra));
+      out.push(Object.assign({ type: 'text', from: 'staff', authorId: me(), text: payload.text.trim().slice(0, 8000), at: nowIso() }, extra));
     }
     if (payload.replyTo && out.length) out[0].replyTo = payload.replyTo;
     out.forEach(function (m) { if (payload.forwarded) m.forwarded = true; if (payload.broadcastId) m.broadcastId = payload.broadcastId; });
@@ -484,7 +484,7 @@
     addNote: function (id, text, quoteMessageId) {
       var d = findD(id); if (!d || !String(text || '').trim()) return ok(null);
       d.notes = d.notes || [];
-      var note = { id: N.uid('note'), authorId: me(), text: String(text).trim(), quoteMessageId: quoteMessageId || null, at: nowIso() };
+      var note = { id: N.uid('note'), authorId: me(), text: String(text).trim().slice(0, 8000), quoteMessageId: quoteMessageId || null, at: nowIso() };
       d.notes.push(note);
       // в ленту — только маленькая капсула; клик по ней показывает заметку в закрепе
       pushMessage(d, { type: 'system', from: 'system', event: 'note', noteId: note.id, authorId: me(), text: 'Новая заметка · ' + N.firstName(staffName(me())), at: nowIso() });

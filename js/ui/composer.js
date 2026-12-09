@@ -12,7 +12,27 @@
   function recMode() { return curRecMode; }
   function setRecMode(m) { curRecMode = m === 'circle' ? 'circle' : 'voice'; updateAction(); }
   var qr = { list: [], filter: '', edit: false, adding: false, editingId: null, slash: false, active: 0, handle: null };
-  var draftTimer = null, lastSendAt = 0;
+  var draftTimer = null, lastSendAt = 0, MAX_MSG_LEN = 8000, lastLimitToast = 0;
+  function notifyLimit() {
+    var now = Date.now();
+    if (now - lastLimitToast < 2000) return;
+    lastLimitToast = now;
+    N.toast.info('Максимум 8 000 символов в сообщении', 'info');
+  }
+  function clampText(str) {
+    str = String(str || '');
+    if (str.length > MAX_MSG_LEN) { notifyLimit(); return str.slice(0, MAX_MSG_LEN); }
+    return str;
+  }
+  function updateCharCount() {
+    var elLim = slot && N.$('#composerLimit', slot);
+    if (!elLim || !ta) return;
+    var len = ta.value.length;
+    if (len < 7000) { elLim.hidden = true; return; }
+    elLim.hidden = false;
+    elLim.textContent = len + ' / 8 000';
+    elLim.classList.toggle('is-max', len >= MAX_MSG_LEN);
+  }
   function saveDraftDebounced(id, text) {
     clearTimeout(draftTimer);
     draftTimer = setTimeout(function () { N.api.saveDraft(id, text); }, 300);
@@ -62,7 +82,8 @@
       '     <button type="button" class="icon-btn icon-btn--xs composer__attach" data-action="attach" aria-label="Прикрепить файл или фото" data-tip="Файл, фото или видео · Ctrl+V, перетаскивание" data-tip-pos="top-start">' + N.icon('paperclip', 20) + '</button>' +
       '     <button type="button" class="via-btn" data-action="via" aria-haspopup="menu" aria-expanded="false"></button>' +
       '     <label class="sr-only" for="composerInput">Сообщение</label>' +
-      '     <textarea id="composerInput" rows="1" placeholder="Сообщение"></textarea>' +
+      '     <textarea id="composerInput" rows="1" maxlength="' + MAX_MSG_LEN + '" placeholder="Сообщение"></textarea>' +
+      '     <span class="composer__limit" id="composerLimit" aria-live="polite" hidden></span>' +
       '     <button type="button" class="icon-btn icon-btn--xs composer__emoji" data-action="picker" aria-label="Эмодзи и стикеры" aria-haspopup="dialog" data-tip="Эмодзи и стикеры" data-tip-pos="top-end">' + N.icon('smile', 20) + '</button>' +
       '   </div>' +
       '   <button type="button" class="act-btn" id="actBtn" data-action="act" data-state="voice">' +
@@ -79,7 +100,7 @@
     ta = N.$('#composerInput', slot);
     if (placeholderRO) { placeholderRO.disconnect(); placeholderRO.observe(ta); }
     fileInput = N.$('#composerFile', slot);
-    ta.value = d.draft || '';
+    ta.value = String(d.draft || '').slice(0, MAX_MSG_LEN);
     autosize();
     renderBars();
     setMode(state.mode);
@@ -253,7 +274,9 @@
     N.ui.picker.open(anchor, {
       onEmoji: function (e) {
         var s0 = ta.selectionStart || ta.value.length, e0 = ta.selectionEnd || s0;
-        ta.value = ta.value.slice(0, s0) + e + ta.value.slice(e0);
+        var next = ta.value.slice(0, s0) + e + ta.value.slice(e0);
+        if (next.length > MAX_MSG_LEN) { notifyLimit(); return; }
+        ta.value = next;
         ta.setSelectionRange(s0 + e.length, s0 + e.length);
         autosize(); saveDraftDebounced(d.id, ta.value);
       },
@@ -308,6 +331,7 @@
     }
     // на телефоне, как в Telegram: без текста — микрофон, с текстом — кнопка «Отправить»
     var c = slot && N.$('.composer', slot); if (c) c.classList.toggle('has-text', hasContent());
+    updateCharCount();
     updateAction();
   }
 
@@ -318,6 +342,7 @@
       autosize();
       return;
     }
+    if (ta.value.length > MAX_MSG_LEN) ta.value = clampText(ta.value);
     autosize();
     saveDraftDebounced(d.id, ta.value);
     var v = ta.value;
@@ -351,7 +376,12 @@
 
   function onPaste(e) {
     var files = Array.prototype.filter.call((e.clipboardData && e.clipboardData.files) || [], function (f) { return f.type.indexOf('image/') === 0; });
-    if (files.length) { e.preventDefault(); addFiles(files); N.toast.info('Скриншот прикреплён', 'image'); }
+    if (files.length) { e.preventDefault(); addFiles(files); N.toast.info('Скриншот прикреплён', 'image'); return; }
+    var pasted = e.clipboardData && e.clipboardData.getData ? e.clipboardData.getData('text/plain') : '';
+    if (pasted && ta) {
+      var sel = Math.max(0, (ta.selectionEnd || 0) - (ta.selectionStart || 0));
+      if (ta.value.length - sel + pasted.length > MAX_MSG_LEN) notifyLimit();
+    }
   }
 
   /* ---------- вложения ---------- */
@@ -446,7 +476,7 @@
     if (!ta || !d || d.status === 'closed') return;
     if (state.mode === 'note') {
       if (!ta.value.trim()) { ta.focus({ preventScroll: true }); return; }
-      var text = ta.value;
+      var text = clampText(ta.value);
       clearTimeout(draftTimer);
       lastSendAt = Date.now();
       N.api.addNote(d.id, text).then(function () { N.toast.info('Заметка закреплена', 'pin'); });
@@ -455,7 +485,7 @@
       return;
     }
     if (!hasContent()) { ta.focus({ preventScroll: true }); return; }
-    var dialogId = d.id, txt = ta.value, replyTo = state.replyTo, via = state.via;
+    var dialogId = d.id, txt = clampText(ta.value), replyTo = state.replyTo, via = state.via;
     var hasPending = state.attachments.some(function (a) { return !!a._ready; });
     if (!hasPending) {
       var atts = state.attachments.map(function (a) { var o = Object.assign({}, a); delete o._ready; delete o._file; return N.clone(o); });
@@ -471,7 +501,7 @@
 
   function schedule(at) {
     if (!hasContent()) { N.toast.info('Сначала напишите сообщение', 'info'); if (ta) ta.focus(); return; }
-    var dialogId = d.id, txt = ta.value, replyTo = state.replyTo, via = state.via;
+    var dialogId = d.id, txt = clampText(ta.value), replyTo = state.replyTo, via = state.via;
     snapshotAttachments().then(function (atts) {
       clearAfterSend();
       N.api.scheduleMessage(dialogId, { text: txt, attachments: atts, replyTo: replyTo, via: via }, at).then(function () {
@@ -781,8 +811,8 @@
 
   function insertQr(text) {
     if (qr.handle) qr.handle.close();
-    if (qr.slash || !ta.value.trim()) ta.value = text;
-    else ta.value = ta.value.replace(/\s+$/, '') + ' ' + text;
+    var next = (qr.slash || !ta.value.trim()) ? text : ta.value.replace(/\s+$/, '') + ' ' + text;
+    ta.value = clampText(next);
     autosize();
     saveDraftDebounced(d.id, ta.value);
     ta.focus();
@@ -939,7 +969,8 @@
     /** Вставить готовый текст (поздравление и т. п.) — пользователь сам решает, отправлять ли. */
     insertText: function (text) {
       if (!ta || !d) return;
-      ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + ' ' + text : text;
+      var next = ta.value.trim() ? ta.value.replace(/\s+$/, '') + ' ' + text : text;
+      ta.value = clampText(next);
       autosize(); saveDraftDebounced(d.id, ta.value);
       ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
     },

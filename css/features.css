@@ -771,6 +771,8 @@ body.is-resizing iframe,body.is-resizing video{pointer-events:none}
 .chat-stage .composer__attach,.chat-stage .composer__emoji,.chat-stage .composer__tools-btn{margin-top:0;margin-bottom:6px}
 .chat-stage .composer__lock{margin-top:0;margin-bottom:12px;margin-left:6px}
 .chat-stage .composer__field textarea{padding:11px 6px}
+.composer__limit{align-self:flex-end;margin:0 2px 12px 0;font-size:10.5px;font-weight:600;color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;pointer-events:none}
+.composer__limit.is-max{color:var(--danger)}
 .composer__tools-btn{color:var(--text-3);flex:none}
 .composer__tools-btn:hover,.composer__tools-btn[aria-expanded="true"]{color:var(--blue-600)}
 .composer__tools-btn.is-active{color:var(--blue-600);background:var(--grad-soft)}
