@@ -424,13 +424,14 @@
       if (removed) commit('dialog', id);
       return ok(removed);
     },
-    // TODO backend: DELETE /api/dialogs/:id/messages/:msgId
-    deleteMessage: function (id, msgId) {
+    // TODO backend: DELETE /api/dialogs/:id/messages/:msgId?scope=me|all
+    deleteMessage: function (id, msgId, scope) {
       var d = findD(id); if (!d) return ok(null);
       var i = d.messages.findIndex(function (m) { return m.id === msgId && m.type !== 'system'; });
       if (i === -1) return ok(null);
-      var prevAwaiting = d.awaitingReply;
+      var prevAwaiting = d.awaitingReply, prevUnread = d.unread || 0;
       var removed = d.messages.splice(i, 1)[0];
+      if (removed.from === 'client' && d.unread > 0) d.unread = Math.max(0, d.unread - 1);
       var last = null;
       for (var k = d.messages.length - 1; k >= 0; k--) {
         var mm = d.messages[k];
@@ -438,8 +439,9 @@
         last = mm; break;
       }
       d.awaitingReply = d.status === 'open' && !!last && last.from === 'client';
+      var mode = scope === 'all' ? 'all' : 'me';
       commit('dialog', id);
-      return ok({ msg: N.clone(removed), index: i, awaitingReply: prevAwaiting });
+      return ok({ msg: N.clone(removed), index: i, awaitingReply: prevAwaiting, unread: prevUnread, scope: mode });
     },
     // TODO backend: POST /api/dialogs/:id/messages/:msgId/restore
     restoreMessage: function (id, undo) {
@@ -447,6 +449,7 @@
       if (d.messages.some(function (m) { return m.id === undo.msg.id; })) return ok(false);
       d.messages.splice(Math.max(0, Math.min(undo.index, d.messages.length)), 0, N.clone(undo.msg));
       if ('awaitingReply' in undo) d.awaitingReply = undo.awaitingReply;
+      if ('unread' in undo) d.unread = undo.unread;
       commit('dialog', id);
       return ok(true);
     },

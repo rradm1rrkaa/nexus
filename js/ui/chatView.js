@@ -675,7 +675,7 @@
       bg = window.getComputedStyle(document.documentElement).getPropertyValue('--blue-600').trim() || '#3D48F2';
     }
     var fg = cs.color || '#ffffff';
-    var pad = 64, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var pad = 96, dpr = Math.min(window.devicePixelRatio || 1, 2);
     var cw = Math.ceil(r.width + pad * 2), ch = Math.ceil(r.height + pad * 2);
     var canvas = document.createElement('canvas');
     canvas.className = 'msg-dust';
@@ -693,36 +693,41 @@
 
     var isOut = msgEl.classList.contains('msg--out');
     var area = r.width * r.height;
-    var count = Math.max(120, Math.min(280, Math.round(area / 65)));
+    var count = Math.max(240, Math.min(520, Math.round(area / 36)));
     var parts = [];
     for (var i = 0; i < count; i++) {
       var px = Math.random() * r.width;
       var py = Math.random() * r.height;
-      // волна распыления: у исходящих справа налево, у входящих слева направо
+      // плавная волна распыления по ширине пузыря с мягким шумом
       var wave = isOut ? (1 - px / Math.max(1, r.width)) : (px / Math.max(1, r.width));
-      var ang = (Math.random() - 0.5) * Math.PI * 1.4 + (isOut ? -Math.PI * 0.15 : Math.PI * 0.15);
-      var spd = 28 + Math.random() * 78;
+      var driftX = (isOut ? 1 : -1) * (24 + Math.random() * 68) + (Math.random() - 0.5) * 52;
+      var driftY = -18 - Math.random() * 54 + (Math.random() - 0.5) * 24;
       parts.push({
         x: pad + px, y: pad + py,
-        vx: Math.cos(ang) * spd * (isOut ? 1 : -1) * 0.65 + (Math.random() - 0.5) * 44,
-        vy: Math.sin(ang) * spd * 0.6 - 14 - Math.random() * 28,
-        size: 1.4 + Math.random() * 2.5,
-        delay: wave * 140 + Math.random() * 70,
-        life: 360 + Math.random() * 240,
-        col: Math.random() < 0.28 ? fg : bg,
+        vx: driftX, vy: driftY,
+        sway: 3 + Math.random() * 7,
+        phase: Math.random() * Math.PI * 2,
+        size: 1.3 + Math.random() * 2.2,
+        delay: wave * 340 + Math.random() * 140,
+        life: 680 + Math.random() * 480,
+        col: Math.random() < 0.3 ? fg : bg,
         alpha: 0.72 + Math.random() * 0.28
       });
     }
 
-    // плавно растворяем сам пузырь и схлопываем высоту строки
+    // плавно растворяем пузырь и чуть позже мягко схлопываем высоту строки
     msgEl.style.maxHeight = msgEl.offsetHeight + 'px';
     void msgEl.offsetHeight;
     msgEl.classList.add('is-vaporizing');
-    var committed = false, t0 = performance.now();
+    var collapsed = false, committed = false, t0 = performance.now();
 
     function tick(now) {
       var elapsed = now - t0;
-      if (!committed && elapsed >= 220) {
+      if (!collapsed && elapsed >= 260) {
+        collapsed = true;
+        msgEl.classList.add('is-collapsing');
+      }
+      if (!committed && elapsed >= 560) {
         committed = true;
         onDone();
       }
@@ -732,11 +737,14 @@
         var p = parts[i];
         var lt = elapsed - p.delay;
         if (lt < 0) {
-          // ещё на месте до прихода волны
-          if (elapsed < 160) {
-            ctx.globalAlpha = p.alpha * (1 - elapsed / 220);
+          // удерживаем микрочастицы на форме пузыря до прихода волны
+          var hold = Math.max(0, 1 - elapsed / 440);
+          if (hold > 0.02) {
+            ctx.globalAlpha = p.alpha * hold * 0.85;
             ctx.fillStyle = p.col;
-            ctx.fillRect(p.x, p.y, p.size, p.size);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * 0.5, 0, Math.PI * 2);
+            ctx.fill();
           }
           alive++;
           continue;
@@ -744,17 +752,18 @@
         var k = lt / p.life;
         if (k >= 1) continue;
         alive++;
-        var ease = 1 - Math.pow(1 - k, 2.2);
-        var x = p.x + p.vx * ease + Math.sin(k * 7 + i) * 3.5;
-        var y = p.y + p.vy * ease;
-        var sz = p.size * (1 - k * 0.65);
-        ctx.globalAlpha = p.alpha * (1 - k) * (1 - k);
+        var ease = 1 - Math.pow(1 - k, 2.4);
+        var x = p.x + p.vx * ease + Math.sin(k * 5.2 + p.phase) * p.sway * k;
+        var y = p.y + p.vy * ease + Math.cos(k * 4.4 + p.phase) * (p.sway * 0.45) * k;
+        var sz = p.size * (1 - k * 0.62);
+        var fade = Math.pow(1 - k, 1.7);
+        ctx.globalAlpha = p.alpha * fade;
         ctx.fillStyle = p.col;
         ctx.beginPath();
-        ctx.arc(x, y, Math.max(0.5, sz * 0.55), 0, Math.PI * 2);
+        ctx.arc(x, y, Math.max(0.45, sz * 0.55), 0, Math.PI * 2);
         ctx.fill();
       }
-      if (alive > 0 && elapsed < 900) {
+      if (alive > 0 && elapsed < 1650) {
         window.requestAnimationFrame(tick);
       } else {
         canvas.remove();
@@ -762,6 +771,57 @@
       }
     }
     window.requestAnimationFrame(tick);
+  }
+
+  /** Выбор: удалить сообщение только у себя или у всех. */
+  function confirmDeleteMessage(m) {
+    if (!d || !m) return;
+    var dialogId = d.id, preview = previewText(m);
+    var who = d.kind === 'group' ? 'у всех участников группы' : 'у вас и у ' + d.name;
+    var defScope = m.from === 'staff' ? 'all' : 'me';
+    N.modal.open({
+      title: 'Удалить сообщение?', icon: 'trash', size: 'sm',
+      html: '<form class="del-msg" id="delMsgForm">' +
+        '<div class="del-msg__quote">' + N.esc(preview || 'Сообщение') + '</div>' +
+        '<label class="del-msg__opt' + (defScope === 'me' ? ' is-on' : '') + '">' +
+        '  <input type="radio" name="scope" value="me"' + (defScope === 'me' ? ' checked' : '') + '>' +
+        '  <span class="del-msg__dot" aria-hidden="true"></span>' +
+        '  <span class="del-msg__body"><b>Удалить только у себя</b><small>Сообщение скроется в вашем окне Nexus</small></span>' +
+        '</label>' +
+        '<label class="del-msg__opt' + (defScope === 'all' ? ' is-on' : '') + '">' +
+        '  <input type="radio" name="scope" value="all"' + (defScope === 'all' ? ' checked' : '') + '>' +
+        '  <span class="del-msg__dot" aria-hidden="true"></span>' +
+        '  <span class="del-msg__body"><b>Удалить у всех</b><small>Сообщение исчезнет ' + N.esc(who) + '</small></span>' +
+        '</label>' +
+        '</form>',
+      foot: '<button type="button" class="btn btn--ghost" data-action="modal-close">Отмена</button>' +
+        '<button type="submit" form="delMsgForm" class="btn btn--danger" autofocus>' + N.icon('trash', 15) + 'Удалить</button>',
+      onChange: function (e, h) {
+        N.$$('.del-msg__opt', h.el).forEach(function (l) {
+          var i = l.querySelector('input'); if (i) l.classList.toggle('is-on', i.checked);
+        });
+      },
+      onSubmit: function (form, h) {
+        var picked = form.querySelector('input[name="scope"]:checked');
+        var scope = picked ? picked.value : 'me';
+        h.close();
+        if (voice.id === m.id) stopVoice();
+        if (vn.id === m.id) stopVnote();
+        if (isVideoMsg(m)) stopVideos();
+        var node = innerEl && innerEl.querySelector('[data-msg-id="' + m.id + '"]');
+        vaporizeMessage(node, function () {
+          N.api.deleteMessage(dialogId, m.id, scope).then(function (undo) {
+            if (!undo) return;
+            N.toast.show({
+              icon: 'trash',
+              title: scope === 'all' ? 'Сообщение удалено у всех' : 'Сообщение удалено у себя',
+              text: preview, actionLabel: 'Отменить', duration: 5000,
+              onAction: function () { N.api.restoreMessage(dialogId, undo); }
+            });
+          });
+        });
+      }
+    });
   }
 
   function openMsgMenu(mid, anchor, x, y) {
@@ -793,20 +853,7 @@
             else if (r) N.toast.info('Заметка закреплена', 'pin');
           });
         } else if (action === 'delete') {
-          var dialogId = d.id, preview = previewText(m);
-          if (voice.id === m.id) stopVoice();
-          if (vn.id === m.id) stopVnote();
-          if (isVideoMsg(m)) stopVideos();
-          var node = innerEl && innerEl.querySelector('[data-msg-id="' + m.id + '"]');
-          vaporizeMessage(node, function () {
-            N.api.deleteMessage(dialogId, m.id).then(function (undo) {
-              if (!undo) return;
-              N.toast.show({
-                icon: 'trash', title: 'Сообщение удалено', text: preview, actionLabel: 'Отменить', duration: 5000,
-                onAction: function () { N.api.restoreMessage(dialogId, undo); }
-              });
-            });
-          });
+          confirmDeleteMessage(m);
         }
       }
     };

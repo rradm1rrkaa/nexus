@@ -859,8 +859,20 @@ body.is-resizing iframe,body.is-resizing video{pointer-events:none}
 .search-empty-card p{margin:0;font-size:12px;color:var(--text-2);overflow-wrap:anywhere}
 .search-empty-card .btn{margin-top:4px}
 
-/* ---------- распыление сообщения при удалении (как в Telegram) ---------- */
+/* ---------- распыление сообщения при удалении (как в Telegram) + выбор удаления ---------- */
 .msg-dust{position:fixed;pointer-events:none;z-index:90}
-.msg.is-vaporizing{pointer-events:none;overflow:hidden;transition:max-height .22s var(--ease),margin .22s var(--ease)}
-.msg.is-vaporizing{max-height:0 !important;margin-top:0 !important;margin-bottom:0 !important}
-.msg.is-vaporizing .bubble,.msg.is-vaporizing .reactions,.msg.is-vaporizing .msg__tools{opacity:0;transform:scale(.96);transition:opacity .12s ease-out,transform .12s ease-out}
+.msg.is-vaporizing{pointer-events:none;overflow:hidden;transition:max-height .36s var(--ease),margin .36s var(--ease)}
+.msg.is-collapsing{max-height:0 !important;margin-top:0 !important;margin-bottom:0 !important}
+.msg.is-vaporizing .bubble,.msg.is-vaporizing .reactions,.msg.is-vaporizing .msg__tools{opacity:0;transform:scale(.95);transition:opacity .28s ease-out,transform .28s ease-out}
+.del-msg{display:flex;flex-direction:column;gap:8px}
+.del-msg__quote{padding:8px 10px;border-radius:var(--r-md);background:var(--surface-2);border-left:3px solid var(--blue-600);font-size:12px;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:2px}
+.del-msg__opt{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:var(--r-md);border:1.5px solid var(--border);background:var(--surface);cursor:pointer;position:relative;transition:border-color .15s,background .15s}
+.del-msg__opt:hover{border-color:var(--violet-400)}
+.del-msg__opt.is-on{border-color:var(--blue-600);background:var(--grad-soft)}
+.del-msg__opt input{position:absolute;opacity:0;pointer-events:none}
+.del-msg__dot{width:18px;height:18px;margin-top:1px;border-radius:50%;border:2px solid var(--border);flex:none;position:relative;transition:border-color .15s}
+.del-msg__opt.is-on .del-msg__dot{border-color:var(--blue-600)}
+.del-msg__opt.is-on .del-msg__dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--blue-600)}
+.del-msg__body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.del-msg__body b{font-size:13px;font-weight:600;color:var(--text)}
+.del-msg__body small{font-size:11.5px;color:var(--text-2);line-height:1.35}
