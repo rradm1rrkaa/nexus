@@ -485,6 +485,7 @@
     var note = state.mode === 'note';
     var html = '<div class="menu menu--tools" role="menu">' +
       N.ui.mi('quick', 'zap', 'Быстрые ответы', { hint: 'Шаблоны · или / в начале поля', chevron: true }) +
+      N.ui.mi('contact', 'contacts', 'Поделиться контактом', { hint: 'Отправить карточку контакта в чат', chevron: true }) +
       N.ui.mi('timer', 'alarm', 'Таймер ответа', { hint: d.replyTimer ? 'Сейчас: ответить до ' + N.fmtWhen(d.replyTimer.dueAt) : 'Напомнить ответить позже', chevron: true }) +
       N.ui.mi('note', 'pin', note ? 'Выйти из режима заметки' : 'Заметка к чату', { hint: 'Закрепится над лентой · клиент не увидит', check: note }) +
       '</div>';
@@ -493,9 +494,217 @@
       onAction: function (action, t, e, h) {
         h.close();
         if (action === 'quick') openQuickReplies(anchor, false);
+        else if (action === 'contact') openShareContact();
         else if (action === 'timer') openTimer(anchor);
         else if (action === 'note') { setMode(note ? 'text' : 'note'); ta.focus(); }
       }
+    });
+  }
+
+  /* ---------- поделиться контактом (из Tools) ---------- */
+  function openShareContact() {
+    if (!d || d.status === 'closed') return;
+    var dialogId = d.id, dir = d.direction, via = state.via;
+    var tab = 'contacts', q = '', picked = {}, contacts = [], staff = [];
+    var manual = { name: '', phone: '', telegram: '', email: '', roleLabel: '' };
+
+    // Сотрудники: сначала из текущего направления, затем из остальных отделов
+    var staffMap = (N.app && N.app.directory && N.app.directory.staff) || {};
+    var dirKeys = [dir].concat(Object.keys(staffMap).filter(function (k) { return k !== dir; }));
+    dirKeys.forEach(function (dk) {
+      (staffMap[dk] || []).forEach(function (s) {
+        var dirTitle = N.app && N.app.dirTitle ? N.app.dirTitle(dk) : dk;
+        staff.push({
+          key: 'st:' + s.id, id: null, kind: 'staff', staffId: s.id,
+          name: s.name, phone: s.phone || '', telegram: s.telegram || '', email: s.email || '',
+          role: 'staff', roleLabel: s.role + ' · ' + dirTitle, group: '', channel: 'nexus', direction: dk
+        });
+      });
+    });
+
+    function roleText(c) {
+      if (c.kind === 'staff') return c.roleLabel;
+      return (c.role === 'parent' ? 'Родитель' : 'Студент') + (c.group ? ' · ' + c.group : '');
+    }
+    function matchItem(c, ql) {
+      if (!ql) return true;
+      var qd = ql.replace(/\D/g, '');
+      if (c.name.toLowerCase().indexOf(ql) !== -1) return true;
+      if (c.roleLabel && c.roleLabel.toLowerCase().indexOf(ql) !== -1) return true;
+      if (c.group && c.group.toLowerCase().indexOf(ql) !== -1) return true;
+      if (c.telegram && c.telegram.toLowerCase().indexOf(ql.replace(/^@/, '')) !== -1) return true;
+      if (c.email && c.email.toLowerCase().indexOf(ql) !== -1) return true;
+      if (qd.length >= 2 && c.phone && c.phone.replace(/\D/g, '').indexOf(qd) !== -1) return true;
+      return false;
+    }
+    function allSelectable() { return contacts.concat(staff); }
+    function pickedList() {
+      var byKey = {};
+      allSelectable().forEach(function (x) { byKey[x.key] = x; });
+      return Object.keys(picked).filter(function (k) { return picked[k] && byKey[k]; }).map(function (k) { return byKey[k]; });
+    }
+
+    function listHtml() {
+      var src = tab === 'staff' ? staff : contacts;
+      var ql = q.trim().toLowerCase();
+      var items = src.filter(function (c) { return matchItem(c, ql); });
+      if (!items.length) {
+        return '<div class="pick-empty">' + (ql ? 'Никого не нашли по запросу «' + N.esc(q.trim()) + '»' : (tab === 'staff' ? 'Список сотрудников пуст' : 'Нет доступных контактов')) + '</div>';
+      }
+      return items.map(function (c) {
+        var on = !!picked[c.key];
+        var sub = [roleText(c), c.phone ? N.fmtPhone(c.phone) : '', c.telegram ? '@' + c.telegram : ''].filter(Boolean).join(' · ');
+        return '<label class="pick-row' + (on ? ' is-on' : '') + '">' +
+          '<input type="checkbox" data-shc-key="' + N.esc(c.key) + '"' + (on ? ' checked' : '') + '>' +
+          '<span class="check-row__box">' + N.icon('check', 14) + '</span>' +
+          '<span class="av-wrap">' + N.avatar(c.name, 34) + (c.kind === 'staff' ? '' : N.channels.badge(c.channel, 10)) + '</span>' +
+          '<span class="pick-row__body">' +
+          '  <span class="pick-row__name">' + N.highlight(c.name, q) + '</span>' +
+          '  <span class="pick-row__sub">' + N.esc(sub) + '</span>' +
+          '</span></label>';
+      }).join('');
+    }
+
+    function bodyHtml() {
+      var tabs = '<div class="shc-tabs" role="tablist" aria-label="Источник контактов">' +
+        '<button type="button" class="shc-tab' + (tab === 'contacts' ? ' is-on' : '') + '" role="tab" aria-selected="' + (tab === 'contacts') + '" data-action="shc-tab" data-tab="contacts">' + N.icon('contacts', 15) + 'Контакты <span>' + contacts.length + '</span></button>' +
+        '<button type="button" class="shc-tab' + (tab === 'staff' ? ' is-on' : '') + '" role="tab" aria-selected="' + (tab === 'staff') + '" data-action="shc-tab" data-tab="staff">' + N.icon('users', 15) + 'Сотрудники <span>' + staff.length + '</span></button>' +
+        '<button type="button" class="shc-tab' + (tab === 'manual' ? ' is-on' : '') + '" role="tab" aria-selected="' + (tab === 'manual') + '" data-action="shc-tab" data-tab="manual">' + N.icon('edit', 15) + 'Вручную</button>' +
+        '</div>';
+      if (tab === 'manual') {
+        return tabs +
+          '<form class="shc-form" id="shareContactForm" novalidate>' +
+          '  <label class="field"><span>Имя или ФИО</span><input class="input" name="name" maxlength="100" autocomplete="off" placeholder="Например: Серикбаев Арман" value="' + N.esc(manual.name) + '" autofocus></label>' +
+          '  <div class="shc-form__row">' +
+          '    <label class="field"><span>Телефон</span><input class="input" name="phone" type="tel" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="+7 7__ ___ __ __" value="' + N.esc(manual.phone) + '"></label>' +
+          '    <label class="field"><span>Telegram <span class="field__hint">необязательно</span></span><input class="input" name="telegram" maxlength="32" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="username" value="' + N.esc(manual.telegram) + '"></label>' +
+          '  </div>' +
+          '  <div class="shc-form__row">' +
+          '    <label class="field"><span>E-mail <span class="field__hint">необязательно</span></span><input class="input" name="email" type="email" inputmode="email" maxlength="254" autocomplete="off" placeholder="name@mail.kz" value="' + N.esc(manual.email) + '"></label>' +
+          '    <label class="field"><span>Подпись / должность</span><input class="input" name="roleLabel" maxlength="60" autocomplete="off" placeholder="Например: Деканат / Бухгалтерия" value="' + N.esc(manual.roleLabel) + '"></label>' +
+          '  </div>' +
+          '  <p class="form-error" data-role="shc-err" hidden></p>' +
+          '</form>';
+      }
+      return tabs +
+        '<div class="pop-search pop-search--modal">' + N.icon('search', 16) +
+        '<input type="text" class="pop-search__input" data-role="shc-q" placeholder="' + (tab === 'staff' ? 'Поиск сотрудника по имени или должности' : 'Поиск по имени, телефону или группе') + '" aria-label="Поиск" value="' + N.esc(q) + '" autofocus></div>' +
+        '<div class="pick-list" data-role="shc-list">' + listHtml() + '</div>';
+    }
+
+    function footHtml() {
+      if (tab === 'manual') {
+        return '<span class="modal__foot-note">Укажите имя и телефон, Telegram или e-mail</span>' +
+          '<button type="button" class="btn btn--ghost" data-action="modal-close">Отмена</button>' +
+          '<button type="submit" form="shareContactForm" class="btn btn--primary">' + N.icon('send', 15) + 'Поделиться</button>';
+      }
+      var n = pickedList().length;
+      return '<span class="modal__foot-note">' + (n ? 'Выбрано: ' + n : 'Выберите один или несколько контактов') + '</span>' +
+        '<button type="button" class="btn btn--ghost" data-action="modal-close">Отмена</button>' +
+        '<button type="button" class="btn btn--primary" data-action="shc-send"' + (n ? '' : ' disabled') + '>' + N.icon('send', 15) + 'Поделиться' + (n ? ' (' + n + ')' : '') + '</button>';
+    }
+
+    function sendContacts(items, h) {
+      if (!items.length) return;
+      var payloadContacts = items.map(function (c) {
+        return {
+          id: c.id || null, kind: c.kind || 'contact',
+          name: c.name, phone: c.phone || '', telegram: c.telegram || '', email: c.email || '',
+          role: c.role || '', roleLabel: c.roleLabel || roleText(c),
+          group: c.group || '', channel: c.channel || 'whatsapp', direction: c.direction || dir
+        };
+      });
+      var replyTo = state.replyTo;
+      h.close();
+      state.replyTo = null;
+      if (state.mode === 'note') setMode('text');
+      else renderBars();
+      N.api.sendMessage(dialogId, { contacts: payloadContacts, via: via, replyTo: replyTo }).then(function () {
+        N.toast.info(payloadContacts.length === 1 ? 'Контакт отправлен: ' + payloadContacts[0].name : 'Отправлено контактов: ' + payloadContacts.length, 'contacts');
+      });
+    }
+
+    N.api.listContacts(dir).then(function (list) {
+      contacts = (list || []).filter(function (c) {
+        return !c.anonymized && !(d && d.kind !== 'group' && c.id === d.id);
+      }).map(function (c) {
+        return {
+          key: 'ct:' + c.id, id: c.id, kind: 'contact',
+          name: c.name, phone: c.phone || '', telegram: c.telegram || '', email: c.email || '',
+          role: c.role || 'student', roleLabel: (c.role === 'parent' ? 'Родитель' : 'Студент') + (c.group ? ' · ' + c.group : ''),
+          group: c.group || '', channel: c.channel || 'whatsapp', direction: dir
+        };
+      });
+
+      N.modal.open({
+        title: 'Поделиться контактом', icon: 'contacts', size: 'md',
+        html: bodyHtml(), foot: footHtml(),
+        onInput: function (e, h) {
+          var t = e.target;
+          if (t.dataset.role === 'shc-q') {
+            q = t.value;
+            var box = N.$('[data-role="shc-list"]', h.el);
+            if (box) box.innerHTML = listHtml();
+            return;
+          }
+          if (t.name === 'phone') { t.value = N.maskPhone(t.value); manual.phone = t.value; }
+          else if (t.name === 'telegram') { t.value = t.value.replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 32); manual.telegram = t.value; }
+          else if (t.name === 'email') { t.value = t.value.replace(/[^A-Za-z0-9._%+@-]/g, '').slice(0, 254); manual.email = t.value; }
+          else if (t.name === 'name') manual.name = t.value;
+          else if (t.name === 'roleLabel') manual.roleLabel = t.value;
+        },
+        onChange: function (e, h) {
+          var key = e.target.dataset.shcKey;
+          if (!key) return;
+          picked[key] = e.target.checked;
+          var row = e.target.closest('.pick-row');
+          if (row) row.classList.toggle('is-on', e.target.checked);
+          h.setFoot(footHtml());
+        },
+        onAction: function (action, t, e, h) {
+          if (action === 'shc-tab') {
+            var next = t.dataset.tab;
+            if (!next || next === tab) return;
+            tab = next;
+            h.setBody(bodyHtml());
+            h.setFoot(footHtml());
+            var af = N.$('[autofocus]', h.el);
+            if (af) af.focus({ preventScroll: true });
+            return;
+          }
+          if (action === 'shc-send') {
+            sendContacts(pickedList(), h);
+          }
+        },
+        onSubmit: function (form, h) {
+          if (form.id !== 'shareContactForm') return;
+          var err = N.$('[data-role="shc-err"]', form);
+          N.$$('.is-invalid', form).forEach(function (x) { x.classList.remove('is-invalid'); });
+          var name = form.name.value.trim().replace(/\s+/g, ' ');
+          var phone = form.phone.value.trim();
+          var digits = phone.replace(/\D/g, '');
+          var tg = form.telegram.value.trim().replace(/^@/, '');
+          var email = form.email.value.trim();
+          var roleLabel = form.roleLabel.value.trim();
+          var bad = null;
+          if (name.length < 2) bad = ['name', 'Укажите имя контакта'];
+          else if (!digits && !tg && !email) bad = ['phone', 'Укажите телефон, Telegram или e-mail'];
+          else if (digits && !(digits.length === 11 || digits.length === 10)) bad = ['phone', 'Проверьте номер телефона (+7 7XX XXX XX XX)'];
+          else if (tg && !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(tg)) bad = ['telegram', 'Username Telegram: 5–32 символа (латиница, цифры, _)'];
+          else if (email && !/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) bad = ['email', 'Проверьте формат e-mail'];
+          if (bad) {
+            err.textContent = bad[1]; err.hidden = false;
+            var inp = form.elements[bad[0]];
+            if (inp) { inp.classList.add('is-invalid'); inp.focus(); }
+            return;
+          }
+          err.hidden = true;
+          sendContacts([{
+            id: null, kind: 'custom', name: name, phone: phone, telegram: tg, email: email,
+            role: '', roleLabel: roleLabel || 'Контакт', group: '', channel: digits ? 'whatsapp' : (tg ? 'telegram' : 'whatsapp')
+          }], h);
+        }
+      });
     });
   }
 

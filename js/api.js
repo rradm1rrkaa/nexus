@@ -111,8 +111,13 @@
     // 8701… / +7 701… → отбрасываем код страны
     return qd.length >= 4 && (qd[0] === '7' || qd[0] === '8') && ten.indexOf(qd.slice(1)) !== -1;
   }
+  function contactText(c) {
+    if (!c) return '';
+    return [c.name, c.phone ? N.fmtPhone(c.phone) : '', c.telegram ? '@' + String(c.telegram).replace(/^@/, '') : '', c.email || '', c.roleLabel || ''].filter(Boolean).join(' · ');
+  }
   function textOf(m) {
     if (m.type === 'voice' || m.type === 'video_note') return m.transcript || '';
+    if (m.type === 'contact') return contactText(m.contact);
     return (m.type === 'text' || m.type === 'note' || m.type === 'image') ? (m.text || '') : (m.attachment && m.attachment.name) || '';
   }
   function contactMatch(d, ql) {
@@ -186,6 +191,26 @@
       var type = a.kind === 'image' ? 'image' : a.kind === 'video' ? 'video' : 'file';
       out.push(Object.assign({ type: type, from: 'staff', authorId: me(), text: '', at: nowIso(),
         attachment: { kind: type, name: a.name, size: a.size, src: a.src || null, media: a.media || null, mime: a.mime || null, poster: a.poster || null, duration: a.duration || null } }, extra));
+    });
+    var contactsList = Array.isArray(payload.contacts) ? payload.contacts : (payload.contact ? [payload.contact] : []);
+    contactsList.forEach(function (c) {
+      if (!c || !String(c.name || '').trim()) return;
+      var digits = String(c.phone || '').replace(/\D/g, '');
+      if (digits.length === 11 && digits[0] === '8') digits = '7' + digits.slice(1);
+      else if (digits.length === 10 && digits[0] === '7') digits = '7' + digits;
+      out.push(Object.assign({
+        type: 'contact', from: 'staff', authorId: me(), text: '', at: nowIso(),
+        contact: {
+          id: c.id || null, kind: c.kind || 'contact',
+          name: String(c.name).trim(),
+          phone: digits ? '+' + digits : '',
+          telegram: c.telegram ? String(c.telegram).trim().replace(/^@/, '') : '',
+          email: c.email ? String(c.email).trim() : '',
+          role: c.role || '', roleLabel: c.roleLabel || '',
+          group: c.group || '', channel: c.channel || 'whatsapp',
+          direction: c.direction || ''
+        }
+      }, extra));
     });
     if (payload.text && payload.text.trim()) {
       out.push(Object.assign({ type: 'text', from: 'staff', authorId: me(), text: payload.text.trim(), at: nowIso() }, extra));
@@ -491,7 +516,7 @@
     saveMessageToNotes: function (id, msgId) {
       var d = findD(id), m = findM(d, msgId); if (!m) return ok(null);
       if ((d.notes || []).some(function (n) { return n.quoteMessageId === msgId; })) return ok({ exists: true });
-      var text = textOf(m) || (m.type === 'voice' ? 'Голосовое сообщение' : m.type === 'video_note' ? 'Видеосообщение' : m.type === 'video' ? 'Видео' : m.type === 'sticker' ? 'Стикер' : m.type === 'image' ? 'Фото' : '');
+      var text = textOf(m) || (m.type === 'voice' ? 'Голосовое сообщение' : m.type === 'video_note' ? 'Видеосообщение' : m.type === 'video' ? 'Видео' : m.type === 'sticker' ? 'Стикер' : m.type === 'image' ? 'Фото' : m.type === 'contact' ? 'Контакт' : '');
       return api.addNote(id, text, msgId);
     },
 
@@ -701,7 +726,7 @@
           leadSource: d.leadSource, firstContactAt: d.firstContactAt, consent: d.consent },
         groups: S().groups.filter(function (g) { return g.memberIds.indexOf(id) !== -1; }).map(function (g) { return g.name; }),
         messages: d.messages.filter(function (m) { return m.type !== 'system'; }).map(function (m) {
-          return { at: m.at, from: m.from === 'client' ? d.name : staffName(m.authorId), type: m.type, text: m.text || m.transcript || '', via: m.via || d.channel };
+          return { at: m.at, from: m.from === 'client' ? d.name : staffName(m.authorId), type: m.type, text: m.text || m.transcript || (m.type === 'contact' ? contactText(m.contact) : ''), via: m.via || d.channel };
         })
       });
     },
@@ -1327,7 +1352,27 @@
     /* ===== Служебное ===== */
     resetDemo: function () { N.store.reset(); return ok(true); },
     staffName: staffName, // синхронный хелпер для справочника сотрудников
-    contactName: function (id) { var x = findD(id); return x ? x.name : 'Участник'; }
+    contactName: function (id) { var x = findD(id); return x ? x.name : 'Участник'; },
+    /** Синхронно: найти ID существующего диалога-контакта в Nexus по id или номеру телефона. */
+    resolveContactDialogId: function (c) {
+      if (!c) return null;
+      if (c.id) {
+        var byId = findD(c.id);
+        if (byId && !byId.deleted && byId.kind !== 'group') return byId.id;
+      }
+      var digits = String(c.phone || '').replace(/\D/g, '');
+      if (digits.length === 11 && digits[0] === '8') digits = '7' + digits.slice(1);
+      if (digits.length >= 10) {
+        var tail = digits.slice(-10);
+        var byPhone = S().dialogs.find(function (x) {
+          if (x.deleted || x.kind === 'group' || !x.phone) return false;
+          var xd = x.phone.replace(/\D/g, '');
+          return xd === digits || xd.slice(-10) === tail;
+        });
+        if (byPhone) return byPhone.id;
+      }
+      return null;
+    }
   };
 
   N.api = api;

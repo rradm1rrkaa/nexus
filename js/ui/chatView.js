@@ -225,6 +225,34 @@
         '<span class="vnote__time">' + N.fmtDuration(a.duration) + '</span></div>' + transcriptHtml(m);
     }
     if (m.type === 'sticker') return '<img class="msg__sticker" src="' + N.esc(a.src) + '" alt="Стикер" width="140" height="140">';
+    if (m.type === 'contact' && m.contact) {
+      var c = m.contact;
+      var roleSub = c.roleLabel || (c.kind === 'staff' ? 'Сотрудник' : (c.role === 'parent' ? 'Родитель' : 'Студент') + (c.group ? ' · ' + c.group : ''));
+      var existingId = N.api.resolveContactDialogId ? N.api.resolveContactDialogId(c) : null;
+      var isSelf = existingId && d && existingId === d.id;
+      var details = '';
+      if (c.phone) details += '<div class="contact-card__line">' + N.icon('phone', 14) + '<span>' + N.esc(N.fmtPhone(c.phone)) + '</span></div>';
+      if (c.telegram) details += '<div class="contact-card__line">' + N.icon('telegram', 14) + '<span>@' + N.esc(String(c.telegram).replace(/^@/, '')) + '</span></div>';
+      if (c.email) details += '<div class="contact-card__line">' + N.icon('mail', 14) + '<span>' + N.esc(c.email) + '</span></div>';
+      var primaryAct = '';
+      if (existingId && !isSelf) {
+        primaryAct = '<button type="button" class="contact-card__btn contact-card__btn--main" data-action="contact-open" data-dialog-id="' + N.esc(existingId) + '">' + N.icon('chat', 14) + 'Открыть чат</button>';
+      } else if (!existingId && c.kind !== 'staff') {
+        primaryAct = '<button type="button" class="contact-card__btn contact-card__btn--main" data-action="contact-add">' + N.icon('userPlus', 14) + 'В контакты</button>';
+      }
+      return '<div class="contact-card">' +
+        '<div class="contact-card__head">' +
+        '  <span class="contact-card__av">' + N.avatar(c.name, 40) + '</span>' +
+        '  <div class="contact-card__info">' +
+        '    <div class="contact-card__name">' + N.esc(c.name) + '</div>' +
+        (roleSub ? '<div class="contact-card__sub">' + N.esc(roleSub) + '</div>' : '') +
+        '  </div>' +
+        '</div>' +
+        (details ? '<div class="contact-card__meta">' + details + '</div>' : '') +
+        '<div class="contact-card__acts">' + primaryAct +
+        '  <button type="button" class="contact-card__btn" data-action="contact-copy">' + N.icon('copy', 14) + 'Копировать</button>' +
+        '</div></div>';
+    }
     return quoteHtml(m.replyTo) + '<div class="bubble__text">' + N.esc(m.text) + '</div>';
   }
 
@@ -239,7 +267,7 @@
     var author = m.authorId ? N.app.staffName(m.authorId) : '';
     var out = m.from === 'staff', sched = m.status === 'scheduled';
     var isVid = isVideoMsg(m);
-    var bubbleCls = 'bubble' + (m.type === 'image' || isVid ? ' bubble--media' : '') + (isVid ? ' bubble--video' : '') + (m.type === 'sticker' ? ' bubble--sticker' : '') + (m.type === 'file' && !isVid ? ' bubble--file' : '') + (m.type === 'video_note' ? ' bubble--vnote' : '') + (m.type === 'voice' ? ' bubble--voice' : '');
+    var bubbleCls = 'bubble' + (m.type === 'image' || isVid ? ' bubble--media' : '') + (isVid ? ' bubble--video' : '') + (m.type === 'sticker' ? ' bubble--sticker' : '') + (m.type === 'file' && !isVid ? ' bubble--file' : '') + (m.type === 'contact' ? ' bubble--contact' : '') + (m.type === 'video_note' ? ' bubble--vnote' : '') + (m.type === 'voice' ? ' bubble--voice' : '');
     var via = m.via || d.channel;
     var meta = '<div class="bubble__meta">' + (out && author ? '<span class="bubble__author">' + N.esc(author) + ' ·</span>' : '') +
       N.channels.via(via) + (sched ? N.icon('clock', 13) : '<span>' + N.fmtTime(m.at) + '</span>') + ticks(m) + '</div>';
@@ -658,6 +686,7 @@
     if (m.type === 'voice') return 'Голосовое сообщение';
     if (m.type === 'video_note') return 'Видеосообщение';
     if (m.type === 'sticker') return 'Стикер';
+    if (m.type === 'contact') return 'Контакт: ' + ((m.contact && m.contact.name) || 'визитка');
     return m.text;
   }
   N.ui.previewText = previewText;
@@ -829,7 +858,7 @@
     if (!m || m.status === 'scheduled' || m.type === 'system') return;
     var html = '<div class="menu" role="menu">' +
       (m.type !== 'note' && d.status === 'open' ? N.ui.mi('reply', 'reply', 'Ответить') : '') +
-      (m.text || m.transcript ? N.ui.mi('copy', 'copy', 'Копировать') : '') +
+      (m.text || m.transcript || (m.type === 'contact' && m.contact) ? N.ui.mi('copy', 'copy', 'Копировать') : '') +
       ((m.type === 'voice' || m.type === 'video_note') && !m.transcript ? N.ui.mi('transcribe', 'text', 'Расшифровать') : '') +
       N.ui.mi('forward', 'forward', 'Переслать') +
       N.ui.mi('save', 'pin', 'Закрепить в заметках') +
@@ -846,7 +875,12 @@
         } else if (action === 'forward') {
           N.ui.openForward(d.id, m.id);
         } else if (action === 'copy') {
-          N.copyText(m.text || m.transcript).then(function () { N.toast.info('Текст скопирован', 'copy'); });
+          var copyVal = m.text || m.transcript || '';
+          if (m.type === 'contact' && m.contact) {
+            var cc = m.contact;
+            copyVal = [cc.name, cc.phone ? N.fmtPhone(cc.phone) : '', cc.telegram ? '@' + String(cc.telegram).replace(/^@/, '') : '', cc.email || ''].filter(Boolean).join(' · ');
+          }
+          N.copyText(copyVal).then(function () { N.toast.info(m.type === 'contact' ? 'Контакт скопирован' : 'Текст скопирован', 'copy'); });
         } else if (action === 'save') {
           N.api.saveMessageToNotes(d.id, m.id).then(function (r) {
             if (r && r.exists) N.toast.info('Это сообщение уже в заметках чата', 'pin');
@@ -970,6 +1004,29 @@
       case 'file-open':
         var fm = mid && d.messages.find(function (x) { return x.id === mid; });
         if (fm && fm.attachment) previewFile(fm.attachment, { who: d.name, at: fm.at });
+        break;
+      case 'contact-open':
+        if (a.dataset.dialogId) N.app.openDialog(a.dataset.dialogId);
+        break;
+      case 'contact-add':
+        var cmAdd = mid && d.messages.find(function (x) { return x.id === mid; });
+        if (cmAdd && cmAdd.contact && N.ui.contactForm) {
+          var cc0 = cmAdd.contact;
+          N.ui.contactForm.openNew({
+            name: cc0.name || '', phone: cc0.phone || '',
+            telegram: cc0.telegram || '', email: cc0.email || '',
+            channel: cc0.channel === 'telegram' ? 'telegram' : 'whatsapp',
+            role: cc0.role === 'parent' ? 'parent' : 'student'
+          });
+        }
+        break;
+      case 'contact-copy':
+        var cmCp = mid && d.messages.find(function (x) { return x.id === mid; });
+        if (cmCp && cmCp.contact) {
+          var cc1 = cmCp.contact;
+          var txt = cc1.phone ? N.fmtPhone(cc1.phone) : [cc1.name, cc1.telegram ? '@' + cc1.telegram : '', cc1.email || ''].filter(Boolean).join(' · ');
+          N.copyText(txt || cc1.name).then(function () { N.toast.info(cc1.phone ? 'Номер скопирован' : 'Контакт скопирован', 'copy'); });
+        }
         break;
     }
   }

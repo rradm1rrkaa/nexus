@@ -52,6 +52,16 @@
     var to = d.waChat || d.phone;
     var p = { to: to };
     if (m.type === 'text') { p.kind = 'text'; p.text = m.text; return Promise.resolve(p); }
+    if (m.type === 'contact' && m.contact) {
+      var c = m.contact;
+      var lines = ['Контакт: ' + c.name];
+      if (c.roleLabel) lines.push(c.roleLabel);
+      if (c.phone) lines.push('Тел: ' + N.fmtPhone(c.phone));
+      if (c.telegram) lines.push('Telegram: @' + c.telegram);
+      if (c.email) lines.push('E-mail: ' + c.email);
+      p.kind = 'text'; p.text = lines.join('\n');
+      return Promise.resolve(p);
+    }
     var a = m.attachment || {};
     if (m.type === 'sticker') return stickerWebp(a.src).then(function (data) { p.kind = 'sticker'; p.data = data; return p; });
     if (m.type === 'voice' || m.type === 'video_note') {
